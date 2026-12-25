@@ -12,7 +12,7 @@
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB.svg?logo=python&logoColor=white)](src/api)
 [![FastAPI](https://img.shields.io/badge/API-FastAPI-009688.svg?logo=fastapi&logoColor=white)](src/api/app/main.py)
 [![Azure](https://img.shields.io/badge/Azure-Foundry%20%2B%20Cosmos%20DB-0078D4.svg?logo=microsoftazure&logoColor=white)](infra/bicep)
-[![Tests](https://img.shields.io/badge/tests-55%20passing-34d399.svg)](.github/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-71%20passing-34d399.svg)](.github/workflows/ci.yml)
 [![Eval gate](https://img.shields.io/badge/eval%20gate-6%2F6%20passing-34d399.svg)](evals/golden-set.jsonl)
 [![Template](https://img.shields.io/badge/GitHub-use%20as%20template-a78bfa.svg?logo=github)](https://github.com/NatwarUpadhyay/azure-ecosphere/generate)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-a78bfa.svg)](#-contributing-and-forking)
@@ -122,9 +122,10 @@ It sits beside **Microsoft Foundry Agent Service, Foundry IQ, Azure OpenAI, and 
 - 🧮 **Cost guards and usage view** — `ECOSPHERE_DAILY_TURN_LIMIT` and `ECOSPHERE_MAX_ITEMS_PER_USER` return `429` and write an audit event. `GET /v1/usage` shows counters and limits; `GET /metrics` gives Prometheus text.
 - 📦 **Data access and portability** — `GET /v1/memory/export` returns every memory item (all statuses) and audit event for one user, and the export itself is audited.
 - 🧰 **Starter clients** — a small Python client ([`samples/agent_client.py`](samples/agent_client.py)) and a dependency-free TypeScript client ([`samples/typescript/ecosphere.ts`](samples/typescript/ecosphere.ts)) for agent developers.
+- 🔌 **MCP endpoint** — `POST /mcp` speaks the Model Context Protocol (JSON-RPC over HTTP, no extra dependency). Claude Desktop, Cursor, VS Code, and other MCP clients get five tools: `remember`, `recall`, `forget`, `list_memories`, and `chat_turn`. Same headers, audit, secret refusal, and limits as REST. See [docs/mcp.md](docs/mcp.md).
 - ☁ **Infrastructure as code** — 9 Bicep modules (monitoring, identity, Key Vault, Storage, Cosmos DB with vector index and data-plane role, Foundry, Container Apps, RBAC, optional private network) + `azd` project. Compiles with zero errors.
 - 🖥 **Memory console** — a zero-dependency web UI that shows the whole turn as a live flow (Message → Extract → Remember → Recall → Answer), a chat demo with a step trace per turn, stored memory, the audit trail, and a one-click **eval gate**.
-- 📚 **Documents that explain the design** — architecture, AZ-305 mapping, memory design, adoption guide, private network guide, five ADRs, and a LinkedIn launch plan.
+- 📚 **Documents that explain the design** — architecture, AZ-305 mapping, memory design, adoption guide, MCP guide, private network guide, six ADRs, and a LinkedIn launch plan.
 - 🐳 **Container image** — `src/api/Dockerfile` for Azure Container Apps or any container host.
 
 ---
@@ -228,16 +229,17 @@ curl -s -X POST $API/v1/memory/recall -H "X-Ecosphere-Tenant: contoso" -H "X-Eco
 ## 🧪 Tests and eval gate
 
 ```bash
-cd src/api && pytest -q           # 33 unit + API tests
+cd src/api && pytest -q           # 71 unit + API tests
 python evals/run_evals.py         # 6 research-based memory scenarios, exits non-zero on regression
 ```
 
 | Check | Result (last run) |
 | --- | --- |
-| Unit + API tests | ✅ **55 passed** — memory lifecycle, TTL, supersede, forget, secret refusal, tenant isolation, extraction, harness turn, audit, model answer seam and fallback, export, usage, turn limit and item cap, metrics, prompt guard, API round-trip, eval endpoint |
+| Unit + API tests | ✅ **71 passed** — memory lifecycle, TTL, supersede, forget, secret refusal, tenant isolation, extraction, harness turn, audit, model answer seam and fallback, export, usage, turn limit and item cap, metrics, prompt guard, MCP protocol and tools, API round-trip, eval endpoint |
 | Eval gate | ✅ **6 / 6 passed** — recall accuracy **1.00**, stale-memory violations **0** |
 | Bicep compile | ✅ **0 errors** (Bicep CLI 0.50.24), including the new vector index, Cosmos data-plane role, and private network modules. CI runs the same check with `az bicep build`. |
-| Live API + console check | ✅ version 0.4.0, health, 9-turn demo in a real browser, memory tab, audit tab, eval gate tab (6/6 pass), sample client run, export/usage/metrics responses |
+| MCP client check | ✅ official MCP Python SDK client against the live API: initialize, list tools, remember, recall, `chat_turn`, secret refusal (`isError`), list, forget |
+| Live API + console check | ✅ version 0.5.0, health, 9-turn demo in a real browser, memory tab, audit tab, eval gate tab (6/6 pass), sample client run, export/usage/metrics responses, MCP tool calls |
 
 The eval gate runs the real `MemoryService` with a deterministic clock. Scenarios live in [`evals/golden-set.jsonl`](evals/golden-set.jsonl); thresholds in [`evals/thresholds.json`](evals/thresholds.json). CI (`.github/workflows/ci.yml`) runs both on every push and pull request.
 
@@ -295,6 +297,7 @@ Base URL: `http://localhost:8000` locally, or your Container Apps URL after depl
 | `POST` | `/v1/memory/consolidate` | Expire stale items and merge duplicate keyed items. |
 | `GET` | `/v1/usage` | Counters and limits for this tenant and user (turns today, items, refusals, model answers). |
 | `GET` | `/metrics` | Prometheus text metrics (`ecosphere_turns_total`, per-tenant turns today, uptime). Keep it private at the gateway. |
+| `POST` | `/mcp` | Model Context Protocol endpoint (JSON-RPC over HTTP). Tools: `remember`, `recall`, `forget`, `list_memories`, `chat_turn`. Uses the same identity headers. See [docs/mcp.md](docs/mcp.md). |
 | `POST` | `/v1/evals/run` | Run the golden-set eval gate now and return scores per scenario. |
 | `GET` | `/` | Memory console (Agent demo, Memory & audit, Eval gate). |
 
@@ -426,12 +429,13 @@ azure-ecosphere/
 │   │   ├── extraction.py           rule-based extractor: message → remember/forget intents
 │   │   ├── harness.py              one turn: receive → extract → remember → recall → answer
 │   │   ├── answer.py               answer seam: deterministic reply or Foundry model call
+│   │   ├── mcp.py                  Model Context Protocol endpoint (tools for AI tools)
 │   │   ├── telemetry.py            usage counters, limits, Prometheus metrics
 │   │   ├── evals.py                golden-set runner (shared by CLI and console)
 │   │   ├── store.py                MemoryStore protocol + local InMemoryStore
 │   │   ├── store_cosmos.py         Azure Cosmos DB adapter (managed identity)
 │   │   └── console/                zero-dependency web console: demo, memory, audit, evals
-│   ├── tests/                      55 unit + API tests
+│   ├── tests/                      71 unit + API tests
 │   ├── Dockerfile                  container image for Azure Container Apps
 │   └── requirements*.txt           runtime, dev, Azure extras
 ├── memory/
@@ -455,9 +459,10 @@ azure-ecosphere/
 │   ├── az-305-mapping.md           full domain mapping
 │   ├── memory-design.md            memory model + research grounding
 │   ├── adoption-guide.md           founder, product team, and enterprise paths + checklist
+│   ├── mcp.md                      MCP endpoint setup for Claude Desktop, Cursor, VS Code
 │   ├── network.md                  optional VNet, private DNS zones, private endpoints
 │   ├── linkedin-launch.md          launch post, carousel, demo script
-│   ├── adr/                        decision records (Bicep+azd, local-first store, harness turn, model answer seam)
+│   ├── adr/                        decision records (six: Bicep+azd, store, harness turn, model seam, governance, MCP)
 │   └── assets/                     hero image, architecture/lifecycle diagrams, console screenshots
 ├── samples/
 │   ├── agent_client.py             Python memory client + runnable demo
@@ -476,12 +481,12 @@ azure-ecosphere/
 | **2 · Memory depth (MVP)** | Four memory types, TTL, supersede, consolidation, forget flow, harness turn with step trace, audit trail API, eval gate in console + CI, agent demo with live flow diagram | ✅ **Done** (verified locally in a browser) |
 | **2 · Azure depth** | Cosmos data-plane role, vector index policy, Foundry model answer seam, private network module, Foundry OpenAI User role | 🟡 Written, compiles (0 errors); a live deploy is not verified |
 | **2 · Azure depth (rest)** | Foundry Agent Service memory store adapter, embeddings for the vector index, Foundry IQ knowledge base, Container Apps on the private VNet | 🔜 Next (needs an Azure subscription to verify) |
-| **3 · Enterprise harness** | Usage counters, daily turn limit, item cap, data export, `/metrics`, prompt-injection guard, starter clients, adoption guide | ✅ **Done** (verified locally) |
+| **3 · Enterprise harness** | Usage counters, daily turn limit, item cap, data export, `/metrics`, prompt-injection guard, starter clients, adoption guide, MCP endpoint (`/mcp`) for AI tools | ✅ **Done** (verified locally) |
 | **3 · Enterprise harness (rest)** | API Management AI gateway, Azure Policy baseline, multi-environment deploy, Defender for Cloud, hard purge job | 🗓 Planned |
 | **4 · Copilot + improvement loop** | Foundry agent wiring, Copilot Studio / Teams channel, Microsoft 365 Copilot plugin, Agent Optimizer loop | 🗓 Planned |
 | **5 · Continuity and scale** | Cosmos multi-region, Front Door failover drill, load test, cost per 1,000 conversations | 🗓 Planned |
 
-**Verified today:** 55 tests pass · eval gate 6/6 pass · Bicep compiles with 0 errors · the local console and its 9-turn demo, memory/audit tab, and eval tab work in a real browser · `samples/agent_client.py` runs a 10-step demo against the live API.
+**Verified today:** 71 tests pass · eval gate 6/6 pass · Bicep compiles with 0 errors · the local console and its 9-turn demo, memory/audit tab, and eval tab work in a real browser · `samples/agent_client.py` runs a 10-step demo against the live API · MCP tools work over HTTP (see tests and [docs/mcp.md](docs/mcp.md)).
 **Not verified yet:** a live `azd up` against an Azure subscription (no Azure credentials in the build environment), a live Foundry model call (covered with a fake transport only), and the Azure items listed above. The default answer is deterministic and the extractor is rule-based so anyone can run the full flow offline.
 
 ---
@@ -516,6 +521,12 @@ Yes. Tenant and user come from gateway headers, Cosmos DB is partitioned by `/te
 <summary><strong>What stops the agent from storing secrets or personal data it should not?</strong></summary>
 
 The API refuses credential-like content with `422` and writes an audit event. Retention is controlled by TTL policy. Users can forget one item, one key slot, or everything. Phase 2–3 adds Purview classification and stricter tenant policies.
+</details>
+
+<details>
+<summary><strong>Can I use it from Claude Desktop, Cursor, or VS Code?</strong></summary>
+
+Yes. `POST /mcp` speaks the Model Context Protocol, so any MCP client can call `remember`, `recall`, `forget`, `list_memories`, and `chat_turn`. Add the URL and the two identity headers to your client config — see [docs/mcp.md](docs/mcp.md). The endpoint is tested over HTTP; a live run inside each client is not verified yet.
 </details>
 
 <details>
@@ -580,6 +591,8 @@ The memory model is grounded in recent research and current Microsoft Foundry ca
 - **MemoryAgentBench** (ICLR 2026) and **MemoryArena** (PMLR 2026) — evaluating retrieval, test-time learning, forgetting, and multi-session action
 - **Memora: From Recall to Forgetting** (ACL 2026) — stale-memory metric (FAMA) — [ACL Anthology](https://aclanthology.org/2026.findings-acl.1337)
 - **Microsoft 365 Copilot extensibility** and **Copilot Studio** — [Microsoft Learn](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/overview)
+- **Model Context Protocol** — tools for AI clients such as Claude Desktop and Cursor — [modelcontextprotocol.io](https://modelcontextprotocol.io/)
+- **Product Hunt memory launches** — feature inputs for `POST /mcp` and the tool set: [OpenMemory MCP](https://www.producthunt.com/products/openmemory-mcp-2), [Mem0](https://www.producthunt.com/products/mem0-5), [Graphiti](https://www.producthunt.com/products/graphiti), [Byterover](https://www.producthunt.com/products/byterover). Field notes: [docs/mcp.md](docs/mcp.md).
 - **AZ-305 study guide** — [Microsoft Learn](https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/az-305)
 
 Full source list with URLs: [PLAN.md](PLAN.md) §18.

@@ -61,7 +61,27 @@ def recall(tenant, user, query):
                       json={"query": query}, timeout=10).json()["hits"]
 ```
 
-## 4. Azure mode
+## 4. Use it from Claude Desktop, Cursor, or VS Code (MCP)
+
+Ecosphere also speaks the Model Context Protocol at `POST /mcp`. Add this to
+your MCP client config and the client gets `remember`, `recall`, `forget`,
+`list_memories`, and `chat_turn`:
+
+```json
+{
+  "mcpServers": {
+    "ecosphere": {
+      "type": "http",
+      "url": "http://localhost:8000/mcp",
+      "headers": {"X-Ecosphere-Tenant": "contoso", "X-Ecosphere-User": "u_482"}
+    }
+  }
+}
+```
+
+See [docs/mcp.md](../docs/mcp.md) for curl examples and client notes.
+
+## 5. Azure mode
 
 Set `ECOSPHERE_STORE=cosmos` and `ECOSPHERE_COSMOS_ENDPOINT` to the endpoint from
 `azd up`. The API uses managed identity. No keys in code.

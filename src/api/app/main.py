@@ -13,6 +13,7 @@ Endpoints:
 - GET  /v1/usage              counters and limits for this tenant and user
 - GET  /metrics               Prometheus text metrics
 - POST /v1/evals/run
+- POST /mcp                   Model Context Protocol (MCP) tools for AI tools
 
 Identity: tenant and user ids come from the X-Ecosphere-Tenant and
 X-Ecosphere-User headers. In Azure the API gateway injects them from a
@@ -26,14 +27,15 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from .answer import build_model_client
 from .config import Settings
 from .evals import run_golden_set
 from .harness import run_turn
+from .mcp import handle_message
 from .models import (
     ConsolidateResponse,
     EvalRunResponse,
@@ -58,7 +60,7 @@ from .store import InMemoryStore
 from .store_cosmos import CosmosMemoryStore
 from .telemetry import Limits, Telemetry
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 CONSOLE_DIR = Path(__file__).parent / "console"
 EVALS_DIR = Path(os.getenv("ECOSPHERE_EVALS_DIR") or Path(__file__).resolve().parents[3] / "evals")
 
@@ -124,6 +126,7 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
             "version": VERSION,
             "store": settings.store,
             "answer_mode": answer_mode,
+            "mcp": "/mcp",
             "limits": {
                 "daily_turn_limit": telemetry.limits.daily_turn_limit,
                 "max_items_per_user": telemetry.limits.max_items_per_user,
@@ -297,6 +300,42 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
     ) -> ConsolidateResponse:
         stats = memory.consolidate(tenant_id=tenant, user_id=user)
         return ConsolidateResponse(**stats)
+
+    @app.post("/mcp")
+    async def mcp_endpoint(
+        request: Request,
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> Response:
+        """Model Context Protocol endpoint (Streamable HTTP, JSON responses)."""
+        try:
+            payload = await request.json()
+        except Exception:
+            return JSONResponse(
+                status_code=400,
+                content={
+                    "jsonrpc": "2.0",
+                    "id": None,
+                    "error": {"code": -32700, "message": "Parse error"},
+                },
+            )
+        status, body = handle_message(
+            payload,
+            service=memory,
+            tenant_id=tenant,
+            user_id=user,
+            version=VERSION,
+        )
+        if (
+            isinstance(payload, dict)
+            and payload.get("method") == "tools/call"
+            and body is not None
+            and "result" in body
+        ):
+            telemetry.count("mcp_calls", tenant_id=tenant, user_id=user)
+        if body is None:
+            return Response(status_code=status)
+        return JSONResponse(status_code=status, content=body)
 
     @app.post("/v1/evals/run", response_model=EvalRunResponse)
     def evals_run() -> EvalRunResponse:

@@ -46,7 +46,12 @@ database.
    One call does: receive → extract → remember → recall → answer. It returns a
    step trace, so you can show users or logs what happened.
 
-4. **Before launch:**
+4. **Use it from your AI tools (MCP).** Claude Desktop, Cursor, VS Code, and
+   other MCP clients can call Ecosphere memory as tools. Point the client at
+   `http://localhost:8000/mcp` with your tenant and user headers. Setup and
+   config are in [mcp.md](mcp.md).
+
+5. **Before launch:**
    - Set `ECOSPHERE_DAILY_TURN_LIMIT` and `ECOSPHERE_MAX_ITEMS_PER_USER` so one
      user or tenant cannot run up your bill. See the table in
      [Path C](#-path-c--enterprise-platform-team).
@@ -71,6 +76,7 @@ Kernel, custom code) keeps its own model call and adds Ecosphere as a tool.
 | --- | --- | --- |
 | **Harness turn** | You want memory plus a ready answer with a trace | `POST /v1/memory/turn` |
 | **Tools for your agent** | Your agent owns the prompt, model, and tools | `POST /v1/memory/recall` before the model; `POST /v1/memory/remember` and `/forget` as tools; see [`agents/knowledge-agent/agent.yaml`](../agents/knowledge-agent/agent.yaml) |
+| **MCP tools** | Your agent or AI tool speaks MCP (Claude Desktop, Cursor, VS Code, Foundry) | `POST /mcp` with `remember`, `recall`, `forget`, `list_memories`, `chat_turn`; see [mcp.md](mcp.md) |
 
 **Rules that keep memory safe in your prompt**
 
@@ -112,6 +118,7 @@ Goal: many teams use one governed memory layer inside your Azure tenant.
 | ✅ Keyless identity | Managed identity for Cosmos DB, Key Vault, Storage, and the Foundry model; local auth disabled | `infra/bicep/modules/` |
 | ✅ Eval gate in CI | 6 golden scenarios; the build fails on regression | `python evals/run_evals.py` |
 | ✅ Prompt-injection guard | The model prompt treats remembered facts as data, not instructions | `tests/test_governance.py` |
+| ✅ MCP tools | `POST /mcp` exposes the same governed memory to MCP clients; secret refusal, supersede, audit, and limits apply | `tests/test_mcp.py` |
 | ✅ Private network (optional) | VNet, private DNS zones, private endpoints for Cosmos DB, Key Vault, Storage, Foundry | [network.md](network.md), `infra/bicep/modules/network.bicep` |
 
 ### Configuration for production

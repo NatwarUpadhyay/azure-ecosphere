@@ -29,6 +29,7 @@ COUNTERS = (
     "model_answers",
     "model_fallbacks",
     "exports",
+    "mcp_calls",
 )
 
 
