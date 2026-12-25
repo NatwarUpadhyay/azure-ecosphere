@@ -1,0 +1,4 @@
+{
+  "recall_accuracy_min": 0.9,
+  "stale_violations_max": 0
+}
