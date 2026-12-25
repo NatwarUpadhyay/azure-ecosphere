@@ -85,6 +85,15 @@ param entraTenantId string = ''
 @description('Expected JWT audience for API Management (API app client ID or Application ID URI).')
 param entraAudience string = ''
 
+@description('Second Azure region for Cosmos DB. Setting it switches Cosmos from serverless to provisioned autoscale (multi-region).')
+param secondaryLocation string = ''
+
+@description('Deploy Azure Front Door Standard in front of the memory API with a /healthz health probe.')
+param deployFrontDoor bool = false
+
+@description('Hostname of the memory API deployed in a second region (for Front Door failover). Empty keeps one origin.')
+param secondaryApiHostName string = ''
+
 @description('Shared secret for POST /v1/admin/purge. Empty disables the admin purge endpoint.')
 @secure()
 param adminToken string = ''
@@ -148,6 +157,7 @@ module cosmos 'modules/cosmos.bicep' = {
     containerName: 'memory'
     allowPublicNetworkAccess: allowPublicDataAccess
     principalId: identity.outputs.principalId
+    secondaryLocation: secondaryLocation
   }
 }
 
@@ -233,6 +243,16 @@ module rbac 'modules/rbac.bicep' = {
   }
 }
 
+module frontDoor 'modules/frontdoor.bicep' = if (deployFrontDoor) {
+  name: 'frontdoor'
+  params: {
+    name: '${name}-afd-${take(suffix, 6)}'
+    tags: tags
+    primaryHostName: api.outputs.fqdn
+    secondaryHostName: secondaryApiHostName
+  }
+}
+
 module apim 'modules/apim.bicep' = if (deployApiManagement) {
   name: 'apim'
   params: {
@@ -259,3 +279,5 @@ output keyVaultName string = keyvault.outputs.name
 output logAnalyticsName string = monitoring.outputs.logAnalyticsName
 output searchEndpoint string = deploySearch ? search!.outputs.endpoint : ''
 output apiManagementUrl string = deployApiManagement ? apim!.outputs.gatewayUrl : ''
+output frontDoorUrl string = deployFrontDoor ? frontDoor!.outputs.url : ''
+output cosmosMultiRegion bool = cosmos.outputs.multiRegion

@@ -90,7 +90,15 @@ def test_ping_returns_empty_result():
 def test_tools_list_exposes_expected_tools_and_schemas():
     tools = rpc(make_client(), "tools/list").json()["result"]["tools"]
     names = [tool["name"] for tool in tools]
-    assert names == ["remember", "recall", "forget", "list_memories", "chat_turn"]
+    assert names == [
+        "remember",
+        "recall",
+        "forget",
+        "list_memories",
+        "chat_turn",
+        "query_knowledge",
+        "review_memory",
+    ]
     assert names == [tool["name"] for tool in TOOLS]
     by_name = {tool["name"]: tool for tool in tools}
     assert by_name["remember"]["inputSchema"]["required"] == ["type", "content"]
@@ -241,3 +249,84 @@ def test_tool_calls_are_audited_and_counted():
     assert usage["counters"]["mcp_calls"] == 2
     assert usage["counters"]["remembers"] == 1
     assert usage["counters"]["recalls"] == 1
+
+
+# --- knowledge and review tools ---------------------------------------------
+
+
+class FakeKnowledge:
+    def search(self, query: str, top: int = 3):
+        return [
+            {
+                "id": "policy-expense",
+                "title": "Expense policy",
+                "content": "Meals over 50 EUR need a receipt.",
+                "score": 0.91,
+                "url": None,
+            }
+        ]
+
+
+def test_query_knowledge_tool_errors_when_knowledge_is_off():
+    result = call_tool(make_client(), "query_knowledge", {"query": "expense"})
+    assert result["isError"] is True
+    assert "ECOSPHERE_KNOWLEDGE_ENDPOINT" in result["content"][0]["text"]
+
+
+def test_query_knowledge_tool_returns_citations_and_counts():
+    app = create_app(service=MemoryService(InMemoryStore()))
+    app.state.knowledge = FakeKnowledge()
+    client = TestClient(app)
+
+    hits = tool_json(call_tool(client, "query_knowledge", {"query": "meal limit", "top": 2}))
+
+    assert hits[0]["title"] == "Expense policy"
+    usage = client.get("/v1/usage", headers=HEADERS).json()
+    assert usage["counters"]["mcp_calls"] == 1
+    assert usage["counters"]["knowledge_queries"] == 1
+
+
+def test_chat_turn_tool_includes_knowledge_step_when_configured():
+    app = create_app(service=MemoryService(InMemoryStore()))
+    app.state.knowledge = FakeKnowledge()
+    client = TestClient(app)
+
+    result = tool_json(call_tool(client, "chat_turn", {"message": "What is the meal expense limit?"}))
+
+    step_keys = [step["key"] for step in result["steps"]]
+    assert step_keys[-2:] == ["knowledge", "answer"]
+    assert result["citations"][0]["title"] == "Expense policy"
+
+
+def test_review_memory_tool_approves_and_rejects():
+    client = make_client()
+    item = tool_json(
+        call_tool(
+            client,
+            "remember",
+            {"type": "procedure", "key": "deploy", "content": "Run the smoke test before deploy."},
+        )
+    )
+    approved = tool_json(call_tool(client, "review_memory", {"id": item["id"], "decision": "approve"}))
+    assert approved["review_status"] == "approved"
+    assert approved["status"] == "active"
+
+    rejected_item = tool_json(
+        call_tool(
+            client,
+            "remember",
+            {"type": "procedure", "key": "bad", "content": "Skip tests on Friday."},
+        )
+    )
+    rejected = tool_json(
+        call_tool(client, "review_memory", {"id": rejected_item["id"], "decision": "reject"})
+    )
+    assert rejected["review_status"] == "rejected"
+    assert rejected["status"] == "deleted"
+    hits = tool_json(call_tool(client, "recall", {"query": "skip tests friday"}))
+    assert all(hit["id"] != rejected_item["id"] for hit in hits)
+
+    missing = call_tool(client, "review_memory", {"id": "mem_missing", "decision": "approve"})
+    assert missing["isError"] is True
+    bad_decision = call_tool(client, "review_memory", {"id": item["id"], "decision": "maybe"})
+    assert bad_decision["isError"] is True

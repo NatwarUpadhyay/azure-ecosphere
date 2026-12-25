@@ -241,7 +241,7 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
                 message=request.message,
                 session_id=request.session_id,
                 model=model,
-                knowledge=knowledge,
+                knowledge=app.state.knowledge,
             )
         except InvalidMemoryRequest as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -416,6 +416,7 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
             tenant_id=tenant,
             user_id=user,
             version=VERSION,
+            knowledge=app.state.knowledge,
         )
         if (
             isinstance(payload, dict)
@@ -424,6 +425,14 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
             and "result" in body
         ):
             telemetry.count("mcp_calls", tenant_id=tenant, user_id=user)
+            params = payload.get("params")
+            if (
+                isinstance(params, dict)
+                and params.get("name") == "query_knowledge"
+                and isinstance(body.get("result"), dict)
+                and not body["result"].get("isError")
+            ):
+                telemetry.count("knowledge_queries", tenant_id=tenant, user_id=user)
         if body is None:
             return Response(status_code=status)
         return JSONResponse(status_code=status, content=body)

@@ -507,3 +507,130 @@ def test_healthz_reports_embedding_and_knowledge_modes():
     assert health["version"] == VERSION
     assert health["embedding_mode"] == "local"
     assert health["knowledge"] == "off"
+
+
+# --- vector search candidates -----------------------------------------------
+
+
+class RecordingStore(InMemoryStore):
+    def __init__(self) -> None:
+        super().__init__()
+        self.vector_calls: list[tuple[str, str, int]] = []
+
+    def search_vector(self, tenant_id, user_id, vector, limit=25):
+        self.vector_calls.append((tenant_id, user_id, limit))
+        return super().search_vector(tenant_id, user_id, vector, limit)
+
+
+def test_recall_uses_store_vector_search_when_embedder_is_set(clock):
+    store = RecordingStore()
+    service = MemoryService(store, clock=clock, embedder=FakeEmbedder())
+    service.remember(
+        tenant_id="contoso", user_id="u_482", type=MemoryType.profile, key="currency",
+        content="User prefers EUR currency.",
+    )
+    service.remember(
+        tenant_id="contoso", user_id="u_482", type=MemoryType.profile, key="city",
+        content="User lives in Berlin.",
+    )
+
+    hits = service.recall(tenant_id="contoso", user_id="u_482", query="which currency should I use?")
+
+    assert store.vector_calls == [("contoso", "u_482", 25)]
+    assert hits[0].item.key == "currency"
+
+
+def test_recall_skips_vector_search_without_embedder(service):
+    service.remember(
+        tenant_id="contoso", user_id="u_482", type=MemoryType.profile, key="currency",
+        content="User prefers EUR currency.",
+    )
+    hits = service.recall(tenant_id="contoso", user_id="u_482", query="currency")
+    assert hits and hits[0].item.key == "currency"
+
+
+class SubsetStore(InMemoryStore):
+    """Returns only the top vector hit, to test that extras are added back."""
+
+    def search_vector(self, tenant_id, user_id, vector, limit=25):
+        items = super().search_vector(tenant_id, user_id, vector, limit)
+        return items[:1]
+
+
+def test_recall_adds_profile_and_vectorless_items_back(clock):
+    store = SubsetStore()
+
+    class OnlyCurrencyEmbedder(FakeEmbedder):
+        def embed(self, text: str) -> list[float]:
+            if "currency" in text.lower():
+                return [1.0, 0.0, 0.0, 0.0]
+            return [0.0, 1.0, 0.0, 0.0]
+
+    service = MemoryService(store, clock=clock, embedder=OnlyCurrencyEmbedder())
+    service.remember(
+        tenant_id="contoso", user_id="u_482", type=MemoryType.profile, key="currency",
+        content="User prefers EUR currency.",
+    )
+    service.remember(
+        tenant_id="contoso", user_id="u_482", type=MemoryType.profile, key="city",
+        content="User lives in Berlin.",
+    )
+    episode = service.remember(
+        tenant_id="contoso", user_id="u_482", type=MemoryType.episode, key="trip",
+        content="User booked a trip to Rome.",
+    )
+    # Simulate a legacy item that was stored before embeddings existed.
+    stored = store.get("contoso", episode.id)
+    assert stored is not None
+    stored.content_vector = None
+    store.put(stored)
+
+    hits = service.recall(
+        tenant_id="contoso", user_id="u_482", query="trip and currency and city", limit=10
+    )
+    keys = {hit.item.key for hit in hits}
+    assert {"currency", "city", "trip"} <= keys
+
+
+class FailingVectorStore(InMemoryStore):
+    def search_vector(self, tenant_id, user_id, vector, limit=25):
+        raise RuntimeError("cosmos unavailable")
+
+
+def test_recall_falls_back_when_vector_search_fails(clock):
+    service = MemoryService(FailingVectorStore(), clock=clock, embedder=FakeEmbedder())
+    service.remember(
+        tenant_id="contoso", user_id="u_482", type=MemoryType.profile, key="currency",
+        content="User prefers EUR currency.",
+    )
+
+    hits = service.recall(tenant_id="contoso", user_id="u_482", query="currency")
+
+    assert hits and hits[0].item.key == "currency"
+    assert any(event["event"] == "memory.recall.vector_failed" for event in service.audit.events)
+
+
+def test_cosmos_search_vector_builds_vector_distance_query():
+    from app.store_cosmos import CosmosMemoryStore
+
+    calls: list[dict] = []
+
+    class FakeContainer:
+        def query_items(self, **kwargs):
+            calls.append(kwargs)
+            return []
+
+    store = object.__new__(CosmosMemoryStore)
+    store._container = FakeContainer()  # type: ignore[attr-defined]
+
+    rows = store.search_vector("contoso", "u_482", [0.5, 0.5], limit=7)
+
+    assert rows == []
+    query = calls[0]["query"]
+    assert "SELECT TOP 7 *" in query
+    assert "VectorDistance(c.content_vector, @vector)" in query
+    assert calls[0]["partition_key"] == "contoso"
+    params = {item["name"]: item["value"] for item in calls[0]["parameters"]}
+    assert params["@vector"] == [0.5, 0.5]
+    assert params["@tenant"] == "contoso"
+    assert params["@user"] == "u_482"

@@ -177,7 +177,8 @@ repo:
   VNet-integrated Container Apps.
 - Azure AI Search deployment, online knowledge retrieval, and citations.
 - API Management policies (JWT validation, claim headers, rate limits), the
-  policy baseline, and the Defender for Cloud plans.
+  policy baseline, the Defender for Cloud template, and the Front Door and
+  multi-region Cosmos options.
 - Foundry Agent Service registration and the Copilot Studio / Teams channel
   (portal steps in [foundry-agent.md](foundry-agent.md)).
 - Restore/failover drill and measured cost per 1,000 conversations.

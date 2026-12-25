@@ -14,7 +14,8 @@ measured results.
 | Container Apps min replicas ≥ 1 in stage/prod | `apiMinReplicas` in parameter files | In template |
 | Infrastructure rebuild from code | `infra/bicep/`, `azure-devops`/GitHub Actions deploy workflow | Compile checked |
 | Small load test | `scripts/load_test.py` | Runs locally against a live API |
-| Multi-region Cosmos + Front Door failover | Not in the template | Open (below) |
+| Multi-region Cosmos (optional) | `secondaryLocation` parameter switches Cosmos from serverless to provisioned autoscale with a second region | Compiles; live deploy not run |
+| Front Door Standard with `/healthz` probe (optional) | `deployFrontDoor = true`, `secondaryApiHostName = '<second region API fqdn>'` | Compiles; live failover not run |
 
 Cosmos DB serverless accounts use periodic backup. Continuous backup (the
 source of the 5-minute RPO) requires a provisioned-throughput account; that is a
@@ -35,22 +36,33 @@ cost decision for prod, not a default.
 
 ## Failover steps (second region)
 
-The template is single-region today. To add a second region:
+The template supports a second region as an opt-in. By default it stays
+single-region and serverless. To turn it on:
 
-1. Add the second location to the Cosmos DB account `locations` list with
-   `failoverPriority: 1`. Use a provisioned-throughput account if you need
-   multi-region writes or continuous backup.
-2. Deploy the API and Search stack in the second region (a second resource
-   group with the same parameter file and `location` changed).
-3. Put Azure Front Door in front of both Container Apps URLs, with a health
-   probe on `/healthz` and priority-based routing (primary 1, secondary 2).
+1. Deploy the primary stack with `secondaryLocation = '<second region>'`
+   (for example `westeurope`). Cosmos DB then uses a provisioned autoscale
+   container (`autoscaleMaxThroughput`, default 4000 RU/s) with the second
+   region at failover priority 1. Serverless accounts cannot be multi-region; the
+   module drops the `EnableServerless` capability when a second region is set.
+2. Deploy the same stack to a second resource group with `location` set to the
+   second region and `secondaryLocation` left empty there. You can keep the
+   same `name`; resource names include a hash of the resource group. Note its
+   `apiUrl` hostname.
+3. In the primary deployment set `deployFrontDoor = true` and
+   `secondaryApiHostName = '<second region API fqdn>'`. `modules/frontdoor.bicep`
+   deploys Front Door Standard with a `/healthz` health probe, primary origin at
+   priority 1, and the secondary origin at priority 2. The `frontDoorUrl` output
+   is the entry point.
 4. Test the failover: stop the primary API revision or break the primary route,
    confirm Front Door sends traffic to the secondary, then restore.
 5. Write down the real RTO from the drill in this file.
 
-Foundry and Azure AI Search also need a second-region deployment or a
-cross-region call strategy; add those to the same drill before calling the
-stack multi-region.
+Caveats to verify in your subscription: multi-region Cosmos needs the second
+region to allow the account; continuous backup (the 5-minute RPO) is available
+only on provisioned accounts, so enable it once you leave serverless. Foundry
+and Azure AI Search also need a second-region deployment or a cross-region call
+strategy; add those to the same drill before calling the stack multi-region.
+The Bicep compiles; the Front Door failover was not executed from this build.
 
 ## Load test
 

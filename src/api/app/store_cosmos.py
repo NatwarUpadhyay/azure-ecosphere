@@ -70,6 +70,35 @@ class CosmosMemoryStore:
         except Exception:  # already gone: purge stays idempotent
             return None
 
+    def search_vector(
+        self,
+        tenant_id: str,
+        user_id: str,
+        vector: list[float],
+        limit: int = 25,
+    ) -> list[MemoryItem]:
+        """Vector search over the user's active items that have a stored vector.
+
+        Uses the Cosmos DB vector index on /content_vector (VectorDistance).
+        TOP is inlined as a validated int because TOP does not take a parameter.
+        """
+        rows = self._container.query_items(
+            query=(
+                f"SELECT TOP {max(1, int(limit))} * FROM c "
+                "WHERE c.tenant_id = @tenant AND c.user_id = @user "
+                "AND c.status = 'active' AND IS_DEFINED(c.content_vector) "
+                "AND c.content_vector != null "
+                "ORDER BY VectorDistance(c.content_vector, @vector)"
+            ),
+            parameters=[
+                {"name": "@tenant", "value": tenant_id},
+                {"name": "@user", "value": user_id},
+                {"name": "@vector", "value": vector},
+            ],
+            partition_key=tenant_id,
+        )
+        return [self._from_item(row) for row in rows]
+
     def list_for_user(self, tenant_id: str, user_id: str) -> list[MemoryItem]:
         rows = self._container.query_items(
             query="SELECT * FROM c WHERE c.tenant_id = @tenant AND c.user_id = @user",

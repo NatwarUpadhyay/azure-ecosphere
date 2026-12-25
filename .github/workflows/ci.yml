@@ -39,6 +39,7 @@ jobs:
         run: |
           az bicep build --file infra/bicep/main.bicep --stdout > /dev/null
           az bicep build --file infra/policy/baseline.bicep --stdout > /dev/null
+          az bicep build --file infra/security/defender.bicep --stdout > /dev/null
       - name: Bicep parameter files compile
         run: |
           az bicep build-params --file infra/bicep/params/dev.bicepparam --stdout > /dev/null

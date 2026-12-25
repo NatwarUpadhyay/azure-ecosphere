@@ -256,8 +256,39 @@ class MemoryService:
             else None
         )
 
+        # With a model embedder, ask the store for vector-search candidates
+        # (Cosmos VectorDistance or the local cosine helper). Profile memory and
+        # items without a stored vector are added back so nothing is lost.
+        source_items: list[MemoryItem] | None = None
+        if query and query_vector and self._embedder is not None:
+            candidate_limit = max(limit * 4, 25)
+            try:
+                candidates = self._store.search_vector(
+                    tenant_id, user_id, query_vector, candidate_limit
+                )
+            except Exception as exc:  # vector search is an optimisation
+                self._audit.record(
+                    "memory.recall.vector_failed",
+                    tenant_id=tenant_id,
+                    user_id=user_id,
+                    error=exc.__class__.__name__,
+                )
+                candidates = None
+            if candidates is not None:
+                seen = {item.id for item in candidates}
+                extras = [
+                    item
+                    for item in self._store.list_for_user(tenant_id, user_id)
+                    if item.id not in seen
+                    and (item.type == MemoryType.profile or not item.content_vector)
+                ]
+                source_items = candidates + extras
+
+        if source_items is None:
+            source_items = self._store.list_for_user(tenant_id, user_id)
+
         hits: list[RecallHit] = []
-        for item in self._active(self._store.list_for_user(tenant_id, user_id), now):
+        for item in self._active(source_items, now):
             if allowed is not None and item.type not in allowed:
                 continue
             hits.append(

@@ -24,7 +24,7 @@
   </header>
 
   <section class="flow-wrap">
-    <div class="flow" id="flow" aria-label="Turn flow: message, extract, remember, recall, answer">
+    <div class="flow" id="flow" aria-label="Turn flow: message, extract, remember, recall, knowledge, answer">
       <div class="flow-node" data-step="receive">
         <span class="flow-icon">💬</span>
         <div><strong>1 · Message</strong><span data-detail>user sends a message</span></div>
@@ -45,9 +45,14 @@
         <div><strong>4 · Recall</strong><span data-detail>rank relevant memory</span></div>
       </div>
       <div class="flow-arrow">→</div>
+      <div class="flow-node" data-step="knowledge">
+        <span class="flow-icon">📚</span>
+        <div><strong>5 · Knowledge</strong><span data-detail>optional: sources + citations</span></div>
+      </div>
+      <div class="flow-arrow">→</div>
       <div class="flow-node" data-step="answer">
         <span class="flow-icon">✅</span>
-        <div><strong>5 · Answer</strong><span data-detail>reply built from memory</span></div>
+        <div><strong>6 · Answer</strong><span data-detail>reply built from memory</span></div>
       </div>
     </div>
   </section>
@@ -65,7 +70,7 @@
         <div class="row space-between">
           <div>
             <h2>Chat with the harness</h2>
-            <p class="hint">Each message runs the five steps above. Extraction is rule-based and the reply is deterministic — no model needed. Use the chips, or press <strong>Run full demo</strong> to watch remember → recall → supersede → forget → refuse.</p>
+            <p class="hint">Each message runs the steps above. Knowledge is optional: when no knowledge index is configured, that step is skipped. Extraction is rule-based and the reply is deterministic — no model needed. Use the chips, or press <strong>Run full demo</strong> to watch remember → recall → supersede → forget → refuse.</p>
           </div>
           <button id="new-session" class="ghost">✕ New session</button>
         </div>

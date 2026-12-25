@@ -43,10 +43,13 @@ The deployment sets these environment variables on the API container:
   working with keyword scoring.
 - Set `ECOSPHERE_EMBEDDING_MODE=off` to disable embedding calls.
 
-The Cosmos DB *vector search query* (`VectorDistance`) is not used by the
-adapter yet; recall ranks the user's active items in the API. That keeps one
-ranking path for local and Cosmos modes. Use vector search in Cosmos when one
-user holds tens of thousands of items.
+When a Foundry embedding deployment is set (in Azure), recall first asks the
+store for vector-search candidates: Cosmos DB runs `VectorDistance` on
+`/content_vector` (`SELECT TOP n ... ORDER BY VectorDistance(...)`), and the
+local store ranks by cosine. Recall then blends keyword, entity, confidence,
+and recency on those candidates and adds profile memory and items without a
+stored vector back, so nothing is lost. If vector search fails, the API writes
+`memory.recall.vector_failed` and falls back to ranking all active items.
 
 ## 3. Knowledge index (Foundry IQ search base)
 

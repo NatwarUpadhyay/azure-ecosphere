@@ -5,7 +5,8 @@ from __future__ import annotations
 import threading
 from typing import Protocol
 
-from .models import MemoryItem
+from .embeddings import cosine_similarity
+from .models import MemoryItem, MemoryStatus
 
 
 class MemoryStore(Protocol):
@@ -23,6 +24,14 @@ class MemoryStore(Protocol):
     def delete(self, tenant_id: str, item_id: str) -> None: ...
 
     def list_for_user(self, tenant_id: str, user_id: str) -> list[MemoryItem]: ...
+
+    def search_vector(
+        self,
+        tenant_id: str,
+        user_id: str,
+        vector: list[float],
+        limit: int = 25,
+    ) -> list[MemoryItem]: ...
 
     def list_all(self, tenant_id: str | None = None) -> list[MemoryItem]: ...
 
@@ -58,6 +67,30 @@ class InMemoryStore:
                 for item in self._items.values()
                 if item.tenant_id == tenant_id and item.user_id == user_id
             ]
+
+    def search_vector(
+        self,
+        tenant_id: str,
+        user_id: str,
+        vector: list[float],
+        limit: int = 25,
+    ) -> list[MemoryItem]:
+        """Cosine ranking of the user's active items that have a stored vector."""
+        with self._lock:
+            items = [
+                item.model_copy(deep=True)
+                for item in self._items.values()
+                if item.tenant_id == tenant_id
+                and item.user_id == user_id
+                and item.status == MemoryStatus.active
+                and item.content_vector
+            ]
+        ranked = sorted(
+            items,
+            key=lambda item: cosine_similarity(vector, item.content_vector or []),
+            reverse=True,
+        )
+        return ranked[: max(1, int(limit))]
 
     def list_all(self, tenant_id: str | None = None) -> list[MemoryItem]:
         with self._lock:

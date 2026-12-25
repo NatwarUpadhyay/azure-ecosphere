@@ -66,24 +66,35 @@ baseline; apply tags in `main.bicep` (already done) and remediate old resources.
 
 ## Defender for Cloud
 
-Defender plans are subscription-scope and billed per resource, so they are not
-in the resource-group template. Enable the relevant plans once per subscription:
+Defender plans are subscription-scope and billed per resource or per token, so
+they live in a separate template: `infra/security/defender.bicep`. It enables
+`CloudPosture`, `Containers`, `CosmosDbs`, `KeyVaults`, `StorageAccounts`
+(sub plan `DefenderForStorageV2`), and `AI` (Defender for AI Services). Each
+plan has an `enable...` parameter; set it to `false` to leave that plan alone.
 
 ```bash
-# Posture and workload protection for this stack
+az deployment sub create \
+  --location eastus \
+  --template-file infra/security/defender.bicep \
+  --parameters enableAiServices=true enableStorage=true
+```
+
+Or with the Azure CLI directly:
+
+```bash
 az security pricing create -n CloudPosture --tier Standard
 az security pricing create -n Containers --tier Standard
 az security pricing create -n CosmosDbs --tier Standard
 az security pricing create -n KeyVaults --tier Standard
 az security pricing create -n StorageAccounts --tier Standard --subplan DefenderForStorageV2
-
-# Check the plan names for Defender for AI Services in your subscription
+az security pricing create -n AI --tier Standard
 az security pricing list --query "value[].{name:name,tier:pricingTier,subPlan:subPlan}" -o table
 ```
 
-Enable **Defender for AI Services** for the Foundry account from the Defender
-for Cloud portal or with the plan name shown by the list command. Prices and
-plan options change; check current pricing before you enable paid plans.
+Defender for AI Services is billed per 1,000 tokens scanned and includes a
+30-day trial capped at 75 billion tokens. Prices and plan options change; check
+current pricing before you enable paid plans. The template compiles; the plans
+were not enabled against a live subscription from this build.
 
 ## Multi-environment deploy
 

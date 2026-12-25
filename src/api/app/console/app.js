@@ -62,6 +62,7 @@ function resetFlow() {
       extract: "find durable facts",
       remember: "store, supersede, refuse secrets",
       recall: "rank relevant memory",
+      knowledge: "optional: sources + citations",
       answer: "reply built from memory",
     }[step];
     node.querySelector("[data-detail]").textContent = original;
@@ -70,14 +71,21 @@ function resetFlow() {
 
 async function animateFlow(steps) {
   resetFlow();
+  const seen = new Set();
   for (const step of steps) {
     const node = document.querySelector(`.flow-node[data-step="${step.key}"]`);
     if (!node) continue;
+    seen.add(step.key);
     node.classList.add("active");
     await sleep(140);
     node.classList.remove("active");
     node.classList.add(step.status === "warn" ? "warn" : step.status === "skip" ? "skip" : "done");
     node.querySelector("[data-detail]").textContent = step.detail;
+  }
+  // Knowledge is optional: show it as skipped when no knowledge client is set.
+  if (!seen.has("knowledge")) {
+    const node = document.querySelector('.flow-node[data-step="knowledge"]');
+    if (node) node.classList.add("skip");
   }
 }
 
@@ -99,6 +107,8 @@ function turnCard(turn, message) {
     `<div class="mini-item">${itemBadge(item)}<span>${esc(item.content)}</span></div>`).join("");
   const recalled = turn.recalled.map((hit) =>
     `<div class="mini-item">${itemBadge(hit.item)}<span class="score">${Number(hit.score).toFixed(2)}</span><span>${esc(hit.item.content)}</span></div>`).join("");
+  const citations = (turn.citations || []).map((citation) =>
+    `<div class="mini-item"><span class="pill pill-type">${esc(citation.title)}</span><span>${esc(citation.content)}</span></div>`).join("");
 
   return `
     <article class="turn">
@@ -108,6 +118,7 @@ function turnCard(turn, message) {
         <span class="pill">session ${esc(turn.session_id)}</span>
         ${turn.remembered.length ? `<span class="pill pill-ok">+${turn.remembered.length} stored</span>` : ""}
         ${turn.recalled.length ? `<span class="pill pill-score">${turn.recalled.length} recalled</span>` : ""}
+        ${turn.citations && turn.citations.length ? `<span class="pill pill-type">📚 ${turn.citations.length} citation(s)</span>` : ""}
         ${turn.forgotten ? `<span class="pill pill-warn">${turn.forgotten} forgotten</span>` : ""}
         ${turn.rejected.length ? `<span class="pill pill-danger">refused (secret)</span>` : ""}
         ${turn.limited && turn.limited.length ? `<span class="pill pill-warn">item limit reached</span>` : ""}
@@ -117,6 +128,7 @@ function turnCard(turn, message) {
       <div class="trace">${trace}</div>
       ${remembered ? `<div class="turn-items"><span class="turn-items-title">Saved</span>${remembered}</div>` : ""}
       ${recalled ? `<div class="turn-items"><span class="turn-items-title">Recalled</span>${recalled}</div>` : ""}
+      ${citations ? `<div class="turn-items"><span class="turn-items-title">Knowledge</span>${citations}</div>` : ""}
     </article>`;
 }
 

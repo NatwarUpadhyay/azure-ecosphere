@@ -1,9 +1,12 @@
-// Cosmos DB (NoSQL, serverless) for durable memory items.
+// Cosmos DB (NoSQL) for durable memory items.
 // Container contract: partition key /tenant_id, item id = memory id.
-// Vector index policy on /content_vector (1536 dimensions, cosine) prepares
+// Vector index policy on /content_vector (1536 dimensions, cosine) backs
 // semantic recall; the field stays null until an embedding step fills it.
 // The registered API identity gets the Cosmos DB Built-in Data Contributor
 // data-plane role, so the API reads and writes with the managed identity.
+// Serverless is the default. Set secondaryLocation to add a second region:
+// that switches the account to provisioned autoscale throughput (serverless
+// accounts are single-region).
 
 param name string
 param location string
@@ -15,6 +18,28 @@ param allowPublicNetworkAccess bool = true
 param principalId string = ''
 @description('Embedding dimensions for /content_vector. Default 1536 (text-embedding-3-small).')
 param vectorDimensions int = 1536
+@description('Second Azure region for a multi-region account. Empty keeps one region (serverless).')
+param secondaryLocation string = ''
+@description('Autoscale max RU/s for the container when a second region is set.')
+param autoscaleMaxThroughput int = 4000
+
+var multiRegion = secondaryLocation != ''
+var accountLocations = concat(
+  [
+    {
+      locationName: location
+      failoverPriority: 0
+    }
+  ],
+  multiRegion
+    ? [
+        {
+          locationName: secondaryLocation
+          failoverPriority: 1
+        }
+      ]
+    : []
+)
 
 // Cosmos DB Built-in Data Contributor (data-plane role definition).
 var cosmosDataContributorRole = '00000000-0000-0000-0000-000000000002'
@@ -29,17 +54,14 @@ resource account 'Microsoft.DocumentDB/databaseAccounts@2024-11-15' = {
     consistencyPolicy: {
       defaultConsistencyLevel: 'Session'
     }
-    capabilities: [
-      {
-        name: 'EnableServerless'
-      }
-    ]
-    locations: [
-      {
-        locationName: location
-        failoverPriority: 0
-      }
-    ]
+    capabilities: multiRegion
+      ? []
+      : [
+          {
+            name: 'EnableServerless'
+          }
+        ]
+    locations: accountLocations
     disableLocalAuth: true
     publicNetworkAccess: allowPublicNetworkAccess ? 'Enabled' : 'Disabled'
     minimalTlsVersion: 'Tls12'
@@ -99,6 +121,13 @@ resource container 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/container
         ]
       }
     }
+    options: multiRegion
+      ? {
+          autoscaleSettings: {
+            maxThroughput: autoscaleMaxThroughput
+          }
+        }
+      : null
   }
 }
 
@@ -117,3 +146,4 @@ output endpoint string = account.properties.documentEndpoint
 output databaseName string = database.name
 output containerName string = container.name
 output dataPlaneRoleId string = principalId != '' ? dataPlaneRole.id : ''
+output multiRegion bool = multiRegion

@@ -12,7 +12,7 @@
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB.svg?logo=python&logoColor=white)](src/api)
 [![FastAPI](https://img.shields.io/badge/API-FastAPI-009688.svg?logo=fastapi&logoColor=white)](src/api/app/main.py)
 [![Azure](https://img.shields.io/badge/Azure-Foundry%20%2B%20Cosmos%20DB-0078D4.svg?logo=microsoftazure&logoColor=white)](infra/bicep)
-[![Tests](https://img.shields.io/badge/tests-94%20passing-34d399.svg)](.github/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-103%20passing-34d399.svg)](.github/workflows/ci.yml)
 [![Eval gate](https://img.shields.io/badge/eval%20gate-6%2F6%20passing-34d399.svg)](evals/golden-set.jsonl)
 [![Template](https://img.shields.io/badge/GitHub-use%20as%20template-a78bfa.svg?logo=github)](https://github.com/NatwarUpadhyay/azure-ecosphere/generate)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-a78bfa.svg)](#-contributing-and-forking)
@@ -119,13 +119,13 @@ It sits beside **Microsoft Foundry Agent Service, Foundry IQ, Azure OpenAI, and 
 - 🤝 **Copilot channels** — Microsoft Copilot Studio and Microsoft 365 Copilot plugin / agent paths, declared in the agent definition and roadmap.
 - 🧪 **Research-based eval gate** — 6 golden scenarios covering recall, selective forgetting, stale-memory rejection, TTL expiry, and procedural reuse. Runs in CI and exits non-zero on regression.
 - ✨ **Optional Foundry model answers** — recall answers can come from a Microsoft Foundry chat model (managed identity, no keys). If the model is missing or fails, the harness falls back to the deterministic reply and says so in the trace.
-- 🧲 **Embeddings and semantic recall** — a Foundry embedding deployment (`text-embedding-3-small`, 1536 dimensions) fills `content_vector`, and recall blends keyword score with cosine similarity. Local mode uses a deterministic embedder with no model and no cost. A failed embedding call never blocks a memory write.
+- 🧲 **Embeddings and semantic recall** — a Foundry embedding deployment (`text-embedding-3-small`, 1536 dimensions) fills `content_vector`. Recall asks the store for vector-search candidates (Cosmos DB `VectorDistance` on the vector index, or local cosine) and blends keyword score with cosine similarity. Local mode uses a deterministic embedder with no model and no cost. A failed embedding or vector call never breaks a write or a recall.
 - 📚 **Knowledge retrieval with citations** — `POST /v1/knowledge/query` and the harness `knowledge` step retrieve passages from your Azure AI Search index (the Foundry IQ search base) with managed identity. The answer lists source titles in brackets; the model prompt asks for citations. If Search is off or fails, the turn continues with memory only.
 - ✅ **Human review and hard purge** — `POST /v1/memory/review` approves or rejects a memory item (rejected items leave recall). `POST /v1/admin/purge` (admin token) permanently deletes deleted, superseded, and expired items past the retention window. Both are audited.
 - 🧮 **Cost guards and usage view** — `ECOSPHERE_DAILY_TURN_LIMIT` and `ECOSPHERE_MAX_ITEMS_PER_USER` return `429` and write an audit event. `GET /v1/usage` shows counters and limits; `GET /metrics` gives Prometheus text.
 - 📦 **Data access and portability** — `GET /v1/memory/export` returns every memory item (all statuses) and audit event for one user, and the export itself is audited.
 - 🧰 **Starter clients** — a small Python client ([`samples/agent_client.py`](samples/agent_client.py)) and a dependency-free TypeScript client ([`samples/typescript/ecosphere.ts`](samples/typescript/ecosphere.ts)) for agent developers.
-- 🔌 **MCP endpoint** — `POST /mcp` speaks the Model Context Protocol (JSON-RPC over HTTP, no extra dependency). Claude Desktop, Cursor, VS Code, and other MCP clients get five tools: `remember`, `recall`, `forget`, `list_memories`, and `chat_turn`. Same headers, audit, secret refusal, and limits as REST. See [docs/mcp.md](docs/mcp.md).
+- 🔌 **MCP endpoint** — `POST /mcp` speaks the Model Context Protocol (JSON-RPC over HTTP, no extra dependency). Claude Desktop, Cursor, VS Code, and other MCP clients get seven tools: `remember`, `recall`, `forget`, `list_memories`, `chat_turn`, `query_knowledge`, and `review_memory`. Same headers, audit, secret refusal, and limits as REST. See [docs/mcp.md](docs/mcp.md).
 - ☁ **Infrastructure as code** — 11 Bicep modules (monitoring, identity, Key Vault, Storage, Cosmos DB with vector index and data-plane role, Foundry with chat and embedding deployments, Azure AI Search with data-reader role, Container Apps, RBAC, optional private network with Container Apps VNet integration, optional API Management gateway) + `azd` project + subscription-scope policy baseline. Compiles with zero errors.
 - 🖥 **Memory console** — a zero-dependency web UI that shows the whole turn as a live flow (Message → Extract → Remember → Recall → Answer), a chat demo with a step trace per turn, stored memory, the audit trail, and a one-click **eval gate**.
 - 📚 **Documents that explain the design** — architecture, AZ-305 mapping, memory design, adoption guide, MCP guide, private network guide, six ADRs, and a LinkedIn launch plan.
@@ -232,15 +232,15 @@ curl -s -X POST $API/v1/memory/recall -H "X-Ecosphere-Tenant: contoso" -H "X-Eco
 ## 🧪 Tests and eval gate
 
 ```bash
-cd src/api && pytest -q           # 94 unit + API tests
+cd src/api && pytest -q           # 103 unit + API tests
 python evals/run_evals.py         # 6 research-based memory scenarios, exits non-zero on regression
 ```
 
 | Check | Result (last run) |
 | --- | --- |
-| Unit + API tests | ✅ **94 passed** — memory lifecycle, TTL, supersede, forget, secret refusal, tenant isolation, extraction, harness turn, audit, model answer seam and fallback, embeddings (deterministic, Foundry client, failure fallback), knowledge retrieval (client parsing, endpoint, harness step, model prompt, failure fallback), review approve/reject, hard purge and admin token, export, usage, turn limit and item cap, metrics, prompt guard, MCP protocol and tools, API round-trip, eval endpoint |
+| Unit + API tests | ✅ **103 passed** — memory lifecycle, TTL, supersede, forget, secret refusal, tenant isolation, extraction, harness turn, audit, model answer seam and fallback, embeddings (deterministic, Foundry client, failure fallback), vector-search candidates (local, Cosmos query shape, extras, failure fallback), knowledge retrieval (client parsing, endpoint, harness step, model prompt, failure fallback), review approve/reject, hard purge and admin token, export, usage, turn limit and item cap, metrics, prompt guard, MCP protocol and all seven tools, API round-trip, eval endpoint |
 | Eval gate | ✅ **6 / 6 passed** — recall accuracy **1.00**, stale-memory violations **0** |
-| Bicep compile | ✅ **0 errors** (Bicep CLI 0.50.24) for `main.bicep`, `infra/policy/baseline.bicep`, and the dev/stage/prod parameter files (`build-params`). CI runs the same checks. |
+| Bicep compile | ✅ **0 errors** (Bicep CLI 0.50.24) for `main.bicep`, `infra/policy/baseline.bicep`, `infra/security/defender.bicep`, and the dev/stage/prod parameter files (`build-params`). CI runs the same checks. |
 | MCP client check | ✅ official MCP Python SDK client against the live API: initialize, list tools, remember, recall, `chat_turn`, secret refusal (`isError`), list, forget |
 | Live API + console check | ✅ version 0.6.0 health and OpenAPI schema checked against a local server; the console demo, memory tab, audit tab, and eval gate tab were checked in a real browser on version 0.5.0; the sample client and MCP tool calls were checked on the live API |
 
@@ -271,7 +271,9 @@ Bicep deploys, in one resource group:
 | Role assignments | Least-privilege access for the API identity |
 | Optional VNet, DNS zones, private endpoints (`deployPrivateNetwork = true`) | Cosmos DB, Key Vault, Storage, Foundry, Search reachable only on the private network; Container Apps joins the VNet through the delegated `container-apps` subnet — see [docs/network.md](docs/network.md) |
 | Optional API Management gateway (`deployApiManagement = true`) | Rate limit and daily quota per subscription key, optional Entra ID JWT validation, tenant and user headers from token claims — see [docs/enterprise-baseline.md](docs/enterprise-baseline.md) |
-| Policy baseline and Defender for Cloud | Subscription-scope policy template (`infra/policy/baseline.bicep`) and CLI steps for Defender plans in [docs/enterprise-baseline.md](docs/enterprise-baseline.md) |
+| Optional Front Door Standard (`deployFrontDoor = true`) | `/healthz` health probe, primary and optional second-region API origin at lower priority — see [docs/continuity.md](docs/continuity.md) |
+| Optional multi-region Cosmos (`secondaryLocation = '<region>'`) | Second region at failover priority 1; switches the account from serverless to provisioned autoscale |
+| Policy baseline and Defender for Cloud | Subscription-scope templates `infra/policy/baseline.bicep` and `infra/security/defender.bicep` (Defender plans are billed) — see [docs/enterprise-baseline.md](docs/enterprise-baseline.md) |
 
 Switch the API to Cosmos DB:
 
@@ -280,7 +282,7 @@ az acr build -f src/api/Dockerfile src/api --registry <your-acr>          # buil
 # then set memoryStore = 'cosmos' and apiImage = '<your image>' in your env/params and run azd up
 ```
 
-> ⚠️ **Honest status:** the Bicep compiles with zero errors (main template, policy baseline, and the dev/stage/prod parameter files), but a live `azd up` against an Azure subscription has **not** been run yet. The Cosmos DB adapter, Container Apps deployment, data-plane role, vector index, Foundry model answer seam, Foundry embedding deployment, Azure AI Search module, knowledge retrieval, private network with the Container Apps VNet integration, API Management module, and policy baseline are written and ready; verify them in your subscription before relying on them in production. Still portal steps in your tenant: Foundry Agent Service registration (OpenAPI tool spec in `agents/knowledge-agent/ecosphere-tools.openapi.yaml`), the Search index and document load, the Copilot Studio / Teams channel, and a restore/failover drill. See [docs/foundry-agent.md](docs/foundry-agent.md), [docs/enterprise-baseline.md](docs/enterprise-baseline.md), and [docs/continuity.md](docs/continuity.md).
+> ⚠️ **Honest status:** the Bicep compiles with zero errors (main template, policy baseline, Defender template, and the dev/stage/prod parameter files), but a live `azd up` against an Azure subscription has **not** been run yet. The Cosmos DB adapter with vector search, Container Apps deployment, data-plane role, vector index, Foundry model answer seam, Foundry embedding deployment, Azure AI Search module, knowledge retrieval, private network with the Container Apps VNet integration, API Management module, Front Door and multi-region Cosmos options, policy baseline, and Defender template are written and ready; verify them in your subscription before relying on them in production. Still portal steps in your tenant: Foundry Agent Service registration (OpenAPI tool spec in `agents/knowledge-agent/ecosphere-tools.openapi.yaml`), the Search index and document load, the Copilot Studio / Teams channel, and a restore/failover drill. See [docs/foundry-agent.md](docs/foundry-agent.md), [docs/enterprise-baseline.md](docs/enterprise-baseline.md), and [docs/continuity.md](docs/continuity.md).
 
 ---
 
@@ -489,7 +491,7 @@ azure-ecosphere/
 │   │   ├── store.py                MemoryStore protocol + local InMemoryStore
 │   │   ├── store_cosmos.py         Azure Cosmos DB adapter (managed identity)
 │   │   └── console/                zero-dependency web console: demo, memory, audit, evals
-│   ├── tests/                      94 unit + API tests
+│   ├── tests/                      103 unit + API tests
 │   ├── Dockerfile                  container image for Azure Container Apps
 │   └── requirements*.txt           runtime, dev, Azure extras
 ├── memory/
@@ -509,11 +511,13 @@ azure-ecosphere/
 │   ├── main.bicep                  orchestrates all modules
 │   ├── modules/                    monitoring, identity, keyvault, storage, cosmos,
 │   │                               foundry, search, api (Container Apps), rbac,
-│   │                               network (optional), apim (optional)
+│   │                               network (optional), apim (optional), frontdoor (optional)
 │   └── params/                     dev, stage, prod parameter files
 ├── infra/policy/
 │   ├── baseline.bicep              subscription-scope policy definition + RG assignment
 │   └── assignment.bicep            resource-group policy assignment module
+├── infra/security/
+│   └── defender.bicep              subscription-scope Defender for Cloud plans
 ├── docs/
 │   ├── architecture.md             reference architecture + request flow
 │   ├── adoption-guide.md           founder, product team, and enterprise paths + checklist
@@ -547,12 +551,12 @@ azure-ecosphere/
 | **2 · Azure depth** | Cosmos data-plane role, vector index policy, Foundry model answer seam, embedding deployment + `content_vector`, Search module + knowledge retrieval with citations, private network with the Container Apps VNet integration | 🟡 In repo: compiles (0 errors) and tested with fakes; a live deploy is not verified |
 | **2 · Azure depth (rest)** | Foundry Agent Service registration (OpenAPI tool spec) and the Search index / document load | 🧭 Portal steps documented in [docs/foundry-agent.md](docs/foundry-agent.md); not verified live |
 | **3 · Enterprise harness** | Usage counters, daily turn limit, item cap, data export, `/metrics`, prompt-injection guard, starter clients, adoption guide, MCP endpoint (`/mcp`) for AI tools | ✅ **Done** (verified locally) |
-| **3 · Enterprise harness (rest)** | API Management AI gateway module, Azure Policy baseline, dev/stage/prod parameter files + deploy workflow, Defender for Cloud steps, hard purge job | 🟡 In repo: compiles / tested; live deploy and Defender plans not verified |
-| **4 · Copilot + improvement loop** | Foundry agent wiring, Copilot Studio / Teams channel, Microsoft 365 Copilot plugin, Agent Optimizer loop | 🟡 Tool spec + human review endpoint done; portal wiring documented, not verified live |
-| **5 · Continuity and scale** | Cosmos multi-region, Front Door failover drill, load test, cost per 1,000 conversations | 🟡 Load test script + runbook written; multi-region is not in the template, drill and cost not measured |
+| **3 · Enterprise harness (rest)** | API Management AI gateway module, Azure Policy baseline, Defender for Cloud template, dev/stage/prod parameter files + deploy workflow, hard purge job | 🟡 In repo: compiles / tested; live deploy and Defender plans not verified |
+| **4 · Copilot + improvement loop** | Foundry agent wiring, Copilot Studio / Teams channel, Microsoft 365 Copilot plugin, Agent Optimizer loop | 🟡 Tool spec + human review endpoint + MCP knowledge/review tools done; portal wiring documented, not verified live |
+| **5 · Continuity and scale** | Cosmos multi-region option, Front Door Standard failover option, failover drill, load test, cost per 1,000 conversations | 🟡 Template options and load test script written; the drill and cost are not measured |
 
-**Verified today:** 94 tests pass · eval gate 6/6 pass · Bicep compiles with 0 errors (main template, policy baseline, dev/stage/prod parameter files) · OpenAPI tool spec is valid YAML · the local console and its 9-turn demo, memory/audit tab, and eval tab work in a real browser · `samples/agent_client.py` runs a 10-step demo against the live API · MCP tools work over HTTP (see tests and [docs/mcp.md](docs/mcp.md)).
-**Not verified yet:** a live `azd up` against an Azure subscription (no Azure credentials in the build environment), live Foundry model, embedding, and Search calls (covered with fake transports only), API Management policy evaluation, the policy assignment, Defender plans, the Foundry agent and Copilot portal steps, a restore/failover drill, and the cost per 1,000 conversations. The default answer is deterministic and the extractor is rule-based so anyone can run the full flow offline.
+**Verified today:** 103 tests pass · eval gate 6/6 pass · Bicep compiles with 0 errors (main template, policy baseline, Defender template, dev/stage/prod parameter files) · OpenAPI tool spec is valid YAML · the local console shows the knowledge step and citations in a browser (with a stub Search client, since Azure Search is not configured locally) · `samples/agent_client.py` runs a 10-step demo against the live API · MCP tools work over HTTP (see tests and [docs/mcp.md](docs/mcp.md)).
+**Not verified yet:** a live `azd up` against an Azure subscription (no Azure credentials in the build environment), live Foundry model, embedding, and Search calls (covered with fake transports only), Cosmos DB vector search against a live account (the query is checked with a fake container), API Management policy evaluation, the policy and Defender assignments, the Front Door failover, the Foundry agent and Copilot portal steps, a restore drill, and the cost per 1,000 conversations. The default answer is deterministic and the extractor is rule-based so anyone can run the full flow offline.
 
 ---
 

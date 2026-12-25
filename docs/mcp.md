@@ -53,10 +53,12 @@ validated token, as it does for the REST API.
 | Tool | What it does | Audit and safety |
 | --- | --- | --- |
 | `remember` | Store one memory. Same `type` + `key` supersedes the old value. | Secret-like content is refused with `isError: true` and audited. |
-| `recall` | Ranked memories for a query (keyword, entity, confidence, recency, usage). | Audited. |
+| `recall` | Ranked memories for a query (keyword, semantic, entity, confidence, recency, usage). | Audited. |
 | `forget` | Delete by `ids`, by `key`, or `everything: true`. | Audited. Hidden from recall at once. |
 | `list_memories` | List active items for the user. `include_inactive` shows all statuses. | Read-only. |
-| `chat_turn` | One message through the harness: extract → remember → recall → answer, with a step trace. | Same rules as `POST /v1/memory/turn`. |
+| `chat_turn` | One message through the harness: extract → remember → recall → knowledge (when configured) → answer, with a step trace and citations. | Same rules as `POST /v1/memory/turn`. |
+| `query_knowledge` | Knowledge passages with source titles from Azure AI Search. | Returns `isError: true` when knowledge is off. Counted in `knowledge_queries`. |
+| `review_memory` | Approve or reject a memory item (for example a proposed procedure). | Audited as `memory.review`. A rejected item leaves recall. |
 
 Supported JSON-RPC methods: `initialize`, `notifications/initialized`, `ping`,
 `tools/list`, `tools/call`. Protocol versions: `2025-06-18`, `2025-03-26`,
@@ -105,4 +107,6 @@ best feature of each and what Ecosphere took or already has.
 | [Cognee](https://www.producthunt.com/products/cognee) | Knowledge graph pipeline | ⏭ Not added; recall uses keyword, entity, confidence, recency, usage |
 
 Costs and limits still apply to MCP tool calls. `GET /v1/usage` counts them in
-`mcp_calls`.
+`mcp_calls`, and successful `query_knowledge` calls also in `knowledge_queries`.
+The tool list has 7 tools; the tests check the names, schemas, and error paths
+(`src/api/tests/test_mcp.py`).
