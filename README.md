@@ -27,12 +27,14 @@
 
 - [🌟 What is Ecosphere?](#-what-is-ecosphere)
 - [🎯 Who should fork or use Ecosphere?](#-who-should-fork-or-use-ecosphere)
+- [💎 The value for the user, the team, and the company](#-the-value-for-the-user-the-team-and-the-company)
 - [🧭 Adoption guide — three ways to use Ecosphere](#-adoption-guide--three-ways-to-use-ecosphere)
 - [😤 The problem it solves](#-the-problem-it-solves)
 - [🧠 What you get](#-what-you-get)
 - [🧭 Architecture and flow diagram](#-architecture-and-flow-diagram)
 - [🖥 See the console](#-see-the-console)
 - [🚀 Quick start (2 minutes, no Azure needed)](#-quick-start-2-minutes-no-azure-needed)
+- [🧾 Evaluate this repo in 5 minutes](#-evaluate-this-repo-in-5-minutes)
 - [🧪 Tests and eval gate](#-tests-and-eval-gate)
 - [☁ Deploy to Azure](#-deploy-to-azure)
 - [🔌 API reference](#-api-reference)
@@ -87,6 +89,35 @@ It sits beside **Microsoft Foundry Agent Service, Foundry IQ, Azure OpenAI, and 
 
 ---
 
+## 💎 The value for the user, the team, and the company
+
+**From the user's side: before and after**
+
+| Without Ecosphere | With Ecosphere |
+| --- | --- |
+| A user must repeat preferences, context, and past decisions in every new chat. | The agent recalls the user's profile, preferences, procedures, and past outcomes in a new session. It needs only the user id and the question. No chat history. |
+| A wrong or old value lives on and gets reused. | A new value for the same key replaces the old one. Expired items leave recall. The eval gate fails on stale-memory reuse. |
+| A pasted password or API key may land in a database. | Secret-like text is refused with `422` and audited. Nothing is stored. |
+| "Delete my data" takes a ticket and a script. | Forget one item, one key, or everything. Export all items and audit events for one user. Hard-purge inactive items after the retention window. |
+| Nobody can say who read or changed what. | Every memory read, write, refusal, delete, export, and purge writes an audit event. |
+| Each team builds its own identity, limits, tracing, and tests. | One stack and one deploy pattern: managed identity, Key Vault, private endpoints, audit, limits, metrics, and an eval gate in CI. |
+| AI cost is unknown until the invoice. | TTL by memory type, consolidation, scale-to-zero, serverless Cosmos DB, per-tenant turn limits, an item cap per user, and a usage view. |
+
+**Who gets what — and the proof you can check now**
+
+| Who | What they get | Proof in this repo |
+| --- | --- | --- |
+| 👤 **The end user** | An assistant that remembers them across sessions and answers with their own context. | Quick start demo: recall in a new session, supersede, forget, secret refusal. |
+| 🛠 **The product team** | Memory in an agent through plain HTTP, an MCP endpoint, or starter clients in Python and TypeScript. | 17 API routes, 7 MCP tools, [`samples/agent_client.py`](samples/agent_client.py), [`samples/typescript/ecosphere.ts`](samples/typescript/ecosphere.ts), [docs/adoption-guide.md](docs/adoption-guide.md). |
+| 🛡 **Security and compliance** | Tenant and user isolation, secret refusal, TTL, export, forget, audit, private network, policy baseline. | 103 tests pass, including isolation and refusal cases; controls table in [docs/adoption-guide.md](docs/adoption-guide.md). |
+| 💰 **Finance and FinOps** | Turn limits, item caps, usage counters, Prometheus metrics, and cost-aware defaults. | `GET /v1/usage`, `GET /metrics`, `ECOSPHERE_DAILY_TURN_LIMIT`, `ECOSPHERE_MAX_ITEMS_PER_USER`. |
+| 🏗 **The platform or architecture team** | A reference stack they can fork instead of rebuilding glue in every project. | 12 Bicep modules compile with 0 errors; 6 decision records in [`docs/adr/`](docs/adr/); AZ-305 mapping. |
+| 🎓 **A learner or AZ-305 candidate** | A small, runnable system that covers identity, data, governance, continuity, and infrastructure in one place. | Local mode runs with no Azure account and no cost. |
+
+**Checked on the last run:** 103 tests pass · eval gate 6/6 pass (recall accuracy 1.00, stale-memory violations 0) · Bicep compiles with 0 errors · 17 API routes · 7 MCP tools · 6 decision records.
+
+---
+
 ## 🧭 Adoption guide — three ways to use Ecosphere
 
 | You are… | Start with | What you get |
@@ -126,7 +157,7 @@ It sits beside **Microsoft Foundry Agent Service, Foundry IQ, Azure OpenAI, and 
 - 📦 **Data access and portability** — `GET /v1/memory/export` returns every memory item (all statuses) and audit event for one user, and the export itself is audited.
 - 🧰 **Starter clients** — a small Python client ([`samples/agent_client.py`](samples/agent_client.py)) and a dependency-free TypeScript client ([`samples/typescript/ecosphere.ts`](samples/typescript/ecosphere.ts)) for agent developers.
 - 🔌 **MCP endpoint** — `POST /mcp` speaks the Model Context Protocol (JSON-RPC over HTTP, no extra dependency). Claude Desktop, Cursor, VS Code, and other MCP clients get seven tools: `remember`, `recall`, `forget`, `list_memories`, `chat_turn`, `query_knowledge`, and `review_memory`. Same headers, audit, secret refusal, and limits as REST. See [docs/mcp.md](docs/mcp.md).
-- ☁ **Infrastructure as code** — 11 Bicep modules (monitoring, identity, Key Vault, Storage, Cosmos DB with vector index and data-plane role, Foundry with chat and embedding deployments, Azure AI Search with data-reader role, Container Apps, RBAC, optional private network with Container Apps VNet integration, optional API Management gateway) + `azd` project + subscription-scope policy baseline. Compiles with zero errors.
+- ☁ **Infrastructure as code** — 12 Bicep modules (monitoring, identity, Key Vault, Storage, Cosmos DB with vector index and data-plane role, Foundry with chat and embedding deployments, Azure AI Search with data-reader role, Container Apps, RBAC, optional private network with Container Apps VNet integration, optional API Management gateway, optional Front Door) + `azd` project + subscription-scope policy baseline. Compiles with zero errors.
 - 🖥 **Memory console** — a zero-dependency web UI that shows the whole turn as a live flow (Message → Extract → Remember → Recall → Answer), a chat demo with a step trace per turn, stored memory, the audit trail, and a one-click **eval gate**.
 - 📚 **Documents that explain the design** — architecture, AZ-305 mapping, memory design, adoption guide, MCP guide, private network guide, six ADRs, and a LinkedIn launch plan.
 - 🐳 **Container image** — `src/api/Dockerfile` for Azure Container Apps or any container host.
@@ -229,11 +260,25 @@ curl -s -X POST $API/v1/memory/recall -H "X-Ecosphere-Tenant: contoso" -H "X-Eco
 
 ---
 
+## 🧾 Evaluate this repo in 5 minutes
+
+For a hiring manager, a reviewer, or a company that wants to see the work before a call. No Azure account is needed.
+
+| Minute | Do this | What you see | What it shows |
+| --- | --- | --- | --- |
+| 1 | Open [docs/assets/architecture-flow.svg](docs/assets/architecture-flow.svg) and [docs/architecture.md](docs/architecture.md). | The full path from channel to answer, with trust, monitoring, and improvement layers. | You can explain the system design in one minute. |
+| 2 | Run the local quick start above and open the console. | Press **▶ Run full demo** and watch remember, recall in a new session, supersede, forget, and secret refusal. | The core product works. No mocks in the demo path. |
+| 3 | Run `(cd src/api && pytest -q)` and `python evals/run_evals.py` from the repo root. | 103 tests pass; the eval gate prints 6/6 and exits non-zero on regression. | Quality is checked by code, not by claims. |
+| 4 | Read [docs/adr/](docs/adr/) and [docs/adoption-guide.md](docs/adoption-guide.md). | Six short decision records, plus paths for a founder, a product team, and an enterprise platform team. | The tradeoffs are written down, and adoption is planned. |
+| 5 | Read [Project status and roadmap](#-project-status-and-roadmap). | A clear line between what is verified and what still needs a live Azure subscription. | The claims match the evidence. |
+
+---
+
 ## 🧪 Tests and eval gate
 
 ```bash
-cd src/api && pytest -q           # 103 unit + API tests
-python evals/run_evals.py         # 6 research-based memory scenarios, exits non-zero on regression
+(cd src/api && pytest -q)         # 103 unit + API tests
+python evals/run_evals.py         # 6 research-based memory scenarios, run from the repo root, exits non-zero on regression
 ```
 
 | Check | Result (last run) |
