@@ -46,6 +46,7 @@ class MemoryItem(BaseModel):
     use_count: int = 0
     superseded_by: str | None = None
     review_status: str = "auto"
+    content_vector: list[float] | None = None
 
 
 class RememberRequest(BaseModel):
@@ -134,6 +135,8 @@ class TurnResponse(BaseModel):
     recalled: list[RecallHit]
     forgotten: int
     rejected: list[str]
+    answer_source: str = "deterministic"
+    answer_model: str | None = None
 
 
 class EvalScenarioResult(BaseModel):

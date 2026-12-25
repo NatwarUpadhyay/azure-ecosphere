@@ -26,6 +26,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from .answer import build_model_client
 from .config import Settings
 from .evals import run_golden_set
 from .harness import run_turn
@@ -45,7 +46,7 @@ from .service import InvalidMemoryRequest, MemoryService, SensitiveContentError
 from .store import InMemoryStore
 from .store_cosmos import CosmosMemoryStore
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 CONSOLE_DIR = Path(__file__).parent / "console"
 EVALS_DIR = Path(os.getenv("ECOSPHERE_EVALS_DIR") or Path(__file__).resolve().parents[3] / "evals")
 
@@ -75,6 +76,9 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
     )
     app.state.service = memory
     app.state.settings = settings
+    model = build_model_client(settings)
+    app.state.model = model
+    answer_mode = "model" if model is not None else "deterministic"
 
     def tenant_id(
         x_ecosphere_tenant: str = Header(..., alias="X-Ecosphere-Tenant"),
@@ -99,6 +103,7 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
             "service": "ecosphere-memory-api",
             "version": VERSION,
             "store": settings.store,
+            "answer_mode": answer_mode,
         }
 
     @app.post("/v1/memory/remember", response_model=MemoryItem, status_code=201)
@@ -170,6 +175,7 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
                 user_id=user,
                 message=request.message,
                 session_id=request.session_id,
+                model=model,
             )
         except InvalidMemoryRequest as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc

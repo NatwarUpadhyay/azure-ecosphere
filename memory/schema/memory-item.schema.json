@@ -70,6 +70,11 @@
       "enum": ["auto", "pending", "approved", "rejected"],
       "default": "auto",
       "description": "Procedures move from pending to approved after human review."
+    },
+    "content_vector": {
+      "type": ["array", "null"],
+      "items": { "type": "number" },
+      "description": "Optional embedding of content (1536 floats). Cosmos DB vector index path /content_vector. Null until an embedding step fills it."
     }
   }
 }

@@ -1,8 +1,10 @@
 // Ecosphere — main deployment (resource group scope)
 // Deploys: monitoring, identity, Key Vault, Storage, Cosmos DB, Foundry
 // (account + project + chat model), the memory API on Container Apps, and RBAC.
-// Phase 2 adds: Foundry IQ (Azure AI Search) knowledge base, private endpoints,
-// and the Foundry Agent Service standard setup (BYO state).
+// Private endpoints deploy when deployPrivateNetwork = true (set
+// allowPublicDataAccess = false at the same time).
+// Next: Foundry IQ (Azure AI Search) knowledge base and the Foundry Agent
+// Service standard setup (BYO state).
 
 targetScope = 'resourceGroup'
 
@@ -27,6 +29,13 @@ param memoryStore string = 'memory'
 
 @description('Allow public network access to data services. Set false when private endpoints are added.')
 param allowPublicDataAccess bool = true
+
+@description('Deploy a VNet, private DNS zones, and private endpoints for Cosmos DB, Key Vault, Storage, and Foundry.')
+param deployPrivateNetwork bool = false
+
+@description('Answer step: auto (Foundry model when configured, else deterministic), model, or deterministic.')
+@allowed(['auto', 'model', 'deterministic'])
+param answerMode string = 'auto'
 
 @description('Storage SKU. Prod uses geo-redundant storage.')
 param storageSku string = environment == 'prod' ? 'Standard_GZRS' : 'Standard_LRS'
@@ -100,6 +109,7 @@ module cosmos 'modules/cosmos.bicep' = {
     databaseName: 'ecosphere'
     containerName: 'memory'
     allowPublicNetworkAccess: allowPublicDataAccess
+    principalId: identity.outputs.principalId
   }
 }
 
@@ -131,6 +141,9 @@ module api 'modules/api.bicep' = {
     cosmosDatabase: cosmos.outputs.databaseName
     cosmosContainer: cosmos.outputs.containerName
     appInsightsConnectionString: monitoring.outputs.connectionString
+    foundryEndpoint: foundry.outputs.endpoint
+    foundryDeployment: chatModelName
+    answerMode: answerMode
     minReplicas: apiMinReplicas
     maxReplicas: apiMaxReplicas
   }
@@ -143,6 +156,20 @@ module rbac 'modules/rbac.bicep' = {
     keyVaultName: keyvault.outputs.name
     cosmosName: cosmos.outputs.name
     storageName: storage.outputs.name
+    foundryName: foundry.outputs.name
+  }
+}
+
+module network 'modules/network.bicep' = if (deployPrivateNetwork) {
+  name: 'network'
+  params: {
+    name: name
+    location: location
+    tags: tags
+    cosmosName: cosmos.outputs.name
+    keyVaultName: keyvault.outputs.name
+    storageName: storage.outputs.name
+    foundryName: foundry.outputs.name
   }
 }
 

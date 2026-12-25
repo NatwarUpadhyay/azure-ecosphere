@@ -110,6 +110,8 @@ function turnCard(turn, message) {
         ${turn.recalled.length ? `<span class="pill pill-score">${turn.recalled.length} recalled</span>` : ""}
         ${turn.forgotten ? `<span class="pill pill-warn">${turn.forgotten} forgotten</span>` : ""}
         ${turn.rejected.length ? `<span class="pill pill-danger">refused (secret)</span>` : ""}
+        ${turn.answer_source === "model" ? `<span class="pill pill-ok">✨ ${esc(turn.answer_model || "model")}</span>` : ""}
+        ${turn.answer_source === "model_fallback" ? `<span class="pill pill-warn">model failed · fallback</span>` : ""}
       </div>
       <div class="trace">${trace}</div>
       ${remembered ? `<div class="turn-items"><span class="turn-items-title">Saved</span>${remembered}</div>` : ""}
@@ -249,7 +251,7 @@ async function loadHealth() {
   const el = $("health");
   try {
     const data = await api("/healthz");
-    el.textContent = "api ok · v" + data.version + " · " + data.store + " store";
+    el.textContent = "api ok · v" + data.version + " · " + data.store + " store · " + data.answer_mode + " answers";
     el.className = "pill pill-ok";
   } catch {
     el.textContent = "api unreachable";

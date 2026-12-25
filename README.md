@@ -12,7 +12,7 @@
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB.svg?logo=python&logoColor=white)](src/api)
 [![FastAPI](https://img.shields.io/badge/API-FastAPI-009688.svg?logo=fastapi&logoColor=white)](src/api/app/main.py)
 [![Azure](https://img.shields.io/badge/Azure-Foundry%20%2B%20Cosmos%20DB-0078D4.svg?logo=microsoftazure&logoColor=white)](infra/bicep)
-[![Tests](https://img.shields.io/badge/tests-33%20passing-34d399.svg)](.github/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-44%20passing-34d399.svg)](.github/workflows/ci.yml)
 [![Eval gate](https://img.shields.io/badge/eval%20gate-6%2F6%20passing-34d399.svg)](evals/golden-set.jsonl)
 [![Template](https://img.shields.io/badge/GitHub-use%20as%20template-a78bfa.svg?logo=github)](https://github.com/NatwarUpadhyay/azure-ecosphere/generate)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-a78bfa.svg)](#-contributing-and-forking)
@@ -107,9 +107,10 @@ It sits beside **Microsoft Foundry Agent Service, Foundry IQ, Azure OpenAI, and 
 - 🔎 **Grounded knowledge plan** — Foundry IQ (Azure AI Search) knowledge base with permission-aware citations, Azure depth step, next in the roadmap.
 - 🤝 **Copilot channels** — Microsoft Copilot Studio and Microsoft 365 Copilot plugin / agent paths, declared in the agent definition and roadmap.
 - 🧪 **Research-based eval gate** — 6 golden scenarios covering recall, selective forgetting, stale-memory rejection, TTL expiry, and procedural reuse. Runs in CI and exits non-zero on regression.
-- ☁ **Infrastructure as code** — 8 Bicep modules (monitoring, identity, Key Vault, Storage, Cosmos DB, Foundry, Container Apps, RBAC) + `azd` project. Compiles with zero errors.
+- ✨ **Optional Foundry model answers** — recall answers can come from a Microsoft Foundry chat model (managed identity, no keys). If the model is missing or fails, the harness falls back to the deterministic reply and says so in the trace.
+- ☁ **Infrastructure as code** — 9 Bicep modules (monitoring, identity, Key Vault, Storage, Cosmos DB with vector index and data-plane role, Foundry, Container Apps, RBAC, optional private network) + `azd` project. Compiles with zero errors.
 - 🖥 **Memory console** — a zero-dependency web UI that shows the whole turn as a live flow (Message → Extract → Remember → Recall → Answer), a chat demo with a step trace per turn, stored memory, the audit trail, and a one-click **eval gate**.
-- 📚 **Documents that explain the design** — architecture, AZ-305 mapping, memory design, two ADRs, and a LinkedIn launch plan.
+- 📚 **Documents that explain the design** — architecture, AZ-305 mapping, memory design, private network guide, four ADRs, and a LinkedIn launch plan.
 - 🐳 **Container image** — `src/api/Dockerfile` for Azure Container Apps or any container host.
 
 ---
@@ -219,10 +220,10 @@ python evals/run_evals.py         # 6 research-based memory scenarios, exits non
 
 | Check | Result (last run) |
 | --- | --- |
-| Unit + API tests | ✅ **33 passed** — memory lifecycle, TTL, supersede, forget, secret refusal, tenant isolation, extraction, harness turn, audit, API round-trip, eval endpoint |
+| Unit + API tests | ✅ **44 passed** — memory lifecycle, TTL, supersede, forget, secret refusal, tenant isolation, extraction, harness turn, audit, model answer seam and fallback, API round-trip, eval endpoint |
 | Eval gate | ✅ **6 / 6 passed** — recall accuracy **1.00**, stale-memory violations **0** |
-| Bicep compile | ✅ **0 errors** (Bicep CLI 0.50.24) |
-| Live API + console check | ✅ version 0.2.0, health, 9-turn demo in a real browser, memory tab, audit tab, eval gate tab (6/6 pass) |
+| Bicep compile | ✅ **0 errors** (Bicep CLI 0.50.24), including the new vector index, Cosmos data-plane role, and private network modules |
+| Live API + console check | ✅ version 0.3.0, health, 9-turn demo in a real browser, memory tab, audit tab, eval gate tab (6/6 pass) |
 
 The eval gate runs the real `MemoryService` with a deterministic clock. Scenarios live in [`evals/golden-set.jsonl`](evals/golden-set.jsonl); thresholds in [`evals/thresholds.json`](evals/thresholds.json). CI (`.github/workflows/ci.yml`) runs both on every push and pull request.
 
@@ -244,10 +245,11 @@ Bicep deploys, in one resource group:
 | User-assigned managed identity | Secret-free access for the API |
 | Key Vault (RBAC, purge protection) | Secrets and keys |
 | Storage account (LRS dev / GZRS prod) | Exports and (Phase 2) knowledge files |
-| Azure Cosmos DB (NoSQL, serverless) | Durable memory, partition key `/tenant_id` |
-| Microsoft Foundry (account + project + chat model) | Agent runtime and models |
-| Azure Container Apps | The Ecosphere Memory API, scale to zero |
+| Azure Cosmos DB (NoSQL, serverless) | Durable memory, partition key `/tenant_id`, vector index on `/content_vector`, data-plane role for the API identity |
+| Microsoft Foundry (account + project + chat model) | Agent runtime and models; the API identity gets **Cognitive Services OpenAI User** for model answers |
+| Azure Container Apps | The Ecosphere Memory API, scale to zero, answer mode `auto` |
 | Role assignments | Least-privilege access for the API identity |
+| Optional VNet, DNS zones, private endpoints (`deployPrivateNetwork = true`) | Cosmos DB, Key Vault, Storage, Foundry reachable only on the private network — see [docs/network.md](docs/network.md) |
 
 Switch the API to Cosmos DB:
 
@@ -256,7 +258,7 @@ az acr build -f src/api/Dockerfile src/api --registry <your-acr>          # buil
 # then set memoryStore = 'cosmos' and apiImage = '<your image>' in your env/params and run azd up
 ```
 
-> ⚠️ **Honest status:** the Bicep compiles with zero errors, but a live `azd up` against an Azure subscription has **not** been run yet. The Cosmos DB adapter and Container Apps deployment are written and ready; verify them in your subscription before relying on them in production. The Azure depth step adds the Cosmos data-plane role, vector index, private endpoints, and the Foundry Agent Service wiring.
+> ⚠️ **Honest status:** the Bicep compiles with zero errors, but a live `azd up` against an Azure subscription has **not** been run yet. The Cosmos DB adapter, Container Apps deployment, data-plane role, vector index, Foundry model answer seam, and private network module are written and ready; verify them in your subscription before relying on them in production. Still open: the Foundry Agent Service state wiring, the Foundry IQ knowledge base, attaching Container Apps to the private VNet, and embeddings for the vector index.
 
 ---
 
@@ -268,8 +270,8 @@ Base URL: `http://localhost:8000` locally, or your Container Apps URL after depl
 
 | Method | Path | Description |
 | --- | --- | --- |
-| `GET` | `/healthz` | Service status, version, active store |
-| `POST` | `/v1/memory/turn` | One chat message through the harness: extract → remember → recall → answer, with a step trace. No model needed. |
+| `GET` | `/healthz` | Service status, version, active store, answer mode (`deterministic` or `model`) |
+| `POST` | `/v1/memory/turn` | One chat message through the harness: extract → remember → recall → answer, with a step trace. Works with no model; uses the Foundry model when configured. |
 | `POST` | `/v1/memory/remember` | Store a memory item. Same `type` + `key` supersedes the old item. Refuses secret-like content with `422`. |
 | `POST` | `/v1/memory/recall` | Ranked recall for a turn. Query, optional types, limit. |
 | `POST` | `/v1/memory/forget` | Forget by `ids`, by `key`, or `everything: true`. |
@@ -289,7 +291,29 @@ curl -s -X POST http://localhost:8000/v1/memory/turn \
   -d '{"message":"I prefer EUR currency and short answers."}'
 ```
 
-The reply has `answer`, `steps` (receive, extract, remember, recall, answer), `remembered`, `recalled`, `forgotten`, and `rejected`. Extraction is rule-based in this MVP (`src/api/app/extraction.py`); the answer is deterministic. Swap the answer step for a Foundry model call later without changing the memory logic.
+The reply has `answer`, `steps` (receive, extract, remember, recall, answer), `remembered`, `recalled`, `forgotten`, `rejected`, `answer_source` (`deterministic`, `model`, or `model_fallback`), and `answer_model`. Extraction is rule-based in this MVP (`src/api/app/extraction.py`). The answer step is deterministic by default and can use a Foundry model (see below).
+
+</details>
+
+<details>
+<summary>✨ <strong>Optional: answer with a Microsoft Foundry chat model</strong></summary>
+
+Local and CI runs stay deterministic. In Azure, `azd up` sets these for you and the API signs in with its managed identity:
+
+```bash
+ECOSPHERE_ANSWER_MODE=auto                    # auto (default), model, or deterministic
+export ECOSPHERE_FOUNDRY_ENDPOINT=https://<your-account>.services.ai.azure.com/
+export ECOSPHERE_FOUNDRY_DEPLOYMENT=gpt-4o-mini
+# local test only: export ECOSPHERE_FOUNDRY_API_KEY=<key>   (skip to use az login / managed identity)
+```
+
+How it behaves:
+
+- The model writes the reply only for **recall answers** (a question with memory hits). It gets the recalled facts as context and nothing else.
+- Writes, forgets, and secret refusals keep the short deterministic reply.
+- If the model is not configured, the call fails, or the reply is empty, the turn falls back to the deterministic reply and `answer_source` becomes `model_fallback`.
+- The console shows a ✨ pill with the model name on model answers, or "model failed · fallback" in amber.
+- Decision record: [docs/adr/0004-optional-foundry-model-answer-seam.md](docs/adr/0004-optional-foundry-model-answer-seam.md).
 
 </details>
 
@@ -366,11 +390,12 @@ azure-ecosphere/
 │   │   ├── service.py              remember · recall · forget · consolidate · sweep
 │   │   ├── extraction.py           rule-based extractor: message → remember/forget intents
 │   │   ├── harness.py              one turn: receive → extract → remember → recall → answer
+│   │   ├── answer.py               answer seam: deterministic reply or Foundry model call
 │   │   ├── evals.py                golden-set runner (shared by CLI and console)
 │   │   ├── store.py                MemoryStore protocol + local InMemoryStore
 │   │   ├── store_cosmos.py         Azure Cosmos DB adapter (managed identity)
 │   │   └── console/                zero-dependency web console: demo, memory, audit, evals
-│   ├── tests/                      33 unit + API tests
+│   ├── tests/                      44 unit + API tests
 │   ├── Dockerfile                  container image for Azure Container Apps
 │   └── requirements*.txt           runtime, dev, Azure extras
 ├── memory/
@@ -386,14 +411,15 @@ azure-ecosphere/
 ├── infra/bicep/
 │   ├── main.bicep                  orchestrates all modules
 │   ├── modules/                    monitoring, identity, keyvault, storage, cosmos,
-│   │                               foundry, api (Container Apps), rbac
+│   │                               foundry, api (Container Apps), rbac, network (optional)
 │   └── params/dev.bicepparam
 ├── docs/
 │   ├── architecture.md             reference architecture + request flow
 │   ├── az-305-mapping.md           full domain mapping
 │   ├── memory-design.md            memory model + research grounding
+│   ├── network.md                  optional VNet, private DNS zones, private endpoints
 │   ├── linkedin-launch.md          launch post, carousel, demo script
-│   ├── adr/                        decision records (Bicep+azd, local-first store)
+│   ├── adr/                        decision records (Bicep+azd, local-first store, harness turn, model answer seam)
 │   └── assets/                     hero image, architecture/lifecycle diagrams, console screenshots
 ├── samples/add-memory-in-10-lines.md
 └── .github/workflows/ci.yml        tests + eval gate on every push
@@ -407,13 +433,14 @@ azure-ecosphere/
 | --- | --- | --- |
 | **1 · Walking skeleton** | Memory API, console, tests, eval gate, Bicep, CI | ✅ **Done** (verified locally) |
 | **2 · Memory depth (MVP)** | Four memory types, TTL, supersede, consolidation, forget flow, harness turn with step trace, audit trail API, eval gate in console + CI, agent demo with live flow diagram | ✅ **Done** (verified locally in a browser) |
-| **2 · Azure depth** | Foundry Agent Service memory store adapter, Cosmos data-plane role + vector index, Foundry IQ knowledge base, private endpoints | 🔜 Next (needs an Azure subscription to verify) |
+| **2 · Azure depth** | Cosmos data-plane role, vector index policy, Foundry model answer seam, private network module, Foundry OpenAI User role | 🟡 Written, compiles (0 errors); a live deploy is not verified |
+| **2 · Azure depth (rest)** | Foundry Agent Service memory store adapter, embeddings for the vector index, Foundry IQ knowledge base, Container Apps on the private VNet | 🔜 Next (needs an Azure subscription to verify) |
 | **3 · Enterprise harness** | API Management AI gateway, Azure Policy baseline, multi-environment deploy, Defender for Cloud | 🗓 Planned |
 | **4 · Copilot + improvement loop** | Foundry agent wiring, Copilot Studio / Teams channel, Microsoft 365 Copilot plugin, Agent Optimizer loop | 🗓 Planned |
 | **5 · Continuity and scale** | Cosmos multi-region, Front Door failover drill, load test, cost per 1,000 conversations | 🗓 Planned |
 
-**Verified today:** 33 tests pass · eval gate 6/6 pass · Bicep compiles with 0 errors · the local console and its 9-turn demo, memory/audit tab, and eval tab work in a real browser.
-**Not verified yet:** a live `azd up` against an Azure subscription (no Azure credentials in the build environment), and the Azure items listed above. The harness answer and the extractor are deliberately simple (rule-based, no model call) so anyone can run the full flow offline.
+**Verified today:** 44 tests pass · eval gate 6/6 pass · Bicep compiles with 0 errors · the local console and its 9-turn demo, memory/audit tab, and eval tab work in a real browser.
+**Not verified yet:** a live `azd up` against an Azure subscription (no Azure credentials in the build environment), a live Foundry model call (covered with a fake transport only), and the Azure items listed above. The default answer is deterministic and the extractor is rule-based so anyone can run the full flow offline.
 
 ---
 

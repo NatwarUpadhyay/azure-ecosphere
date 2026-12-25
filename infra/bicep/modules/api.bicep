@@ -13,6 +13,10 @@ param cosmosEndpoint string = ''
 param cosmosDatabase string = 'ecosphere'
 param cosmosContainer string = 'memory'
 param appInsightsConnectionString string = ''
+param foundryEndpoint string = ''
+param foundryDeployment string = 'gpt-4o-mini'
+@allowed(['auto', 'model', 'deterministic'])
+param answerMode string = 'auto'
 param minReplicas int = 0
 param maxReplicas int = 5
 
@@ -69,6 +73,18 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
             {
               name: 'ECOSPHERE_COSMOS_CONTAINER'
               value: cosmosContainer
+            }
+            {
+              name: 'ECOSPHERE_ANSWER_MODE'
+              value: answerMode
+            }
+            {
+              name: 'ECOSPHERE_FOUNDRY_ENDPOINT'
+              value: foundryEndpoint
+            }
+            {
+              name: 'ECOSPHERE_FOUNDRY_DEPLOYMENT'
+              value: foundryDeployment
             }
             {
               name: 'AZURE_CLIENT_ID'

@@ -7,9 +7,10 @@ Flow for one turn:
 4. recall   - rank the memories that matter for this message
 5. answer   - build a deterministic reply from what was stored and recalled
 
-No model call is needed. The trace shows every step, so a reviewer can see
-how memory changed the answer. Swap the answer step for a Foundry model call
-later without touching the memory logic.
+No model is needed by default. The trace shows every step, so a reviewer can see
+how memory changed the answer. Pass a model (see answer.py) to let a Foundry
+model write the reply for recall turns; if that call fails, the harness falls
+back to the deterministic reply and marks the turn.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+from .answer import AnswerModel, build_messages
 from .extraction import MemoryIntent, extract
 from .models import MemoryItem, MemoryStatus, MemoryType
 from .service import InvalidMemoryRequest, MemoryService, SensitiveContentError, looks_sensitive, tokenize
@@ -57,6 +59,7 @@ def run_turn(
     user_id: str,
     message: str,
     session_id: str | None = None,
+    model: AnswerModel | None = None,
 ) -> dict[str, Any]:
     """Run one harness turn and return the answer, trace, and memory changes."""
     text = (message or "").strip()
@@ -135,6 +138,9 @@ def run_turn(
         steps.append(_step("recall", "Recall", "No memory matched this message", "skip"))
 
     # answer
+    answer_source = "deterministic"
+    answer_model: str | None = None
+    answer_detail = "Reply built from memory and recall results"
     if rejected:
         answer = (
             "I did not store that. The content looks like a secret "
@@ -155,10 +161,21 @@ def run_turn(
     elif hits:
         lines = [f"- {hit.item.content} (score {hit.score:.2f})" for hit in hits[:3]]
         answer = "From memory:\n" + "\n".join(lines)
+        if model is not None:
+            try:
+                answer = model.complete(build_messages(text, hits))
+                answer_source = "model"
+                answer_model = getattr(model, "deployment", None)
+                answer_detail = f"Reply written by the Foundry model '{answer_model}' from recalled memory"
+            except Exception as exc:  # model or network failure: stay useful
+                answer_source = "model_fallback"
+                answer_detail = (
+                    f"Model call failed ({type(exc).__name__}). Used the deterministic reply"
+                )
     else:
         answer = "I have no stored memory that matches this yet."
 
-    steps.append(_step("answer", "Answer", "Reply built from memory and recall results"))
+    steps.append(_step("answer", "Answer", answer_detail))
 
     return {
         "session_id": session_id,
@@ -168,4 +185,6 @@ def run_turn(
         "recalled": hits,
         "forgotten": forgotten,
         "rejected": rejected,
+        "answer_source": answer_source,
+        "answer_model": answer_model,
     }
