@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-labelledby="memTitle memDesc">
+  <title id="memTitle">Ecosphere memory lifecycle</title>
+  <desc id="memDesc">Five steps: remember, supersede, recall, forget, consolidate, then the loop repeats on the next turn.</desc>
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#0f1c33"/>
+    </linearGradient>
+    <marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#5b8fd6"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="300" rx="18" fill="url(#bg2)"/>
+  <style>
+    .t{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;fill:#e6edf7}
+    .b{font-size:13px;font-weight:700}
+    .s{font-size:10.5px;fill:#93a7c4}
+    .box{fill:#121b2e;stroke:#2a3b58;stroke-width:1.5}
+    .ln{stroke:#5b8fd6;stroke-width:2;fill:none;marker-end:url(#arrow2)}
+  </style>
+
+  <text x="40" y="40" class="t b" style="font-size:16px">How a memory moves through Ecosphere</text>
+  <text x="40" y="62" class="t s" style="font-size:11px">Every step is implemented in src/api/app/service.py and checked by the eval gate in evals/</text>
+
+  <!-- 1 Remember -->
+  <rect x="40" y="88" width="5" height="96" rx="2" fill="#2dd4bf"/>
+  <rect x="45" y="88" width="191" height="96" rx="12" class="box"/>
+  <text x="62" y="116" class="t b" style="fill:#2dd4bf">1 · Remember</text>
+  <text x="62" y="140" class="t s" style="font-size:11.5px">store fact or preference</text>
+  <text x="62" y="158" class="t s">TTL from policy · secret check</text>
+
+  <!-- 2 Supersede -->
+  <rect x="271" y="88" width="5" height="96" rx="2" fill="#38bdf8"/>
+  <rect x="276" y="88" width="191" height="96" rx="12" class="box"/>
+  <text x="293" y="116" class="t b" style="fill:#38bdf8">2 · Supersede</text>
+  <text x="293" y="140" class="t s" style="font-size:11.5px">same key, new value</text>
+  <text x="293" y="158" class="t s">old item hidden · audit kept</text>
+
+  <!-- 3 Recall -->
+  <rect x="502" y="88" width="5" height="96" rx="2" fill="#a78bfa"/>
+  <rect x="507" y="88" width="191" height="96" rx="12" class="box"/>
+  <text x="524" y="116" class="t b" style="fill:#a78bfa">3 · Recall</text>
+  <text x="524" y="140" class="t s" style="font-size:11.5px">ranked by relevance + trust</text>
+  <text x="524" y="158" class="t s">works in a brand new session</text>
+
+  <!-- 4 Forget -->
+  <rect x="733" y="88" width="5" height="96" rx="2" fill="#f87171"/>
+  <rect x="738" y="88" width="191" height="96" rx="12" class="box"/>
+  <text x="755" y="116" class="t b" style="fill:#f87171">4 · Forget</text>
+  <text x="755" y="140" class="t s" style="font-size:11.5px">user asks to forget</text>
+  <text x="755" y="158" class="t s">hidden now · purged in 30 days</text>
+
+  <!-- 5 Consolidate -->
+  <rect x="964" y="88" width="5" height="96" rx="2" fill="#fbbf24"/>
+  <rect x="969" y="88" width="191" height="96" rx="12" class="box"/>
+  <text x="986" y="116" class="t b" style="fill:#fbbf24">5 · Consolidate</text>
+  <text x="986" y="140" class="t s" style="font-size:11.5px">expire stale · merge dupes</text>
+  <text x="986" y="158" class="t s">procedures stay reviewed</text>
+
+  <!-- Arrows between steps -->
+  <line x1="236" y1="136" x2="265" y2="136" class="ln"/>
+  <line x1="467" y1="136" x2="496" y2="136" class="ln"/>
+  <line x1="698" y1="136" x2="727" y2="136" class="ln"/>
+  <line x1="929" y1="136" x2="958" y2="136" class="ln"/>
+
+  <!-- Loop back -->
+  <path d="M 1062 184 L 1062 228 L 138 228 L 138 190" class="ln"/>
+  <text x="600" y="218" text-anchor="middle" class="s">next turn: recalled memory guides the answer, then the loop repeats</text>
+
+  <text x="40" y="278" class="s" style="font-size:11px">Retention policy: profile 180 days · episode 30 days · session 1 day · procedure never expires (reviewed instead)</text>
+</svg>

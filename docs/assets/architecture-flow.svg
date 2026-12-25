@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 580" width="1200" height="580" role="img" aria-labelledby="archTitle archDesc">
+  <title id="archTitle">Ecosphere reference architecture flow</title>
+  <desc id="archDesc">Channels flow through an Azure gateway into Microsoft Foundry and the Ecosphere memory engine, backed by Cosmos DB and Foundry IQ, with identity, governance, observability, and quality services below.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#0f1c33"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#5b8fd6"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="580" rx="18" fill="url(#bg)"/>
+  <style>
+    .t{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;fill:#e6edf7}
+    .h{font-size:14px;font-weight:700}
+    .b{font-size:11.5px;font-weight:700}
+    .c{font-size:12px}
+    .s{font-size:10.5px;fill:#93a7c4}
+    .layer{fill:#121b2e;stroke:#2a3b58;stroke-width:1.5}
+    .box{fill:#18243c;stroke:#2a3b58;stroke-width:1}
+    .ln{stroke:#5b8fd6;stroke-width:2;fill:none;marker-end:url(#arrow)}
+  </style>
+
+  <!-- Header -->
+  <text x="40" y="40" class="t h" style="font-size:18px">Ecosphere — Personalized Cloud Harness for Azure AI</text>
+  <text x="40" y="62" class="t s" style="font-size:11px">Reference architecture · each box is a real Azure service or a module in this repo</text>
+
+  <!-- 1 Experience -->
+  <rect x="40" y="96" width="240" height="190" rx="14" class="layer"/>
+  <text x="56" y="122" class="t h" style="fill:#38bdf8">1 · Experience</text>
+  <rect x="56" y="138" width="100" height="62" rx="9" class="box"/>
+  <text x="106" y="173" text-anchor="middle" class="t c">Web console</text>
+  <rect x="164" y="138" width="100" height="62" rx="9" class="box"/>
+  <text x="214" y="173" text-anchor="middle" class="t c">MS Teams</text>
+  <rect x="56" y="212" width="100" height="62" rx="9" class="box"/>
+  <text x="106" y="247" text-anchor="middle" class="t c">M365 Copilot</text>
+  <rect x="164" y="212" width="100" height="62" rx="9" class="box"/>
+  <text x="214" y="247" text-anchor="middle" class="t c">Your app / API</text>
+
+  <!-- 2 Gateway -->
+  <rect x="320" y="96" width="200" height="190" rx="14" class="layer"/>
+  <text x="336" y="122" class="t h" style="fill:#38bdf8">2 · Azure gateway</text>
+  <rect x="336" y="138" width="168" height="38" rx="9" class="box"/>
+  <text x="420" y="162" text-anchor="middle" class="t c">Front Door + WAF</text>
+  <rect x="336" y="184" width="168" height="38" rx="9" class="box"/>
+  <text x="420" y="208" text-anchor="middle" class="t c">API Management</text>
+  <rect x="336" y="230" width="168" height="38" rx="9" class="box"/>
+  <text x="420" y="254" text-anchor="middle" class="t c">Identity + quotas</text>
+
+  <!-- 3 Microsoft Foundry -->
+  <rect x="560" y="96" width="280" height="190" rx="14" class="layer"/>
+  <text x="576" y="122" class="t h" style="fill:#2dd4bf">3 · Microsoft Foundry</text>
+  <rect x="576" y="136" width="248" height="33" rx="8" class="box"/>
+  <text x="588" y="150" class="t b">Foundry Agent Service</text>
+  <text x="588" y="163" class="t s">prompt · hosted · memory snapshots</text>
+  <rect x="576" y="173" width="248" height="33" rx="8" class="box"/>
+  <text x="588" y="187" class="t b">Model router · GPT-4o-mini</text>
+  <text x="588" y="200" class="t s">best model per task, lowest cost</text>
+  <rect x="576" y="210" width="248" height="33" rx="8" class="box"/>
+  <text x="588" y="224" class="t b">Toolboxes · MCP · Functions</text>
+  <text x="588" y="237" class="t s">approved actions only</text>
+  <rect x="576" y="247" width="248" height="33" rx="8" class="box"/>
+  <text x="588" y="261" class="t b">Foundry IQ · knowledge base</text>
+  <text x="588" y="274" class="t s">permission-aware answers with citations</text>
+
+  <!-- 4 Memory engine -->
+  <rect x="880" y="96" width="280" height="190" rx="14" class="layer"/>
+  <text x="896" y="122" class="t h" style="fill:#a78bfa">4 · Memory engine</text>
+  <rect x="896" y="136" width="248" height="33" rx="8" class="box"/>
+  <text x="908" y="150" class="t b">Ecosphere Memory API</text>
+  <text x="908" y="163" class="t s">remember · recall · forget · consolidate</text>
+  <rect x="896" y="173" width="248" height="33" rx="8" class="box"/>
+  <text x="908" y="187" class="t b">Azure Cosmos DB</text>
+  <text x="908" y="200" class="t s">profile + episode · partition /tenant_id</text>
+  <rect x="896" y="210" width="248" height="33" rx="8" class="box"/>
+  <text x="908" y="224" class="t b">Foundry memory store</text>
+  <text x="908" y="237" class="t s">procedural memory · TTL · review</text>
+  <rect x="896" y="247" width="248" height="33" rx="8" class="box"/>
+  <text x="908" y="261" class="t b">Audit and policy</text>
+  <text x="908" y="274" class="t s">secret refusal · forget · retention</text>
+
+  <!-- Arrows between layers -->
+  <line x1="280" y1="191" x2="314" y2="191" class="ln"/>
+  <line x1="520" y1="191" x2="554" y2="191" class="ln"/>
+  <line x1="840" y1="168" x2="874" y2="168" class="ln"/>
+  <line x1="876" y1="214" x2="842" y2="214" class="ln"/>
+  <text x="858" y="158" text-anchor="middle" class="t s">recall</text>
+  <text x="858" y="232" text-anchor="middle" class="t s">memory</text>
+
+  <!-- Down arrows to trust band -->
+  <line x1="420" y1="286" x2="420" y2="324" class="ln"/>
+  <line x1="700" y1="286" x2="700" y2="324" class="ln"/>
+  <line x1="1020" y1="286" x2="1020" y2="324" class="ln"/>
+
+  <!-- 5 Trust band -->
+  <rect x="40" y="330" width="1120" height="156" rx="14" class="layer"/>
+  <text x="56" y="356" class="t h" style="fill:#fbbf24">5 · Trust, observability and continuous improvement</text>
+
+  <rect x="56" y="370" width="173" height="100" rx="9" class="box"/>
+  <text x="68" y="392" class="t b">Identity</text>
+  <text x="68" y="412" class="t s">Microsoft Entra ID</text>
+  <text x="68" y="428" class="t s">Managed identities</text>
+  <text x="68" y="444" class="t s">RBAC least privilege</text>
+
+  <rect x="239" y="370" width="173" height="100" rx="9" class="box"/>
+  <text x="251" y="392" class="t b">Secrets and network</text>
+  <text x="251" y="412" class="t s">Key Vault (RBAC)</text>
+  <text x="251" y="428" class="t s">Private endpoints</text>
+  <text x="251" y="444" class="t s">VNet isolation</text>
+
+  <rect x="422" y="370" width="173" height="100" rx="9" class="box"/>
+  <text x="434" y="392" class="t b">Governance</text>
+  <text x="434" y="412" class="t s">Azure Policy</text>
+  <text x="434" y="428" class="t s">Defender for Cloud</text>
+  <text x="434" y="444" class="t s">Purview labels</text>
+
+  <rect x="605" y="370" width="173" height="100" rx="9" class="box"/>
+  <text x="617" y="392" class="t b">Observability</text>
+  <text x="617" y="412" class="t s">Application Insights</text>
+  <text x="617" y="428" class="t s">Log Analytics</text>
+  <text x="617" y="444" class="t s">Foundry tracing</text>
+
+  <rect x="788" y="370" width="173" height="100" rx="9" class="box"/>
+  <text x="800" y="392" class="t b">Quality gate</text>
+  <text x="800" y="412" class="t s">Golden-set evals</text>
+  <text x="800" y="428" class="t s">CI blocks regressions</text>
+  <text x="800" y="444" class="t s">Agent Optimizer</text>
+
+  <rect x="971" y="370" width="173" height="100" rx="9" class="box"/>
+  <text x="983" y="392" class="t b">Continuity and cost</text>
+  <text x="983" y="412" class="t s">Cosmos geo-redundancy</text>
+  <text x="983" y="428" class="t s">Front Door failover</text>
+  <text x="983" y="444" class="t s">Budgets + TTL</text>
+
+  <!-- Footer -->
+  <text x="600" y="520" text-anchor="middle" class="t c">Deploy with Bicep + azd + GitHub Actions into your own Azure tenant</text>
+  <text x="600" y="544" text-anchor="middle" class="t s">Copy the repo · own the stack · learn AZ-305 design from real modules</text>
+</svg>
