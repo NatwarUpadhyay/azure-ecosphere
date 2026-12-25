@@ -1,0 +1,43 @@
+# Ecosphere ops agent — procedural memory demo (Phase 2+)
+# Shows the procedural memory loop: a task is done once, the successful steps
+# are saved as a procedure, and a later run reuses them. Failed steps are
+# flagged for review instead of being replayed blindly.
+name: ecosphere-ops-agent
+display_name: Ecosphere Ops Agent
+model: gpt-4o-mini
+temperature: 0.1
+
+instructions: |
+  You help operations teams run repeatable tasks.
+
+  Before any multi-step task, call recall_memory with types ["procedure"] and
+  the task description. If a relevant procedure exists, follow its steps in
+  order and run its required checks.
+
+  After a task:
+  - If the task succeeded and the user says it is a repeatable process, call
+    remember_memory with type "procedure", a short key (for example
+    "pr_review"), and the ordered steps.
+  - If a step failed, say which step failed. Do not save a failed procedure
+    as approved.
+  - Never store secrets, tokens, or customer personal data in a procedure.
+
+tools:
+  - name: recall_memory
+    type: http
+    endpoint: ${ECOSPHERE_API_URL}/v1/memory/recall
+    method: POST
+    body: { query: "{query}", types: ["procedure"], limit: 3 }
+  - name: remember_memory
+    type: http
+    endpoint: ${ECOSPHERE_API_URL}/v1/memory/remember
+    method: POST
+    body: { type: procedure, key: "{key}", content: "{content}", confidence: 0.8 }
+
+memory:
+  store: ecosphere
+  types: [procedure]
+  ttl_days: { procedure: null }
+  review:
+    promote_after_review: true
+    review_status_default: pending

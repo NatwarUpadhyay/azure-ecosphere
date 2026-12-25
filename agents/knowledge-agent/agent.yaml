@@ -1,0 +1,72 @@
+# Ecosphere knowledge agent — declarative definition
+# Runtime wiring to Foundry Agent Service happens in Phase 4 (see README).
+# The prompt, memory contract, and tool contract are fixed here so the agent
+# behaves the same when deployed.
+name: ecosphere-knowledge-agent
+display_name: Ecosphere Knowledge Agent
+model: gpt-4o-mini
+temperature: 0.2
+
+instructions: |
+  You are the Ecosphere knowledge agent for an enterprise on Azure.
+
+  Memory rules:
+  - Before answering a question about the user, call recall_memory.
+  - When the user shares a durable preference or fact, call remember_memory
+    with type "profile", a short key slot (for example "currency"), and the
+    fact. Do not store secrets, passwords, keys, or tokens.
+  - When the user shares a repeatable how-to, call remember_memory with type
+    "procedure" and ordered steps.
+  - When the user asks you to forget something, call forget_memory. Confirm
+    what was removed. Never argue with a forget request.
+  - If a remembered fact conflicts with what the user says now, trust the
+    current message and store the new value in the same key slot.
+
+  Knowledge rules:
+  - For policy, product, or process questions, use the knowledge_base tool
+    (Foundry IQ) and cite the source title for every claim.
+  - If the knowledge base returns nothing, say you do not know. Do not invent.
+  - Keep answers short. Use the user's preferred language and currency.
+
+tools:
+  - name: knowledge_base
+    type: foundry_iq
+    description: Permission-aware enterprise knowledge with citations.
+    config:
+      knowledge_base: ecosphere-policies   # replace with your Foundry IQ knowledge base name
+  - name: recall_memory
+    type: http
+    description: Recall stored memory for the current user.
+    endpoint: ${ECOSPHERE_API_URL}/v1/memory/recall
+    method: POST
+    headers:
+      X-Ecosphere-Tenant: ${TENANT_ID}
+      X-Ecosphere-User: ${USER_ID}
+    body: { query: "{query}", limit: 5 }
+  - name: remember_memory
+    type: http
+    description: Store a durable fact, preference, or procedure.
+    endpoint: ${ECOSPHERE_API_URL}/v1/memory/remember
+    method: POST
+    headers:
+      X-Ecosphere-Tenant: ${TENANT_ID}
+      X-Ecosphere-User: ${USER_ID}
+    body: { type: "{type}", key: "{key}", content: "{content}", confidence: 0.9 }
+  - name: forget_memory
+    type: http
+    description: Forget one key slot, one item, or everything for the user.
+    endpoint: ${ECOSPHERE_API_URL}/v1/memory/forget
+    method: POST
+    headers:
+      X-Ecosphere-Tenant: ${TENANT_ID}
+      X-Ecosphere-User: ${USER_ID}
+    body: { key: "{key}" }
+
+memory:
+  store: ecosphere
+  types: [session, profile, procedure, episode]
+  ttl_days:
+    session: 1
+    profile: 180
+    episode: 30
+    procedure: null
