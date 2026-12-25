@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/hero.png" alt="Ecosphere — a glowing sphere of connected memory nodes above a dark azure background" width="100%" />
+<img src="docs/assets/hero-animated.svg" alt="Ecosphere — an animated glowing sphere of connected memory nodes with orbiting light rings above a dark azure background" width="100%" />
 
 # 🌍 Ecosphere
 

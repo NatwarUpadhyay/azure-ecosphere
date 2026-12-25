@@ -9,6 +9,10 @@
     <marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#5b8fd6"/>
     </marker>
+    <filter id="glow2" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="2.6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
   </defs>
   <rect width="1200" height="300" rx="18" fill="url(#bg2)"/>
   <style>
@@ -17,6 +21,9 @@
     .s{font-size:10.5px;fill:#93a7c4}
     .box{fill:#121b2e;stroke:#2a3b58;stroke-width:1.5}
     .ln{stroke:#5b8fd6;stroke-width:2;fill:none;marker-end:url(#arrow2)}
+    .flow{stroke:#7ff7e7;stroke-width:1.6;fill:none;opacity:.8}
+    @keyframes breathe{0%,100%{opacity:.75}50%{opacity:1}}
+    .hi{animation:breathe 4.2s ease-in-out infinite}
   </style>
 
   <text x="40" y="40" class="t b" style="font-size:16px">How a memory moves through Ecosphere</text>
@@ -25,35 +32,35 @@
   <!-- 1 Remember -->
   <rect x="40" y="88" width="5" height="96" rx="2" fill="#2dd4bf"/>
   <rect x="45" y="88" width="191" height="96" rx="12" class="box"/>
-  <text x="62" y="116" class="t b" style="fill:#2dd4bf">1 · Remember</text>
+  <text x="62" y="116" class="t b hi" style="fill:#2dd4bf">1 · Remember</text>
   <text x="62" y="140" class="t s" style="font-size:11.5px">store fact or preference</text>
   <text x="62" y="158" class="t s">TTL from policy · secret check</text>
 
   <!-- 2 Supersede -->
   <rect x="271" y="88" width="5" height="96" rx="2" fill="#38bdf8"/>
   <rect x="276" y="88" width="191" height="96" rx="12" class="box"/>
-  <text x="293" y="116" class="t b" style="fill:#38bdf8">2 · Supersede</text>
+  <text x="293" y="116" class="t b hi" style="fill:#38bdf8">2 · Supersede</text>
   <text x="293" y="140" class="t s" style="font-size:11.5px">same key, new value</text>
   <text x="293" y="158" class="t s">old item hidden · audit kept</text>
 
   <!-- 3 Recall -->
   <rect x="502" y="88" width="5" height="96" rx="2" fill="#a78bfa"/>
   <rect x="507" y="88" width="191" height="96" rx="12" class="box"/>
-  <text x="524" y="116" class="t b" style="fill:#a78bfa">3 · Recall</text>
+  <text x="524" y="116" class="t b hi" style="fill:#a78bfa">3 · Recall</text>
   <text x="524" y="140" class="t s" style="font-size:11.5px">ranked by relevance + trust</text>
   <text x="524" y="158" class="t s">works in a brand new session</text>
 
   <!-- 4 Forget -->
   <rect x="733" y="88" width="5" height="96" rx="2" fill="#f87171"/>
   <rect x="738" y="88" width="191" height="96" rx="12" class="box"/>
-  <text x="755" y="116" class="t b" style="fill:#f87171">4 · Forget</text>
+  <text x="755" y="116" class="t b hi" style="fill:#f87171">4 · Forget</text>
   <text x="755" y="140" class="t s" style="font-size:11.5px">user asks to forget</text>
   <text x="755" y="158" class="t s">hidden now · purged in 30 days</text>
 
   <!-- 5 Consolidate -->
   <rect x="964" y="88" width="5" height="96" rx="2" fill="#fbbf24"/>
   <rect x="969" y="88" width="191" height="96" rx="12" class="box"/>
-  <text x="986" y="116" class="t b" style="fill:#fbbf24">5 · Consolidate</text>
+  <text x="986" y="116" class="t b hi" style="fill:#fbbf24">5 · Consolidate</text>
   <text x="986" y="140" class="t s" style="font-size:11.5px">expire stale · merge dupes</text>
   <text x="986" y="158" class="t s">procedures stay reviewed</text>
 
@@ -62,6 +69,17 @@
   <line x1="467" y1="136" x2="496" y2="136" class="ln"/>
   <line x1="698" y1="136" x2="727" y2="136" class="ln"/>
   <line x1="929" y1="136" x2="958" y2="136" class="ln"/>
+
+  <!-- Animated flow between steps -->
+  <g id="flow" fill="none" stroke-linecap="round">
+    <line x1="236" y1="136" x2="265" y2="136" class="flow" stroke-dasharray="5 8"><animate attributeName="stroke-dashoffset" values="13;0" dur="1s" repeatCount="indefinite"/></line>
+    <line x1="467" y1="136" x2="496" y2="136" class="flow" stroke-dasharray="5 8"><animate attributeName="stroke-dashoffset" values="13;0" dur="1s" begin="-0.25s" repeatCount="indefinite"/></line>
+    <line x1="698" y1="136" x2="727" y2="136" class="flow" stroke-dasharray="5 8"><animate attributeName="stroke-dashoffset" values="13;0" dur="1s" begin="-0.5s" repeatCount="indefinite"/></line>
+    <line x1="929" y1="136" x2="958" y2="136" class="flow" stroke-dasharray="5 8"><animate attributeName="stroke-dashoffset" values="13;0" dur="1s" begin="-0.75s" repeatCount="indefinite"/></line>
+    <path d="M 1062 184 L 1062 228 L 138 228 L 138 190" class="flow" stroke-dasharray="8 12" opacity=".55"><animate attributeName="stroke-dashoffset" values="40;0" dur="2.4s" repeatCount="indefinite"/></path>
+    <circle r="4" fill="#d9fffa" filter="url(#glow2)"><animateMotion dur="7s" repeatCount="indefinite" path="M 60 136 L 236 136 L 265 136 L 467 136 L 496 136 L 698 136 L 727 136 L 929 136 L 958 136 L 1062 184 L 1062 228 L 138 228 L 138 190 L 138 136 L 60 136"/></circle>
+    <circle r="2.4" fill="#5eead4" opacity=".8" filter="url(#glow2)"><animateMotion dur="7s" begin="-0.35s" repeatCount="indefinite" path="M 60 136 L 236 136 L 265 136 L 467 136 L 496 136 L 698 136 L 727 136 L 929 136 L 958 136 L 1062 184 L 1062 228 L 138 228 L 138 190 L 138 136 L 60 136"/></circle>
+  </g>
 
   <!-- Loop back -->
   <path d="M 1062 184 L 1062 228 L 138 228 L 138 190" class="ln"/>
