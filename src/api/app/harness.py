@@ -21,7 +21,14 @@ from typing import Any
 from .answer import AnswerModel, build_messages
 from .extraction import MemoryIntent, extract
 from .models import MemoryItem, MemoryStatus, MemoryType
-from .service import InvalidMemoryRequest, MemoryService, SensitiveContentError, looks_sensitive, tokenize
+from .service import (
+    InvalidMemoryRequest,
+    MemoryService,
+    QuotaExceededError,
+    SensitiveContentError,
+    looks_sensitive,
+    tokenize,
+)
 
 
 def _step(key: str, title: str, detail: str, status: str = "ok") -> dict[str, str]:
@@ -72,6 +79,7 @@ def run_turn(
     ]
     remembered: list[MemoryItem] = []
     rejected: list[str] = []
+    limited: list[str] = []
     forgotten = 0
     superseded: list[str] = []
 
@@ -114,18 +122,28 @@ def run_turn(
             else:
                 assert intent.type is not None
                 old_ids = _superseded_for(service, tenant_id, user_id, intent.type, intent.key)
+                try:
+                    item = service.remember(
+                        tenant_id=tenant_id,
+                        user_id=user_id,
+                        type=intent.type,
+                        key=intent.key,
+                        content=intent.content,
+                    )
+                except QuotaExceededError as exc:
+                    # The per-user item cap blocked this write. Keep the turn alive.
+                    limited.append(str(exc))
+                    done.append(
+                        f"not stored {intent.type.value}/{intent.key or '-'} (item limit reached)"
+                    )
+                    continue
                 superseded.extend(old_ids)
-                item = service.remember(
-                    tenant_id=tenant_id,
-                    user_id=user_id,
-                    type=intent.type,
-                    key=intent.key,
-                    content=intent.content,
-                )
                 remembered.append(item)
                 note = f"superseded {len(old_ids)} old value(s)" if old_ids else "new item"
                 done.append(f"stored {item.type.value}/{item.key or '-'} ({note})")
-        steps.append(_step("remember", "Remember", "; ".join(done)))
+        steps.append(
+            _step("remember", "Remember", "; ".join(done), "warn" if limited else "ok")
+        )
     else:
         steps.append(_step("remember", "Remember", "Nothing to write", "skip"))
 
@@ -158,6 +176,10 @@ def run_turn(
         answer = "Got it. I saved that as " + ", ".join(parts) + " memory."
         if superseded:
             answer += " The older value for the same slot is now superseded."
+        if limited:
+            answer += " Some items were not saved: the memory item limit was reached."
+    elif limited:
+        answer = "I could not save that: the memory item limit for this user is reached."
     elif hits:
         lines = [f"- {hit.item.content} (score {hit.score:.2f})" for hit in hits[:3]]
         answer = "From memory:\n" + "\n".join(lines)
@@ -185,6 +207,7 @@ def run_turn(
         "recalled": hits,
         "forgotten": forgotten,
         "rejected": rejected,
+        "limited": limited,
         "answer_source": answer_source,
         "answer_model": answer_model,
     }

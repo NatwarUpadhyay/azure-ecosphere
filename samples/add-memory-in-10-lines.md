@@ -32,19 +32,33 @@ curl -s -X POST $API/v1/memory/forget -H "$H1" -H "$H2" -H "Content-Type: applic
   -d '{"key":"currency"}'
 ```
 
-## 3. Python helper (10 lines)
+## 3. Use a ready-made client
+
+- **Python:** copy [`agent_client.py`](agent_client.py) into your project. It
+  wraps turn, remember, recall, forget, export, and usage. Run
+  `python samples/agent_client.py` for a live 10-step demo against a local API.
+- **TypeScript / Node / Next.js:** copy [`typescript/ecosphere.ts`](typescript/ecosphere.ts).
+  It uses `fetch` only, so it has no dependencies.
+
+```python
+from ecosphere_client import EcosphereClient
+
+memory = EcosphereClient("http://localhost:8000", "contoso", "u_482")
+turn = memory.turn("I prefer EUR currency and short answers.")
+print(turn["answer"])            # one call: extract, remember, recall, answer
+turn = memory.turn("Which currency should I use?", session_id="sess_new")
+print(turn["answer"])            # recalls from memory, no chat history
+```
+
+Minimal version without the helper:
 
 ```python
 import httpx
 
-API = "http://localhost:8000"
-
-def memory_call(path, tenant, user, body):
-    headers = {"X-Ecosphere-Tenant": tenant, "X-Ecosphere-User": user}
-    return httpx.post(f"{API}{path}", headers=headers, json=body, timeout=10).json()
-
 def recall(tenant, user, query):
-    return memory_call("/v1/memory/recall", tenant, user, {"query": query})["hits"]
+    headers = {"X-Ecosphere-Tenant": tenant, "X-Ecosphere-User": user}
+    return httpx.post("http://localhost:8000/v1/memory/recall", headers=headers,
+                      json={"query": query}, timeout=10).json()["hits"]
 ```
 
 ## 4. Azure mode

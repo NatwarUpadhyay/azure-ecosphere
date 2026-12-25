@@ -134,9 +134,33 @@ class TurnResponse(BaseModel):
     remembered: list[MemoryItem]
     recalled: list[RecallHit]
     forgotten: int
-    rejected: list[str]
+    rejected: list[str] = Field(default_factory=list)
+    limited: list[str] = Field(default_factory=list)
     answer_source: str = "deterministic"
     answer_model: str | None = None
+
+
+class UsageResponse(BaseModel):
+    """Body for GET /v1/usage: counters and limits for this tenant and user."""
+
+    tenant_id: str
+    user_id: str
+    turns_today: int
+    daily_turn_limit: int
+    max_items_per_user: int
+    items_active: int
+    counters: dict[str, int]
+    tenant_counters: dict[str, int]
+
+
+class ExportResponse(BaseModel):
+    """Body for GET /v1/memory/export: all memories and audit events for a user."""
+
+    tenant_id: str
+    user_id: str
+    exported_at: datetime
+    items: list[MemoryItem]
+    audit: list[dict]
 
 
 class EvalScenarioResult(BaseModel):

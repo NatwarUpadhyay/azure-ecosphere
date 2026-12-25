@@ -23,6 +23,7 @@ from .audit import AuditLog
 from .models import MemoryItem, MemoryStatus, MemoryType, RecallHit
 from .policies import default_ttl_days
 from .store import MemoryStore
+from .telemetry import Telemetry
 
 Clock = Callable[[], datetime]
 
@@ -79,6 +80,10 @@ class InvalidMemoryRequest(ValueError):
     """Raised when a memory request is missing required fields."""
 
 
+class QuotaExceededError(ValueError):
+    """Raised when a tenant or user limit blocks the request."""
+
+
 class MemoryService:
     """Core memory operations for one store."""
 
@@ -88,10 +93,12 @@ class MemoryService:
         *,
         clock: Clock | None = None,
         audit: AuditLog | None = None,
+        telemetry: Telemetry | None = None,
     ) -> None:
         self._store = store
         self._now = clock or _utc_now
         self._audit = audit or AuditLog()
+        self.telemetry = telemetry or Telemetry(clock=self._now)
 
     @property
     def audit(self) -> AuditLog:
@@ -125,10 +132,39 @@ class MemoryService:
                 user_id=user_id,
                 reason="sensitive_content",
             )
+            self.telemetry.count(
+                "secret_refusals", tenant_id=tenant_id, user_id=user_id
+            )
             raise SensitiveContentError("content looks sensitive and was not stored")
 
         memory_type = MemoryType(type) if isinstance(type, str) else type
         now = self._now()
+
+        # Per-user item cap: allow a same-key write (it supersedes the old item).
+        cap = self.telemetry.limits.max_items_per_user
+        if cap > 0:
+            active = [
+                old
+                for old in self._store.list_for_user(tenant_id, user_id)
+                if old.status == MemoryStatus.active
+            ]
+            supersedes = bool(key) and any(
+                old.type == memory_type and old.key == key for old in active
+            )
+            if not supersedes and len(self._active(active, now)) >= cap:
+                self._audit.record(
+                    "memory.remember.quota_exceeded",
+                    tenant_id=tenant_id,
+                    user_id=user_id,
+                    limit=cap,
+                )
+                self.telemetry.count(
+                    "quota_rejections", tenant_id=tenant_id, user_id=user_id
+                )
+                raise QuotaExceededError(
+                    f"memory item limit reached ({cap} active items per user)"
+                )
+
         new_id = "mem_" + uuid.uuid4().hex[:20]
 
         superseded: list[str] = []
@@ -174,6 +210,7 @@ class MemoryService:
             ttl_days=ttl,
             superseded=superseded,
         )
+        self.telemetry.count("remembers", tenant_id=tenant_id, user_id=user_id)
         return item
 
     # -- read ----------------------------------------------------------------
@@ -217,6 +254,7 @@ class MemoryService:
             query=query,
             returned=[hit.item.id for hit in hits],
         )
+        self.telemetry.count("recalls", tenant_id=tenant_id, user_id=user_id)
         return hits
 
     def list_items(
@@ -274,6 +312,10 @@ class MemoryService:
             everything=everything,
             deleted=deleted,
         )
+        if deleted:
+            self.telemetry.count(
+                "forgotten", tenant_id=tenant_id, user_id=user_id, n=deleted
+            )
         return deleted
 
     # -- maintenance ---------------------------------------------------------

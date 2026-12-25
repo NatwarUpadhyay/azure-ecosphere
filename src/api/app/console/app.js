@@ -110,6 +110,7 @@ function turnCard(turn, message) {
         ${turn.recalled.length ? `<span class="pill pill-score">${turn.recalled.length} recalled</span>` : ""}
         ${turn.forgotten ? `<span class="pill pill-warn">${turn.forgotten} forgotten</span>` : ""}
         ${turn.rejected.length ? `<span class="pill pill-danger">refused (secret)</span>` : ""}
+        ${turn.limited && turn.limited.length ? `<span class="pill pill-warn">item limit reached</span>` : ""}
         ${turn.answer_source === "model" ? `<span class="pill pill-ok">✨ ${esc(turn.answer_model || "model")}</span>` : ""}
         ${turn.answer_source === "model_fallback" ? `<span class="pill pill-warn">model failed · fallback</span>` : ""}
       </div>
@@ -277,6 +278,9 @@ const AUDIT_LABELS = {
   "memory.consolidate": "consolidated",
   "memory.sweep": "swept",
   "memory.remember.rejected": "refused secret",
+  "memory.remember.quota_exceeded": "quota hit",
+  "memory.turn.quota_exceeded": "turn quota hit",
+  "memory.export": "exported data",
 };
 
 async function loadAudit() {
@@ -286,7 +290,8 @@ async function loadAudit() {
       ? events.map((event) => {
           const label = AUDIT_LABELS[event.event] || event.event;
           const kind = event.event === "memory.remember.rejected" ? "danger"
-            : event.event === "memory.forget" ? "warn" : "ok";
+            : event.event === "memory.forget" || event.event.startsWith("memory.turn.quota")
+              || event.event === "memory.remember.quota_exceeded" ? "warn" : "ok";
           const extra = [];
           if (event.type) extra.push(event.type + (event.key ? "/" + event.key : ""));
           if (event.key && !event.type) extra.push("key " + event.key);

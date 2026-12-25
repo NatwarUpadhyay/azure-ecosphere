@@ -23,6 +23,10 @@ class Settings:
     - ECOSPHERE_FOUNDRY_API_KEY: optional key for local testing. Empty means
       managed identity (DefaultAzureCredential).
     - ECOSPHERE_FOUNDRY_TOKEN_SCOPE: Entra ID token scope for the model call.
+    - ECOSPHERE_DAILY_TURN_LIMIT: max /v1/memory/turn calls per tenant per UTC
+      day. 0 (default) means no limit.
+    - ECOSPHERE_MAX_ITEMS_PER_USER: max active memory items per user. 0
+      (default) means no limit.
     """
 
     store: str = "memory"
@@ -35,6 +39,8 @@ class Settings:
     foundry_api_version: str = "2024-10-21"
     foundry_api_key: str = ""
     foundry_token_scope: str = "https://ai.azure.com/.default"
+    daily_turn_limit: int = 0
+    max_items_per_user: int = 0
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -51,4 +57,16 @@ class Settings:
             foundry_token_scope=os.getenv(
                 "ECOSPHERE_FOUNDRY_TOKEN_SCOPE", "https://ai.azure.com/.default"
             ).strip(),
+            daily_turn_limit=_int_env("ECOSPHERE_DAILY_TURN_LIMIT", 0),
+            max_items_per_user=_int_env("ECOSPHERE_MAX_ITEMS_PER_USER", 0),
         )
+
+
+def _int_env(name: str, default: int) -> int:
+    raw = os.getenv(name, "").strip()
+    if not raw:
+        return default
+    try:
+        return max(0, int(raw))
+    except ValueError as exc:
+        raise ValueError(f"{name} must be an integer") from exc

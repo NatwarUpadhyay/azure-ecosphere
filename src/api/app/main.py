@@ -8,7 +8,10 @@ Endpoints:
 - POST /v1/memory/forget
 - GET  /v1/memory/items
 - GET  /v1/memory/audit
+- GET  /v1/memory/export      all memories and audit events for one user
 - POST /v1/memory/consolidate
+- GET  /v1/usage              counters and limits for this tenant and user
+- GET  /metrics               Prometheus text metrics
 - POST /v1/evals/run
 
 Identity: tenant and user ids come from the X-Ecosphere-Tenant and
@@ -20,10 +23,11 @@ mode gets them from the console or curl.
 from __future__ import annotations
 
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 from .answer import build_model_client
@@ -33,6 +37,7 @@ from .harness import run_turn
 from .models import (
     ConsolidateResponse,
     EvalRunResponse,
+    ExportResponse,
     ForgetRequest,
     ForgetResponse,
     MemoryItem,
@@ -41,12 +46,19 @@ from .models import (
     RememberRequest,
     TurnRequest,
     TurnResponse,
+    UsageResponse,
 )
-from .service import InvalidMemoryRequest, MemoryService, SensitiveContentError
+from .service import (
+    InvalidMemoryRequest,
+    MemoryService,
+    QuotaExceededError,
+    SensitiveContentError,
+)
 from .store import InMemoryStore
 from .store_cosmos import CosmosMemoryStore
+from .telemetry import Limits, Telemetry
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 CONSOLE_DIR = Path(__file__).parent / "console"
 EVALS_DIR = Path(os.getenv("ECOSPHERE_EVALS_DIR") or Path(__file__).resolve().parents[3] / "evals")
 
@@ -67,7 +79,15 @@ def build_store(settings: Settings):
 def create_app(service: MemoryService | None = None, settings: Settings | None = None) -> FastAPI:
     """Application factory. Tests pass a service with a fake clock."""
     settings = settings or Settings.from_env()
-    memory = service or MemoryService(build_store(settings))
+    if service is None:
+        limits = Limits(
+            daily_turn_limit=settings.daily_turn_limit,
+            max_items_per_user=settings.max_items_per_user,
+        )
+        memory = MemoryService(build_store(settings), telemetry=Telemetry(limits=limits))
+    else:
+        memory = service
+    telemetry = memory.telemetry
 
     app = FastAPI(
         title="Ecosphere Memory API",
@@ -104,6 +124,10 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
             "version": VERSION,
             "store": settings.store,
             "answer_mode": answer_mode,
+            "limits": {
+                "daily_turn_limit": telemetry.limits.daily_turn_limit,
+                "max_items_per_user": telemetry.limits.max_items_per_user,
+            },
         }
 
     @app.post("/v1/memory/remember", response_model=MemoryItem, status_code=201)
@@ -126,6 +150,8 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
             )
         except SensitiveContentError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except QuotaExceededError as exc:
+            raise HTTPException(status_code=429, detail=str(exc)) from exc
         except InvalidMemoryRequest as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -168,6 +194,21 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
         tenant: str = Depends(tenant_id),
         user: str = Depends(user_id),
     ) -> TurnResponse:
+        if telemetry.quota_exceeded(tenant):
+            memory.audit.record(
+                "memory.turn.quota_exceeded",
+                tenant_id=tenant,
+                user_id=user,
+                limit=telemetry.limits.daily_turn_limit,
+            )
+            telemetry.count("quota_rejections", tenant_id=tenant, user_id=user)
+            raise HTTPException(
+                status_code=429,
+                detail=(
+                    "daily turn limit reached for this tenant "
+                    f"({telemetry.limits.daily_turn_limit} per UTC day)"
+                ),
+            )
         try:
             result = run_turn(
                 memory,
@@ -179,6 +220,11 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
             )
         except InvalidMemoryRequest as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        telemetry.record_turn(tenant_id=tenant, user_id=user)
+        if result["answer_source"] == "model":
+            telemetry.count("model_answers", tenant_id=tenant, user_id=user)
+        elif result["answer_source"] == "model_fallback":
+            telemetry.count("model_fallbacks", tenant_id=tenant, user_id=user)
         return TurnResponse(**result)
 
     @app.get("/v1/memory/items", response_model=list[MemoryItem])
@@ -200,6 +246,49 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
         user: str = Depends(user_id),
     ) -> list[dict]:
         return memory.audit.recent(tenant_id=tenant, user_id=user, limit=limit)
+
+    @app.get("/v1/memory/export", response_model=ExportResponse)
+    def export(
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> ExportResponse:
+        """Return every memory item and audit event for this user (data access / portability)."""
+        items = memory.list_items(tenant_id=tenant, user_id=user, include_inactive=True)
+        events = memory.audit.recent(tenant_id=tenant, user_id=user, limit=500)
+        memory.audit.record("memory.export", tenant_id=tenant, user_id=user, items=len(items))
+        telemetry.count("exports", tenant_id=tenant, user_id=user)
+        return ExportResponse(
+            tenant_id=tenant,
+            user_id=user,
+            exported_at=datetime.now(timezone.utc),
+            items=items,
+            audit=events,
+        )
+
+    @app.get("/v1/usage", response_model=UsageResponse)
+    def usage(
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> UsageResponse:
+        """Return counters and limits for this tenant and user."""
+        return UsageResponse(
+            tenant_id=tenant,
+            user_id=user,
+            turns_today=telemetry.turns_today(tenant),
+            daily_turn_limit=telemetry.limits.daily_turn_limit,
+            max_items_per_user=telemetry.limits.max_items_per_user,
+            items_active=len(memory.list_items(tenant_id=tenant, user_id=user)),
+            counters=telemetry.snapshot(tenant, user),
+            tenant_counters=telemetry.snapshot(tenant),
+        )
+
+    @app.get("/metrics", response_class=PlainTextResponse)
+    def metrics() -> PlainTextResponse:
+        """Prometheus text metrics for scraping (protect this path at the gateway)."""
+        return PlainTextResponse(
+            telemetry.prometheus(),
+            media_type="text/plain; version=0.0.4; charset=utf-8",
+        )
 
     @app.post("/v1/memory/consolidate", response_model=ConsolidateResponse)
     def consolidate(
