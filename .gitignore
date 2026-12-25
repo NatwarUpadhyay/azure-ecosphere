@@ -22,3 +22,6 @@ venv/
 .DS_Store
 dist/
 build/
+
+# Local working notes (not for the repo)
+lesson learned.md
