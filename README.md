@@ -12,14 +12,14 @@
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB.svg?logo=python&logoColor=white)](src/api)
 [![FastAPI](https://img.shields.io/badge/API-FastAPI-009688.svg?logo=fastapi&logoColor=white)](src/api/app/main.py)
 [![Azure](https://img.shields.io/badge/Azure-Foundry%20%2B%20Cosmos%20DB-0078D4.svg?logo=microsoftazure&logoColor=white)](infra/bicep)
-[![Tests](https://img.shields.io/badge/tests-19%20passing-34d399.svg)](.github/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-33%20passing-34d399.svg)](.github/workflows/ci.yml)
 [![Eval gate](https://img.shields.io/badge/eval%20gate-6%2F6%20passing-34d399.svg)](evals/golden-set.jsonl)
 [![Template](https://img.shields.io/badge/GitHub-use%20as%20template-a78bfa.svg?logo=github)](https://github.com/NatwarUpadhyay/azure-ecosphere/generate)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-a78bfa.svg)](#-contributing-and-forking)
 
 </div>
 
-> **TL;DR** — Ecosphere is an **AI-as-a-Service (AIaaS) memory layer and cloud harness for Microsoft Foundry on Azure**. Copy this repo, run `azd up`, and your AI agents remember users across sessions, ground answers in company knowledge, and run inside enterprise controls: identity, private network, audit, evaluation, and cost limits. Try the full memory demo locally in 2 minutes with **zero Azure cost**.
+> **TL;DR** — Ecosphere is an **AI-as-a-Service (AIaaS) memory layer and cloud harness for Microsoft Foundry on Azure**. Copy this repo, run `azd up`, and your AI agents remember users across sessions, ground answers in company knowledge, and run inside enterprise controls: identity, private network, audit, evaluation, and cost limits. Try the full memory demo locally in 2 minutes with **zero Azure cost** — open the console, press **▶ Run full demo**, and watch the agent remember, recall in a new session, supersede a stale value, forget, and refuse a secret.
 
 ---
 
@@ -30,6 +30,7 @@
 - [😤 The problem it solves](#-the-problem-it-solves)
 - [🧠 What you get](#-what-you-get)
 - [🧭 Architecture and flow diagram](#-architecture-and-flow-diagram)
+- [🖥 See the console](#-see-the-console)
 - [🚀 Quick start (2 minutes, no Azure needed)](#-quick-start-2-minutes-no-azure-needed)
 - [🧪 Tests and eval gate](#-tests-and-eval-gate)
 - [☁ Deploy to Azure](#-deploy-to-azure)
@@ -103,11 +104,11 @@ It sits beside **Microsoft Foundry Agent Service, Foundry IQ, Azure OpenAI, and 
 - 🧠 **Four memory types** — session, profile, procedural, episodic. Grounded in 2025–2026 agent-memory research (see [docs/memory-design.md](docs/memory-design.md)).
 - 🔁 **Memory lifecycle** — remember, supersede, recall (ranked by keyword, entity, confidence, recency, usage), forget, consolidate, sweep expired.
 - 🛡 **Governance built in** — secret refusal, TTL defaults per type, audit events for every memory read, write, and delete, tenant and user isolation (tested).
-- 🔎 **Grounded knowledge plan** — Foundry IQ (Azure AI Search) knowledge base with permission-aware citations, wired in Phase 2.
+- 🔎 **Grounded knowledge plan** — Foundry IQ (Azure AI Search) knowledge base with permission-aware citations, Azure depth step, next in the roadmap.
 - 🤝 **Copilot channels** — Microsoft Copilot Studio and Microsoft 365 Copilot plugin / agent paths, declared in the agent definition and roadmap.
 - 🧪 **Research-based eval gate** — 6 golden scenarios covering recall, selective forgetting, stale-memory rejection, TTL expiry, and procedural reuse. Runs in CI and exits non-zero on regression.
 - ☁ **Infrastructure as code** — 8 Bicep modules (monitoring, identity, Key Vault, Storage, Cosmos DB, Foundry, Container Apps, RBAC) + `azd` project. Compiles with zero errors.
-- 🖥 **Memory console** — a zero-dependency web UI that demonstrates "Session A remembers → Session B recalls → Forget removes it".
+- 🖥 **Memory console** — a zero-dependency web UI that shows the whole turn as a live flow (Message → Extract → Remember → Recall → Answer), a chat demo with a step trace per turn, stored memory, the audit trail, and a one-click **eval gate**.
 - 📚 **Documents that explain the design** — architecture, AZ-305 mapping, memory design, two ADRs, and a LinkedIn launch plan.
 - 🐳 **Container image** — `src/api/Dockerfile` for Azure Container Apps or any container host.
 
@@ -152,6 +153,24 @@ sequenceDiagram
 
 ---
 
+## 🖥 See the console
+
+One page, three tabs, zero dependencies. The flow strip at the top shows each step of the last turn. Press **▶ Run full demo** to script the whole story: remember → recall in a new session → supersede → recall → forget → recall is empty → procedure → refuse a secret.
+
+**Agent demo — the flow, step by step**
+
+![Ecosphere console: flow strip and chat transcript. First turn stores 'I prefer EUR currency and short answers.' as profile memory with key currency. A new session with no chat history recalls the same fact from memory.](docs/assets/console-demo.png)
+
+**Memory & audit — what is stored and who touched it**
+
+![Ecosphere console Memory tab: add-memory form, stored procedure memory, and the audit trail showing recalled, refused secret, remembered, and forgot events.](docs/assets/console-memory.png)
+
+**Eval gate — run the research scenarios from the browser**
+
+![Ecosphere console Eval gate tab: PASS with 6 of 6 scenarios, recall accuracy 1.00, zero stale violations.](docs/assets/console-evals.png)
+
+---
+
 ## 🚀 Quick start (2 minutes, no Azure needed)
 
 **Prerequisites:** Python 3.11+ only.
@@ -164,15 +183,16 @@ pip install -r requirements-dev.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
-Open **http://localhost:8000** for the memory console, then run the demo:
+Open **http://localhost:8000** for the memory console, then either press **▶ Run full demo**, or walk the steps by hand:
 
 | Step | What to do | What you see |
 | --- | --- | --- |
-| 1️⃣ | **Session A**: type *"I prefer short answers and EUR currency."* → **Remember this** | The item appears in **Stored memory** with key `currency`, confidence, and `180d left`. |
-| 2️⃣ | **Session B**: type *"Which currency should I use?"* → **Recall** | The same fact comes back with a relevance score — with **no chat history sent**. |
-| 3️⃣ | Type a new value in the same key: *"I prefer USD currency."* | The old EUR item is superseded; only USD is recalled. |
-| 4️⃣ | Press **Forget** | The next recall stops using it; an audit event records the delete. |
-| 5️⃣ | Type `password=hunter2` and press **Remember this** | The API refuses with **422** and audits the refusal. |
+| 1️⃣ | Type *"I prefer EUR currency and short answers."* → **Send** | The flow strip lights up: Extract finds a profile fact, Remember stores key `currency` with a 180-day TTL. |
+| 2️⃣ | Press **✕ New session**, then type *"Which currency should I use?"* → **Send** | Recall returns the EUR fact with a score — with **no chat history sent**. |
+| 3️⃣ | Type *"From now on I prefer USD currency."* → **Send** | The old EUR item is superseded; the next currency question returns USD only. |
+| 4️⃣ | Type *"Forget my currency preference"* → **Send** | Forgot 1 item. The next currency question finds nothing. The audit trail shows the delete. |
+| 5️⃣ | Type `password=hunter2` → **Send** | Remember refuses it and marks the step in amber. Nothing is stored; the refusal is audited. |
+| 6️⃣ | Open **🧠 Memory & audit** and **🧪 Eval gate** | See stored items, the audit trail, and run the 6-scenario eval gate. |
 
 **Or with curl** — full examples in [samples/add-memory-in-10-lines.md](samples/add-memory-in-10-lines.md):
 
@@ -193,16 +213,16 @@ curl -s -X POST $API/v1/memory/recall -H "X-Ecosphere-Tenant: contoso" -H "X-Eco
 ## 🧪 Tests and eval gate
 
 ```bash
-cd src/api && pytest -q           # 19 unit + API tests
+cd src/api && pytest -q           # 33 unit + API tests
 python evals/run_evals.py         # 6 research-based memory scenarios, exits non-zero on regression
 ```
 
 | Check | Result (last run) |
 | --- | --- |
-| Unit + API tests | ✅ **19 passed** — memory lifecycle, TTL, supersede, forget, secret refusal, tenant isolation, API round-trip |
+| Unit + API tests | ✅ **33 passed** — memory lifecycle, TTL, supersede, forget, secret refusal, tenant isolation, extraction, harness turn, audit, API round-trip, eval endpoint |
 | Eval gate | ✅ **6 / 6 passed** — recall accuracy **1.00**, stale-memory violations **0** |
 | Bicep compile | ✅ **0 errors** (Bicep CLI 0.50.24) |
-| Live API smoke test | ✅ health, console, remember, recall (score 0.705), secret → 422, forget |
+| Live API + console check | ✅ version 0.2.0, health, 9-turn demo in a real browser, memory tab, audit tab, eval gate tab (6/6 pass) |
 
 The eval gate runs the real `MemoryService` with a deterministic clock. Scenarios live in [`evals/golden-set.jsonl`](evals/golden-set.jsonl); thresholds in [`evals/thresholds.json`](evals/thresholds.json). CI (`.github/workflows/ci.yml`) runs both on every push and pull request.
 
@@ -236,7 +256,7 @@ az acr build -f src/api/Dockerfile src/api --registry <your-acr>          # buil
 # then set memoryStore = 'cosmos' and apiImage = '<your image>' in your env/params and run azd up
 ```
 
-> ⚠️ **Honest status:** the Bicep compiles with zero errors, but a live `azd up` against an Azure subscription has **not** been run yet. The Cosmos DB adapter and Container Apps deployment are written and ready; verify them in your subscription before relying on them in production. Phase 2 adds the Cosmos data-plane role, private endpoints, and the Foundry Agent Service wiring.
+> ⚠️ **Honest status:** the Bicep compiles with zero errors, but a live `azd up` against an Azure subscription has **not** been run yet. The Cosmos DB adapter and Container Apps deployment are written and ready; verify them in your subscription before relying on them in production. The Azure depth step adds the Cosmos data-plane role, vector index, private endpoints, and the Foundry Agent Service wiring.
 
 ---
 
@@ -249,12 +269,29 @@ Base URL: `http://localhost:8000` locally, or your Container Apps URL after depl
 | Method | Path | Description |
 | --- | --- | --- |
 | `GET` | `/healthz` | Service status, version, active store |
+| `POST` | `/v1/memory/turn` | One chat message through the harness: extract → remember → recall → answer, with a step trace. No model needed. |
 | `POST` | `/v1/memory/remember` | Store a memory item. Same `type` + `key` supersedes the old item. Refuses secret-like content with `422`. |
 | `POST` | `/v1/memory/recall` | Ranked recall for a turn. Query, optional types, limit. |
 | `POST` | `/v1/memory/forget` | Forget by `ids`, by `key`, or `everything: true`. |
 | `GET` | `/v1/memory/items` | List active (or `include_inactive=true`) items for the user. |
+| `GET` | `/v1/memory/audit` | Newest audit events for the tenant and user (remember, recall, forget, refusal, consolidate). |
 | `POST` | `/v1/memory/consolidate` | Expire stale items and merge duplicate keyed items. |
-| `GET` | `/` | Memory console (Session A / Session B demo). |
+| `POST` | `/v1/evals/run` | Run the golden-set eval gate now and return scores per scenario. |
+| `GET` | `/` | Memory console (Agent demo, Memory & audit, Eval gate). |
+
+<details>
+<summary>📋 <strong>Example: one harness turn</strong></summary>
+
+```bash
+curl -s -X POST http://localhost:8000/v1/memory/turn \
+  -H "X-Ecosphere-Tenant: contoso" -H "X-Ecosphere-User: u_482" \
+  -H "Content-Type: application/json" \
+  -d '{"message":"I prefer EUR currency and short answers."}'
+```
+
+The reply has `answer`, `steps` (receive, extract, remember, recall, answer), `remembered`, `recalled`, `forgotten`, and `rejected`. Extraction is rule-based in this MVP (`src/api/app/extraction.py`); the answer is deterministic. Swap the answer step for a Foundry model call later without changing the memory logic.
+
+</details>
 
 <details>
 <summary>📋 <strong>Example: remember and recall</strong></summary>
@@ -327,10 +364,13 @@ azure-ecosphere/
 │   ├── app/                        memory service, models, store adapters, audit, policy
 │   │   ├── main.py                 FastAPI endpoints + console hosting
 │   │   ├── service.py              remember · recall · forget · consolidate · sweep
+│   │   ├── extraction.py           rule-based extractor: message → remember/forget intents
+│   │   ├── harness.py              one turn: receive → extract → remember → recall → answer
+│   │   ├── evals.py                golden-set runner (shared by CLI and console)
 │   │   ├── store.py                MemoryStore protocol + local InMemoryStore
 │   │   ├── store_cosmos.py         Azure Cosmos DB adapter (managed identity)
-│   │   └── console/                zero-dependency web console (HTML/CSS/JS)
-│   ├── tests/                      19 unit + API tests
+│   │   └── console/                zero-dependency web console: demo, memory, audit, evals
+│   ├── tests/                      33 unit + API tests
 │   ├── Dockerfile                  container image for Azure Container Apps
 │   └── requirements*.txt           runtime, dev, Azure extras
 ├── memory/
@@ -354,7 +394,7 @@ azure-ecosphere/
 │   ├── memory-design.md            memory model + research grounding
 │   ├── linkedin-launch.md          launch post, carousel, demo script
 │   ├── adr/                        decision records (Bicep+azd, local-first store)
-│   └── assets/                     hero image, architecture and lifecycle diagrams
+│   └── assets/                     hero image, architecture/lifecycle diagrams, console screenshots
 ├── samples/add-memory-in-10-lines.md
 └── .github/workflows/ci.yml        tests + eval gate on every push
 ```
@@ -366,13 +406,14 @@ azure-ecosphere/
 | Phase | Scope | State |
 | --- | --- | --- |
 | **1 · Walking skeleton** | Memory API, console, tests, eval gate, Bicep, CI | ✅ **Done** (verified locally) |
-| **2 · Memory depth** | Foundry Agent Service memory store adapter, Cosmos data-plane role + vector index, Foundry IQ knowledge base, private endpoints | 🔜 Next |
+| **2 · Memory depth (MVP)** | Four memory types, TTL, supersede, consolidation, forget flow, harness turn with step trace, audit trail API, eval gate in console + CI, agent demo with live flow diagram | ✅ **Done** (verified locally in a browser) |
+| **2 · Azure depth** | Foundry Agent Service memory store adapter, Cosmos data-plane role + vector index, Foundry IQ knowledge base, private endpoints | 🔜 Next (needs an Azure subscription to verify) |
 | **3 · Enterprise harness** | API Management AI gateway, Azure Policy baseline, multi-environment deploy, Defender for Cloud | 🗓 Planned |
 | **4 · Copilot + improvement loop** | Foundry agent wiring, Copilot Studio / Teams channel, Microsoft 365 Copilot plugin, Agent Optimizer loop | 🗓 Planned |
 | **5 · Continuity and scale** | Cosmos multi-region, Front Door failover drill, load test, cost per 1,000 conversations | 🗓 Planned |
 
-**Verified today:** 19 tests pass · eval gate 6/6 pass · Bicep compiles with 0 errors · live local API smoke test passes.
-**Not verified yet:** a live `azd up` against an Azure subscription (no Azure credentials in the build environment), and the Phase 2–5 items above.
+**Verified today:** 33 tests pass · eval gate 6/6 pass · Bicep compiles with 0 errors · the local console and its 9-turn demo, memory/audit tab, and eval tab work in a real browser.
+**Not verified yet:** a live `azd up` against an Azure subscription (no Azure credentials in the build environment), and the Azure items listed above. The harness answer and the extractor are deliberately simple (rule-based, no model call) so anyone can run the full flow offline.
 
 ---
 

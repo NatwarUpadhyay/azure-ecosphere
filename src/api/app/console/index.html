@@ -19,63 +19,142 @@
       <label>Tenant <input id="tenant" value="contoso" /></label>
       <label>User <input id="user" value="u_482" /></label>
       <span id="health" class="pill pill-warn">checking&hellip;</span>
+      <button id="run-demo" class="primary">▶ Run full demo</button>
     </div>
   </header>
 
-  <main class="grid">
-    <section class="card">
-      <h2>1 &middot; Session A — remember</h2>
-      <p class="hint">Tell the agent a fact. It is stored with a type, a key slot, and a time-to-live.</p>
-      <form id="remember-form">
-        <div class="row">
-          <label>Type
-            <select id="mem-type">
-              <option value="profile">profile — user preference</option>
-              <option value="procedure">procedure — how-to</option>
-              <option value="episode">episode — event or outcome</option>
-              <option value="session">session — short-lived</option>
-            </select>
-          </label>
-          <label>Key (slot)
-            <input id="mem-key" value="currency" placeholder="currency" />
-          </label>
-        </div>
-        <label>Content
-          <textarea id="mem-content" rows="3" placeholder="I prefer short answers and EUR currency."></textarea>
-        </label>
-        <div class="row">
-          <label>TTL days (blank = policy default)
-            <input id="mem-ttl" type="number" min="1" max="3650" placeholder="180" />
-          </label>
-          <label>Confidence
-            <input id="mem-confidence" type="number" min="0" max="1" step="0.05" value="0.9" />
-          </label>
-        </div>
-        <button type="submit" class="primary">Remember this</button>
-      </form>
-      <p class="hint">Governance test: content like <code>password=hunter2</code> is refused.</p>
-    </section>
-
-    <section class="card">
-      <h2>2 &middot; Stored memory</h2>
-      <p class="hint">Only active, unexpired items. Superseded and deleted items stay in the audit log.</p>
-      <div class="row space-between">
-        <button id="refresh" class="ghost">Refresh</button>
-        <button id="forget-all" class="danger ghost">Forget everything</button>
+  <section class="flow-wrap">
+    <div class="flow" id="flow" aria-label="Turn flow: message, extract, remember, recall, answer">
+      <div class="flow-node" data-step="receive">
+        <span class="flow-icon">💬</span>
+        <div><strong>1 · Message</strong><span data-detail>user sends a message</span></div>
       </div>
-      <div id="memory-list" class="memory-list"></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node" data-step="extract">
+        <span class="flow-icon">🔎</span>
+        <div><strong>2 · Extract</strong><span data-detail>find durable facts</span></div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node" data-step="remember">
+        <span class="flow-icon">🧠</span>
+        <div><strong>3 · Remember</strong><span data-detail>store, supersede, refuse secrets</span></div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node" data-step="recall">
+        <span class="flow-icon">🔁</span>
+        <div><strong>4 · Recall</strong><span data-detail>rank relevant memory</span></div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node" data-step="answer">
+        <span class="flow-icon">✅</span>
+        <div><strong>5 · Answer</strong><span data-detail>reply built from memory</span></div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="chat" role="tab">💬 Agent demo</button>
+    <button class="tab" data-tab="memory" role="tab">🧠 Memory &amp; audit</button>
+    <button class="tab" data-tab="evals" role="tab">🧪 Eval gate</button>
+  </nav>
+
+  <main>
+    <!-- Agent demo -->
+    <section class="panel active" id="panel-chat">
+      <div class="card">
+        <div class="row space-between">
+          <div>
+            <h2>Chat with the harness</h2>
+            <p class="hint">Each message runs the five steps above. Extraction is rule-based and the reply is deterministic — no model needed. Use the chips, or press <strong>Run full demo</strong> to watch remember → recall → supersede → forget → refuse.</p>
+          </div>
+          <button id="new-session" class="ghost">✕ New session</button>
+        </div>
+        <div id="transcript" class="transcript">
+          <p class="empty">No messages yet. Start a new session by saying what you prefer.</p>
+        </div>
+        <div class="chips" id="chips">
+          <button class="chip" data-msg="I prefer EUR currency and short answers.">I prefer EUR currency and short answers.</button>
+          <button class="chip" data-msg="Which currency should I use?">Which currency should I use?</button>
+          <button class="chip" data-msg="From now on I prefer USD currency.">From now on I prefer USD currency.</button>
+          <button class="chip" data-msg="Forget my currency preference">Forget my currency preference</button>
+          <button class="chip" data-msg="To review a pull request, check test coverage first, then new dependencies.">To review a pull request, check test coverage first, then new dependencies.</button>
+          <button class="chip" data-msg="password=hunter2">password=hunter2</button>
+        </div>
+        <form id="turn-form" class="turn-form">
+          <input id="turn-input" placeholder="Type a message… e.g. I prefer EUR currency." autocomplete="off" />
+          <button type="submit" class="primary">Send</button>
+        </form>
+      </div>
     </section>
 
-    <section class="card">
-      <h2>3 &middot; Session B — a new thread</h2>
-      <p class="hint">This panel sends only the user id. No chat history. Recalled items come from stored memory.</p>
-      <form id="recall-form">
-        <label>Question or task
-          <input id="recall-query" placeholder="Which currency should I use?" />
-        </label>
-        <button type="submit" class="primary">Recall</button>
-      </form>
-      <div id="recall-results" class="memory-list"></div>
+    <!-- Memory & audit -->
+    <section class="panel" id="panel-memory">
+      <div class="grid">
+        <div class="card">
+          <h2>Add memory directly</h2>
+          <p class="hint">Write with an explicit type, key slot, and time-to-live. A new item with the same type and key supersedes the old one.</p>
+          <form id="remember-form">
+            <div class="row">
+              <label>Type
+                <select id="mem-type">
+                  <option value="profile">profile — user preference (180d)</option>
+                  <option value="procedure">procedure — how-to (no expiry)</option>
+                  <option value="episode">episode — event or outcome (30d)</option>
+                  <option value="session">session — short-lived (1d)</option>
+                </select>
+              </label>
+              <label>Key (slot)
+                <input id="mem-key" value="currency" placeholder="currency" />
+              </label>
+            </div>
+            <label>Content
+              <textarea id="mem-content" rows="3" placeholder="I prefer short answers and EUR currency."></textarea>
+            </label>
+            <div class="row">
+              <label>TTL days (blank = policy default)
+                <input id="mem-ttl" type="number" min="1" max="3650" placeholder="180" />
+              </label>
+              <label>Confidence
+                <input id="mem-confidence" type="number" min="0" max="1" step="0.05" value="0.9" />
+              </label>
+            </div>
+            <button type="submit" class="primary">Remember this</button>
+          </form>
+          <p class="hint">Governance test: content like <code>password=hunter2</code> is refused with 422.</p>
+          <div class="row space-between top-gap">
+            <button id="refresh" class="ghost">↻ Refresh</button>
+            <button id="consolidate" class="ghost">🧹 Consolidate</button>
+            <button id="forget-all" class="danger ghost">Forget everything</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Stored memory</h2>
+          <p class="hint">Only active, unexpired items. Superseded and deleted items stay in the audit log.</p>
+          <div id="memory-list" class="memory-list"></div>
+        </div>
+      </div>
+
+      <div class="card audit-card">
+        <h2>Audit trail</h2>
+        <p class="hint">Every remember, recall, forget, refusal, and consolidation is recorded for this tenant and user.</p>
+        <div id="audit-list" class="audit-list"></div>
+      </div>
+    </section>
+
+    <!-- Eval gate -->
+    <section class="panel" id="panel-evals">
+      <div class="card">
+        <div class="row space-between">
+          <div>
+            <h2>Golden-set eval gate</h2>
+            <p class="hint">Runs the real memory service against 6 research-based scenarios: recall, selective forgetting, stale-memory rejection, TTL expiry, procedural reuse, and empty recall. The same gate runs in CI on every push.</p>
+          </div>
+          <button id="run-evals" class="primary">Run evals</button>
+        </div>
+        <div id="eval-summary" class="eval-summary"></div>
+        <div id="eval-list" class="eval-list"></div>
+      </div>
     </section>
   </main>
 

@@ -33,3 +33,19 @@ class AuditLog:
     @property
     def events(self) -> list[dict[str, Any]]:
         return list(self._events)
+
+    def recent(
+        self,
+        *,
+        tenant_id: str | None = None,
+        user_id: str | None = None,
+        limit: int = 50,
+    ) -> list[dict[str, Any]]:
+        """Return the newest events first, filtered by tenant and user."""
+        rows = [
+            event
+            for event in self._events
+            if (tenant_id is None or event.get("tenant_id") in (None, tenant_id))
+            and (user_id is None or event.get("user_id") in (None, user_id))
+        ]
+        return list(reversed(rows))[:limit]

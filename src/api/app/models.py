@@ -106,3 +106,54 @@ class ConsolidateResponse(BaseModel):
     expired: int
     merged: int
     remaining: int
+
+
+class TurnRequest(BaseModel):
+    """Body for POST /v1/memory/turn: one chat message through the harness."""
+
+    message: str = Field(min_length=1, max_length=4000)
+    session_id: str | None = Field(default=None, max_length=64)
+
+
+class TraceStep(BaseModel):
+    """One step in the harness turn trace."""
+
+    key: str
+    title: str
+    detail: str
+    status: str = "ok"
+
+
+class TurnResponse(BaseModel):
+    """Body for POST /v1/memory/turn responses."""
+
+    session_id: str
+    answer: str
+    steps: list[TraceStep]
+    remembered: list[MemoryItem]
+    recalled: list[RecallHit]
+    forgotten: int
+    rejected: list[str]
+
+
+class EvalScenarioResult(BaseModel):
+    """Result of one golden-set scenario."""
+
+    id: str
+    competency: str
+    passed: bool
+    problems: list[str]
+
+
+class EvalRunResponse(BaseModel):
+    """Body for POST /v1/evals/run responses."""
+
+    total: int
+    passed: int
+    failed: int
+    accuracy: float
+    accuracy_min: float
+    stale_violations: int
+    stale_violations_max: int
+    gate: str
+    results: list[EvalScenarioResult]

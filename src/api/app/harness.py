@@ -1,0 +1,171 @@
+"""The Ecosphere harness turn: one user message in, one answer plus trace out.
+
+Flow for one turn:
+1. receive  - validate the message
+2. extract  - find remember/forget intents (rule-based, see extraction.py)
+3. remember - write facts, refuse secrets, supersede old key values
+4. recall   - rank the memories that matter for this message
+5. answer   - build a deterministic reply from what was stored and recalled
+
+No model call is needed. The trace shows every step, so a reviewer can see
+how memory changed the answer. Swap the answer step for a Foundry model call
+later without touching the memory logic.
+"""
+
+from __future__ import annotations
+
+import uuid
+from typing import Any
+
+from .extraction import MemoryIntent, extract
+from .models import MemoryItem, MemoryStatus, MemoryType
+from .service import InvalidMemoryRequest, MemoryService, SensitiveContentError, looks_sensitive, tokenize
+
+
+def _step(key: str, title: str, detail: str, status: str = "ok") -> dict[str, str]:
+    return {"key": key, "title": title, "detail": detail, "status": status}
+
+
+def _superseded_for(service: MemoryService, tenant_id: str, user_id: str,
+                    memory_type: MemoryType, key: str | None) -> list[str]:
+    if not key:
+        return []
+    return [
+        item.id
+        for item in service.list_items(tenant_id=tenant_id, user_id=user_id)
+        if item.type == memory_type and item.key == key and item.status == MemoryStatus.active
+    ]
+
+
+def _match_forget_ids(service: MemoryService, tenant_id: str, user_id: str, text: str) -> list[str]:
+    """Find existing items that overlap with a forget sentence."""
+    wanted = set(tokenize(text))
+    if not wanted:
+        return []
+    ids: list[str] = []
+    for item in service.list_items(tenant_id=tenant_id, user_id=user_id):
+        tokens = set(tokenize(item.content)) | set(tokenize(item.key or ""))
+        if wanted & tokens:
+            ids.append(item.id)
+    return ids
+
+
+def run_turn(
+    service: MemoryService,
+    *,
+    tenant_id: str,
+    user_id: str,
+    message: str,
+    session_id: str | None = None,
+) -> dict[str, Any]:
+    """Run one harness turn and return the answer, trace, and memory changes."""
+    text = (message or "").strip()
+    if not text:
+        raise InvalidMemoryRequest("message must not be empty")
+    session_id = session_id or "sess_" + uuid.uuid4().hex[:12]
+
+    steps: list[dict[str, str]] = [
+        _step("receive", "Message received", f"{len(text)} characters from tenant '{tenant_id}', user '{user_id}'")
+    ]
+    remembered: list[MemoryItem] = []
+    rejected: list[str] = []
+    forgotten = 0
+    superseded: list[str] = []
+
+    # A secret-like message is a remember attempt that must fail and be audited.
+    if looks_sensitive(text):
+        try:
+            service.remember(tenant_id=tenant_id, user_id=user_id, type=MemoryType.profile, content=text)
+        except SensitiveContentError as exc:
+            rejected.append(str(exc))
+
+    intents: list[MemoryIntent] = extract(text) if not rejected else []
+    if rejected:
+        steps.append(_step("extract", "Extract", "Secret-like content blocked before storage", "warn"))
+    elif intents:
+        labels = ", ".join(
+            f"{i.kind} {i.type.value if i.type else ''}/{i.key or '-'}".strip() for i in intents
+        )
+        steps.append(_step("extract", "Extract", f"{len(intents)} intent(s): {labels}"))
+    else:
+        steps.append(_step("extract", "Extract", "No durable memory in this message", "skip"))
+
+    # remember / forget
+    if rejected:
+        steps.append(_step("remember", "Remember", "Refused and audited. Nothing was stored.", "warn"))
+    elif intents:
+        done: list[str] = []
+        for intent in intents:
+            if intent.kind == "forget":
+                if intent.content == "*":
+                    deleted = service.forget(tenant_id=tenant_id, user_id=user_id, everything=True)
+                elif intent.key:
+                    deleted = service.forget(tenant_id=tenant_id, user_id=user_id, key=intent.key)
+                else:
+                    ids = _match_forget_ids(service, tenant_id, user_id, intent.content)
+                    deleted = (
+                        service.forget(tenant_id=tenant_id, user_id=user_id, ids=ids) if ids else 0
+                    )
+                forgotten += deleted
+                done.append(f"forgot {deleted} item(s)")
+            else:
+                assert intent.type is not None
+                old_ids = _superseded_for(service, tenant_id, user_id, intent.type, intent.key)
+                superseded.extend(old_ids)
+                item = service.remember(
+                    tenant_id=tenant_id,
+                    user_id=user_id,
+                    type=intent.type,
+                    key=intent.key,
+                    content=intent.content,
+                )
+                remembered.append(item)
+                note = f"superseded {len(old_ids)} old value(s)" if old_ids else "new item"
+                done.append(f"stored {item.type.value}/{item.key or '-'} ({note})")
+        steps.append(_step("remember", "Remember", "; ".join(done)))
+    else:
+        steps.append(_step("remember", "Remember", "Nothing to write", "skip"))
+
+    # recall
+    hits = service.recall(tenant_id=tenant_id, user_id=user_id, query=text, limit=5)
+    if hits:
+        top = ", ".join(f"{h.item.type.value}/{h.item.key or '-'}" for h in hits[:3])
+        steps.append(_step("recall", "Recall", f"{len(hits)} hit(s): {top}"))
+    else:
+        steps.append(_step("recall", "Recall", "No memory matched this message", "skip"))
+
+    # answer
+    if rejected:
+        answer = (
+            "I did not store that. The content looks like a secret "
+            "(password, API key, or token). Nothing was saved."
+        )
+    elif forgotten:
+        answer = f"Done. I forgot {forgotten} memory item(s)."
+        if remembered:
+            answer += f" I also saved {len(remembered)} new item(s)."
+    elif remembered:
+        parts = []
+        for item in remembered:
+            slot = f" '{item.key}'" if item.key else ""
+            parts.append(f"{item.type.value}{slot}")
+        answer = "Got it. I saved that as " + ", ".join(parts) + " memory."
+        if superseded:
+            answer += " The older value for the same slot is now superseded."
+    elif hits:
+        lines = [f"- {hit.item.content} (score {hit.score:.2f})" for hit in hits[:3]]
+        answer = "From memory:\n" + "\n".join(lines)
+    else:
+        answer = "I have no stored memory that matches this yet."
+
+    steps.append(_step("answer", "Answer", "Reply built from memory and recall results"))
+
+    return {
+        "session_id": session_id,
+        "answer": answer,
+        "steps": steps,
+        "remembered": remembered,
+        "recalled": hits,
+        "forgotten": forgotten,
+        "rejected": rejected,
+    }
