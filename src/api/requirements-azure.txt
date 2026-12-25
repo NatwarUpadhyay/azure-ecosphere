@@ -1,0 +1,3 @@
+# Install these to run with ECOSPHERE_STORE=cosmos
+azure-cosmos>=4.7
+azure-identity>=1.17

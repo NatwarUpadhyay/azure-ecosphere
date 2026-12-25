@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ecosphere Console — memory for Azure AI agents</title>
+  <link rel="stylesheet" href="/console/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">E</div>
+      <div>
+        <h1>Ecosphere</h1>
+        <p>Personalized Cloud Harness &middot; agents remember. Enterprises scale.</p>
+      </div>
+    </div>
+    <div class="session">
+      <label>Tenant <input id="tenant" value="contoso" /></label>
+      <label>User <input id="user" value="u_482" /></label>
+      <span id="health" class="pill pill-warn">checking&hellip;</span>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="card">
+      <h2>1 &middot; Session A — remember</h2>
+      <p class="hint">Tell the agent a fact. It is stored with a type, a key slot, and a time-to-live.</p>
+      <form id="remember-form">
+        <div class="row">
+          <label>Type
+            <select id="mem-type">
+              <option value="profile">profile — user preference</option>
+              <option value="procedure">procedure — how-to</option>
+              <option value="episode">episode — event or outcome</option>
+              <option value="session">session — short-lived</option>
+            </select>
+          </label>
+          <label>Key (slot)
+            <input id="mem-key" value="currency" placeholder="currency" />
+          </label>
+        </div>
+        <label>Content
+          <textarea id="mem-content" rows="3" placeholder="I prefer short answers and EUR currency."></textarea>
+        </label>
+        <div class="row">
+          <label>TTL days (blank = policy default)
+            <input id="mem-ttl" type="number" min="1" max="3650" placeholder="180" />
+          </label>
+          <label>Confidence
+            <input id="mem-confidence" type="number" min="0" max="1" step="0.05" value="0.9" />
+          </label>
+        </div>
+        <button type="submit" class="primary">Remember this</button>
+      </form>
+      <p class="hint">Governance test: content like <code>password=hunter2</code> is refused.</p>
+    </section>
+
+    <section class="card">
+      <h2>2 &middot; Stored memory</h2>
+      <p class="hint">Only active, unexpired items. Superseded and deleted items stay in the audit log.</p>
+      <div class="row space-between">
+        <button id="refresh" class="ghost">Refresh</button>
+        <button id="forget-all" class="danger ghost">Forget everything</button>
+      </div>
+      <div id="memory-list" class="memory-list"></div>
+    </section>
+
+    <section class="card">
+      <h2>3 &middot; Session B — a new thread</h2>
+      <p class="hint">This panel sends only the user id. No chat history. Recalled items come from stored memory.</p>
+      <form id="recall-form">
+        <label>Question or task
+          <input id="recall-query" placeholder="Which currency should I use?" />
+        </label>
+        <button type="submit" class="primary">Recall</button>
+      </form>
+      <div id="recall-results" class="memory-list"></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    Local mode: in-memory store &middot; Azure mode: Cosmos DB adapter &middot; Production identity comes from the API gateway
+  </footer>
+  <div id="toast" class="toast" hidden></div>
+  <script src="/console/app.js"></script>
+</body>
+</html>
