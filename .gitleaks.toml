@@ -1,0 +1,15 @@
+# Secret-scanner allowlist.
+# These are public Azure built-in role definition GUIDs, not secrets.
+# They are documented here:
+# https://learn.microsoft.com/azure/role-based-access-control/built-in-roles
+
+title = "Ecosphere gitleaks config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "azure-built-in-role-guid"
+description = "Public Azure built-in role definition GUIDs in Bicep"
+regex = '''(?i)(4633458b-17de-408a-b874-0445c86b69e6|230815da-be43-4aae-9cb4-875f7bd000aa|ba92f5b4-2d11-453d-a403-e96b0029c9fe)'''
+paths = ['''infra/bicep/''']
