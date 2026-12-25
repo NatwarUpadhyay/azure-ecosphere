@@ -22,3 +22,7 @@ jobs:
         run: pytest -q
       - name: Eval gate
         run: python evals/run_evals.py
+      - name: Sample client syntax
+        run: python -m py_compile samples/agent_client.py
+      - name: Bicep compile
+        run: az bicep build --file infra/bicep/main.bicep --stdout > /dev/null

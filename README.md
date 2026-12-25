@@ -236,7 +236,7 @@ python evals/run_evals.py         # 6 research-based memory scenarios, exits non
 | --- | --- |
 | Unit + API tests | ✅ **55 passed** — memory lifecycle, TTL, supersede, forget, secret refusal, tenant isolation, extraction, harness turn, audit, model answer seam and fallback, export, usage, turn limit and item cap, metrics, prompt guard, API round-trip, eval endpoint |
 | Eval gate | ✅ **6 / 6 passed** — recall accuracy **1.00**, stale-memory violations **0** |
-| Bicep compile | ✅ **0 errors** (Bicep CLI 0.50.24), including the new vector index, Cosmos data-plane role, and private network modules |
+| Bicep compile | ✅ **0 errors** (Bicep CLI 0.50.24), including the new vector index, Cosmos data-plane role, and private network modules. CI runs the same check with `az bicep build`. |
 | Live API + console check | ✅ version 0.4.0, health, 9-turn demo in a real browser, memory tab, audit tab, eval gate tab (6/6 pass), sample client run, export/usage/metrics responses |
 
 The eval gate runs the real `MemoryService` with a deterministic clock. Scenarios live in [`evals/golden-set.jsonl`](evals/golden-set.jsonl); thresholds in [`evals/thresholds.json`](evals/thresholds.json). CI (`.github/workflows/ci.yml`) runs both on every push and pull request.
@@ -417,6 +417,7 @@ Design decisions with alternatives and tradeoffs: [docs/az-305-mapping.md](docs/
 azure-ecosphere/
 ├── 🌍 README.md                    ← you are here
 ├── 📋 PLAN.md                      product plan, architecture, roadmap, launch plan
+├── 🛡 SECURITY.md                   vulnerability reporting + built-in protections
 ├── ☁ azure.yaml                    azd project (Bicep + Container Apps)
 ├── src/api/
 │   ├── app/                        memory service, models, store adapters, audit, policy
@@ -552,7 +553,8 @@ An ecosphere is a complete, self-sustaining environment. Ecosphere is the comple
 - 🧪 Add a scenario to `evals/golden-set.jsonl` — new memory behaviours should come with an eval.
 - 🔌 Building a Foundry Agent Service memory adapter or Copilot channel? Open a draft PR early.
 - 📖 Design changes go in `docs/adr/` as a one-page decision record first.
-- Run `cd src/api && pytest -q` and `python evals/run_evals.py` before you push. CI runs both.
+- Run `cd src/api && pytest -q` and `python evals/run_evals.py` before you push. CI runs both, plus a Bicep compile.
+- Found a security problem? Report it privately — see [SECURITY.md](SECURITY.md).
 
 ---
 
