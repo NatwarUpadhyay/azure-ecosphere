@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ecosphere.dev/schema/memory-item.schema.json",
+  "title": "Ecosphere Memory Item",
+  "description": "One stored memory. Matches the Pydantic MemoryItem model and the Cosmos DB document shape.",
+  "type": "object",
+  "required": ["id", "tenant_id", "user_id", "type", "content", "created_at", "updated_at", "status"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^mem_[a-f0-9]{20}$",
+      "description": "Unique memory id. Also the Cosmos DB item id."
+    },
+    "tenant_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Tenant id. Cosmos DB partition key (/tenant_id)."
+    },
+    "user_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "User id inside the tenant."
+    },
+    "type": {
+      "enum": ["session", "profile", "procedure", "episode"],
+      "description": "Memory type: short-lived session, durable user profile, how-to procedure, or episode."
+    },
+    "key": {
+      "type": ["string", "null"],
+      "maxLength": 64,
+      "pattern": "^[a-z0-9_.-]+$",
+      "description": "Slot name. A same-type, same-key write supersedes the old item."
+    },
+    "content": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "description": "The remembered fact, preference, procedure, or episode."
+    },
+    "entities": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Optional tags used to boost retrieval."
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0.8
+    },
+    "status": {
+      "enum": ["active", "superseded", "deleted", "expired"]
+    },
+    "source_turn_id": {
+      "type": ["string", "null"],
+      "description": "Conversation turn that produced this memory."
+    },
+    "created_at": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": "string", "format": "date-time" },
+    "last_used_at": { "type": ["string", "null"], "format": "date-time" },
+    "expires_at": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "TTL boundary. Null means the memory never expires (procedures)."
+    },
+    "use_count": { "type": "integer", "minimum": 0, "default": 0 },
+    "superseded_by": { "type": ["string", "null"] },
+    "review_status": {
+      "enum": ["auto", "pending", "approved", "rejected"],
+      "default": "auto",
+      "description": "Procedures move from pending to approved after human review."
+    }
+  }
+}

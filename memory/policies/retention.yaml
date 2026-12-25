@@ -1,0 +1,41 @@
+# Ecosphere retention policy
+# Human-readable policy. Runtime defaults live in src/api/app/policies.py.
+# Keep both files in sync. Change both in the same pull request.
+
+defaults:
+  ttl_days:
+    session: 1        # short-lived working memory for one task
+    profile: 180      # durable user preferences and facts
+    episode: 30       # events and outcomes; merged by consolidation
+    procedure: null   # never expires; reviewed and versioned instead
+  confidence_min_to_store: 0.6
+  max_content_chars: 4000
+
+governance:
+  sensitive_content: reject
+  # Content that looks like a credential is rejected and audited.
+  # Patterns are in src/api/app/service.py (looks_sensitive).
+  audit_events:
+    - memory.remember
+    - memory.remember.rejected
+    - memory.recall
+    - memory.forget
+    - memory.sweep
+    - memory.consolidate
+
+forget:
+  # A user can forget one item, one key slot, or everything.
+  hard_delete_after_days: 30
+  # Deleted items are marked deleted, hidden from recall immediately, and
+  # removed from storage by the scheduled purge after this period.
+  rerun_stale_memory_eval: true
+
+consolidation:
+  schedule: daily
+  merge_duplicate_keys: true
+  keep: newest_active
+
+procedures:
+  promote_after_review: true
+  review_status_default: pending
+  version_on_change: true

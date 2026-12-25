@@ -1,0 +1,108 @@
+"""Request, response, and storage models for Ecosphere."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from enum import Enum
+
+from pydantic import BaseModel, Field
+
+
+class MemoryType(str, Enum):
+    """The four Ecosphere memory types."""
+
+    session = "session"
+    profile = "profile"
+    procedure = "procedure"
+    episode = "episode"
+
+
+class MemoryStatus(str, Enum):
+    """Lifecycle status of a memory item."""
+
+    active = "active"
+    superseded = "superseded"
+    deleted = "deleted"
+    expired = "expired"
+
+
+class MemoryItem(BaseModel):
+    """One stored memory. This is also the JSON shape written to Cosmos DB."""
+
+    id: str
+    tenant_id: str
+    user_id: str
+    type: MemoryType
+    key: str | None = None
+    content: str
+    entities: list[str] = Field(default_factory=list)
+    confidence: float = Field(default=0.8, ge=0.0, le=1.0)
+    status: MemoryStatus = MemoryStatus.active
+    source_turn_id: str | None = None
+    created_at: datetime
+    updated_at: datetime
+    last_used_at: datetime | None = None
+    expires_at: datetime | None = None
+    use_count: int = 0
+    superseded_by: str | None = None
+    review_status: str = "auto"
+
+
+class RememberRequest(BaseModel):
+    """Body for POST /v1/memory/remember."""
+
+    type: MemoryType
+    content: str = Field(min_length=1, max_length=4000)
+    key: str | None = Field(
+        default=None,
+        max_length=64,
+        pattern=r"^[a-z0-9_.\-]+$",
+        description="Slot name. A new item with the same type and key supersedes the old one.",
+    )
+    entities: list[str] = Field(default_factory=list)
+    confidence: float = Field(default=0.8, ge=0.0, le=1.0)
+    ttl_days: int | None = Field(default=None, ge=1, le=3650)
+    source_turn_id: str | None = None
+
+
+class RecallRequest(BaseModel):
+    """Body for POST /v1/memory/recall."""
+
+    query: str = ""
+    types: list[MemoryType] | None = None
+    limit: int = Field(default=5, ge=1, le=50)
+
+
+class RecallHit(BaseModel):
+    """One recalled memory with its relevance score."""
+
+    item: MemoryItem
+    score: float
+
+
+class RecallResponse(BaseModel):
+    """Body for POST /v1/memory/recall responses."""
+
+    hits: list[RecallHit]
+
+
+class ForgetRequest(BaseModel):
+    """Body for POST /v1/memory/forget. Pass ids, key, or everything."""
+
+    ids: list[str] | None = None
+    key: str | None = None
+    everything: bool = False
+
+
+class ForgetResponse(BaseModel):
+    """Body for POST /v1/memory/forget responses."""
+
+    deleted: int
+
+
+class ConsolidateResponse(BaseModel):
+    """Body for POST /v1/memory/consolidate responses."""
+
+    expired: int
+    merged: int
+    remaining: int

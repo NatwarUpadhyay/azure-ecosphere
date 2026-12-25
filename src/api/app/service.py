@@ -1,0 +1,375 @@
+"""Ecosphere memory service: remember, recall, forget, sweep, consolidate.
+
+The service is storage-agnostic through the MemoryStore protocol. The local
+InMemoryStore gives tests and the console a zero-setup mode. In Azure, set
+ECOSPHERE_STORE=cosmos to use CosmosMemoryStore.
+
+Design notes (see docs/memory-design.md for sources):
+- One active item per (type, key) for a user. A new write supersedes the old.
+- TTL comes from the request or from retention policy.
+- Content that looks like a secret is refused and audited.
+- Recall scores by keyword overlap, entity match, confidence, recency, and use.
+- Forgetting marks items deleted and writes an audit event.
+"""
+
+from __future__ import annotations
+
+import re
+import uuid
+from datetime import datetime, timedelta, timezone
+from typing import Callable, Iterable
+
+from .audit import AuditLog
+from .models import MemoryItem, MemoryStatus, MemoryType, RecallHit
+from .policies import default_ttl_days
+from .store import MemoryStore
+
+Clock = Callable[[], datetime]
+
+
+def _utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+# --- Sensitive content guard -------------------------------------------------
+
+_SECRET_PATTERNS = (
+    re.compile(r"(?i)\b(password|passwd|pwd)\s*[:=]"),
+    re.compile(r"(?i)\b(api[_-]?key|secret|client[_-]?secret)\s*[:=]"),
+    re.compile(r"\bsk-[A-Za-z0-9]{16,}\b"),
+    re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._\-]{16,}"),
+    re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+)
+
+
+def looks_sensitive(text: str) -> bool:
+    """Return True when text looks like a credential and must not be stored."""
+    return any(pattern.search(text) for pattern in _SECRET_PATTERNS)
+
+
+# --- Tokenization and scoring ------------------------------------------------
+
+_TOKEN_RE = re.compile(r"[a-z0-9]+")
+_STOPWORDS = frozenset(
+    {
+        "a", "an", "the", "and", "or", "of", "to", "in", "on", "for", "is", "are",
+        "was", "were", "be", "been", "it", "this", "that", "with", "as", "at",
+        "by", "from", "i", "my", "me", "we", "you", "your", "do", "does", "did",
+        "should", "what", "which", "how", "when", "where", "who", "please",
+        "user", "users", "can", "could", "will", "would", "have", "has", "had",
+        "not", "no", "but", "if", "then", "so", "about", "am", "any",
+    }
+)
+
+
+def tokenize(text: str) -> list[str]:
+    """Lowercase word tokens, minus stopwords and one-letter tokens."""
+    return [
+        token
+        for token in _TOKEN_RE.findall((text or "").lower())
+        if token not in _STOPWORDS and len(token) > 1
+    ]
+
+
+class SensitiveContentError(ValueError):
+    """Raised when content looks like a secret and must not be stored."""
+
+
+class InvalidMemoryRequest(ValueError):
+    """Raised when a memory request is missing required fields."""
+
+
+class MemoryService:
+    """Core memory operations for one store."""
+
+    def __init__(
+        self,
+        store: MemoryStore,
+        *,
+        clock: Clock | None = None,
+        audit: AuditLog | None = None,
+    ) -> None:
+        self._store = store
+        self._now = clock or _utc_now
+        self._audit = audit or AuditLog()
+
+    @property
+    def audit(self) -> AuditLog:
+        return self._audit
+
+    # -- write ---------------------------------------------------------------
+
+    def remember(
+        self,
+        *,
+        tenant_id: str,
+        user_id: str,
+        type: MemoryType | str,
+        content: str,
+        key: str | None = None,
+        entities: Iterable[str] | None = None,
+        confidence: float = 0.8,
+        ttl_days: int | None = None,
+        source_turn_id: str | None = None,
+    ) -> MemoryItem:
+        """Store a memory item. A same-type, same-key item is superseded."""
+        if not tenant_id or not user_id:
+            raise InvalidMemoryRequest("tenant_id and user_id are required")
+        content = (content or "").strip()
+        if not content:
+            raise InvalidMemoryRequest("content must not be empty")
+        if looks_sensitive(content):
+            self._audit.record(
+                "memory.remember.rejected",
+                tenant_id=tenant_id,
+                user_id=user_id,
+                reason="sensitive_content",
+            )
+            raise SensitiveContentError("content looks sensitive and was not stored")
+
+        memory_type = MemoryType(type) if isinstance(type, str) else type
+        now = self._now()
+        new_id = "mem_" + uuid.uuid4().hex[:20]
+
+        superseded: list[str] = []
+        if key:
+            for old in self._store.list_for_user(tenant_id, user_id):
+                if (
+                    old.status == MemoryStatus.active
+                    and old.type == memory_type
+                    and old.key == key
+                ):
+                    old.status = MemoryStatus.superseded
+                    old.superseded_by = new_id
+                    old.updated_at = now
+                    self._store.put(old)
+                    superseded.append(old.id)
+
+        ttl = default_ttl_days(memory_type) if ttl_days is None else ttl_days
+        expires_at = now + timedelta(days=ttl) if ttl is not None else None
+
+        item = MemoryItem(
+            id=new_id,
+            tenant_id=tenant_id,
+            user_id=user_id,
+            type=memory_type,
+            key=key,
+            content=content,
+            entities=[e.strip().lower() for e in (entities or []) if e.strip()],
+            confidence=confidence,
+            status=MemoryStatus.active,
+            source_turn_id=source_turn_id,
+            created_at=now,
+            updated_at=now,
+            expires_at=expires_at,
+        )
+        self._store.put(item)
+        self._audit.record(
+            "memory.remember",
+            tenant_id=tenant_id,
+            user_id=user_id,
+            item_id=item.id,
+            type=memory_type.value,
+            key=key,
+            ttl_days=ttl,
+            superseded=superseded,
+        )
+        return item
+
+    # -- read ----------------------------------------------------------------
+
+    def recall(
+        self,
+        *,
+        tenant_id: str,
+        user_id: str,
+        query: str = "",
+        types: Iterable[MemoryType | str] | None = None,
+        limit: int = 5,
+    ) -> list[RecallHit]:
+        """Return the most relevant active memories for a turn."""
+        now = self._now()
+        query_tokens = set(tokenize(query)) if query else set()
+        allowed = (
+            {t if isinstance(t, MemoryType) else MemoryType(t) for t in types}
+            if types
+            else None
+        )
+
+        hits: list[RecallHit] = []
+        for item in self._active(self._store.list_for_user(tenant_id, user_id), now):
+            if allowed is not None and item.type not in allowed:
+                continue
+            hits.append(RecallHit(item=item, score=self._score(item, query_tokens, now)))
+
+        hits.sort(key=lambda hit: (hit.score, hit.item.updated_at), reverse=True)
+        hits = hits[:limit]
+
+        for hit in hits:
+            hit.item.last_used_at = now
+            hit.item.use_count += 1
+            self._store.put(hit.item)
+
+        self._audit.record(
+            "memory.recall",
+            tenant_id=tenant_id,
+            user_id=user_id,
+            query=query,
+            returned=[hit.item.id for hit in hits],
+        )
+        return hits
+
+    def list_items(
+        self,
+        *,
+        tenant_id: str,
+        user_id: str,
+        include_inactive: bool = False,
+    ) -> list[MemoryItem]:
+        """List memories for a user. Active, unexpired items by default."""
+        now = self._now()
+        items = self._store.list_for_user(tenant_id, user_id)
+        if not include_inactive:
+            items = self._active(items, now)
+        return sorted(items, key=lambda item: item.updated_at, reverse=True)
+
+    # -- delete --------------------------------------------------------------
+
+    def forget(
+        self,
+        *,
+        tenant_id: str,
+        user_id: str,
+        ids: Iterable[str] | None = None,
+        key: str | None = None,
+        everything: bool = False,
+    ) -> int:
+        """Mark matching active memories as deleted. Returns the count."""
+        id_set = set(ids or [])
+        if not id_set and not key and not everything:
+            raise InvalidMemoryRequest("pass ids, key, or everything=true")
+
+        now = self._now()
+        deleted = 0
+        for item in self._store.list_for_user(tenant_id, user_id):
+            if item.status != MemoryStatus.active:
+                continue
+            matched = (
+                everything
+                or (bool(id_set) and item.id in id_set)
+                or (key is not None and item.key == key)
+            )
+            if matched:
+                item.status = MemoryStatus.deleted
+                item.updated_at = now
+                self._store.put(item)
+                deleted += 1
+
+        self._audit.record(
+            "memory.forget",
+            tenant_id=tenant_id,
+            user_id=user_id,
+            ids=sorted(id_set) or None,
+            key=key,
+            everything=everything,
+            deleted=deleted,
+        )
+        return deleted
+
+    # -- maintenance ---------------------------------------------------------
+
+    def sweep_expired(self, tenant_id: str | None = None) -> int:
+        """Mark active items past their expiry as expired. Returns the count."""
+        now = self._now()
+        expired = 0
+        for item in self._store.list_all(tenant_id):
+            if (
+                item.status == MemoryStatus.active
+                and item.expires_at is not None
+                and item.expires_at <= now
+            ):
+                item.status = MemoryStatus.expired
+                item.updated_at = now
+                self._store.put(item)
+                expired += 1
+        self._audit.record("memory.sweep", tenant_id=tenant_id, expired=expired)
+        return expired
+
+    def consolidate(self, *, tenant_id: str, user_id: str) -> dict[str, int]:
+        """Expire stale items and merge duplicate keyed items for one user.
+
+        Keeps the newest active item per (type, key). Others are superseded.
+        """
+        now = self._now()
+        expired = 0
+        active: list[MemoryItem] = []
+        for item in self._store.list_for_user(tenant_id, user_id):
+            if item.status != MemoryStatus.active:
+                continue
+            if item.expires_at is not None and item.expires_at <= now:
+                item.status = MemoryStatus.expired
+                item.updated_at = now
+                self._store.put(item)
+                expired += 1
+            else:
+                active.append(item)
+
+        groups: dict[tuple[MemoryType, str], list[MemoryItem]] = {}
+        for item in active:
+            if item.key:
+                groups.setdefault((item.type, item.key), []).append(item)
+
+        merged = 0
+        for group in groups.values():
+            if len(group) < 2:
+                continue
+            group.sort(key=lambda item: item.updated_at, reverse=True)
+            keeper = group[0]
+            for duplicate in group[1:]:
+                duplicate.status = MemoryStatus.superseded
+                duplicate.superseded_by = keeper.id
+                duplicate.updated_at = now
+                self._store.put(duplicate)
+                merged += 1
+
+        remaining = len(active) - merged
+        stats = {"expired": expired, "merged": merged, "remaining": remaining}
+        self._audit.record(
+            "memory.consolidate",
+            tenant_id=tenant_id,
+            user_id=user_id,
+            **stats,
+        )
+        return stats
+
+    # -- helpers -------------------------------------------------------------
+
+    @staticmethod
+    def _active(items: Iterable[MemoryItem], now: datetime) -> list[MemoryItem]:
+        return [
+            item
+            for item in items
+            if item.status == MemoryStatus.active
+            and (item.expires_at is None or item.expires_at > now)
+        ]
+
+    @staticmethod
+    def _score(item: MemoryItem, query_tokens: set[str], now: datetime) -> float:
+        item_tokens = set(tokenize(item.content)) | set(tokenize(item.key or ""))
+        for entity in item.entities:
+            item_tokens |= set(tokenize(entity))
+
+        overlap = len(query_tokens & item_tokens)
+        keyword_score = (overlap / max(1, len(query_tokens))) if query_tokens else 0.0
+
+        score = 0.15 + 0.45 * keyword_score
+        if item.type == MemoryType.profile:
+            score += 0.15  # profile context is retrieved by default
+        if item.entities and (query_tokens & {entity.lower() for entity in item.entities}):
+            score += 0.10
+        score += 0.10 * item.confidence
+
+        age_days = max(0.0, (now - item.updated_at).total_seconds() / 86400.0)
+        score += 0.10 * (0.5 ** (age_days / 30.0))
+        score += min(0.05, item.use_count * 0.01)
+        return round(score, 4)
