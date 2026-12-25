@@ -22,6 +22,9 @@ instructions: |
     as approved.
   - Never store secrets, tokens, or customer personal data in a procedure.
 
+  A human approves or rejects a proposed procedure through
+  POST /v1/memory/review before other runs rely on it.
+
 tools:
   - name: recall_memory
     type: http
@@ -39,5 +42,6 @@ memory:
   types: [procedure]
   ttl_days: { procedure: null }
   review:
-    promote_after_review: true
-    review_status_default: pending
+    endpoint: ${ECOSPHERE_API_URL}/v1/memory/review
+    decisions: [approve, reject]
+    rejected_items_leave_recall: true

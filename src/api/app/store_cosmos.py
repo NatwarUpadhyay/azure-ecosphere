@@ -9,8 +9,9 @@ Container contract (see infra/bicep/modules/cosmos.bicep):
 - partition key path: /tenant_id
 - authentication: managed identity (DefaultAzureCredential). Local auth is off.
 
-Phase 2 adds: data-plane role assignment (Cosmos DB Built-in Data Contributor),
-vector index policy for semantic recall, and the consolidation worker.
+The data-plane role assignment (Cosmos DB Built-in Data Contributor) and the
+vector index policy live in infra/bicep/modules/cosmos.bicep. content_vector
+is filled by app/embeddings.py when a Foundry embedding deployment is set.
 """
 
 from __future__ import annotations
@@ -62,6 +63,12 @@ class CosmosMemoryStore:
         except Exception:  # CosmosResourceNotFoundError and friends
             return None
         return self._from_item(data)
+
+    def delete(self, tenant_id: str, item_id: str) -> None:
+        try:
+            self._container.delete_item(item=item_id, partition_key=tenant_id)
+        except Exception:  # already gone: purge stays idempotent
+            return None
 
     def list_for_user(self, tenant_id: str, user_id: str) -> list[MemoryItem]:
         rows = self._container.query_items(

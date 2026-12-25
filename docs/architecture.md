@@ -59,11 +59,18 @@ sequenceDiagram
 
 ## Network and identity
 
-- One VNet. Subnets for API, worker, private endpoints, and agent integration.
-- Private endpoints for Foundry, Cosmos DB, Storage, Search, Key Vault, SQL, Service Bus.
+- One VNet. Subnets for Container Apps infrastructure (`container-apps`, delegated
+  to Microsoft.App/environments) and private endpoints (`private-endpoints`).
+- Private endpoints for Foundry, Cosmos DB, Storage, Search, and Key Vault.
 - No public data path. Public entry only through Front Door and APIM.
-- Every service uses a managed identity. Key Vault stores only what cannot use identity.
+- Every service uses a managed identity (Cosmos DB, Key Vault, Storage, Foundry
+  chat and embeddings, Search data reader). Key Vault stores only what cannot
+  use identity (the optional admin purge token).
 - Agents may call only approved outbound endpoints; egress governed by policy.
+- Knowledge retrieval lives in the API: `/v1/knowledge/query` and the harness
+  `knowledge` step call the Azure AI Search index with the API identity and
+  return passages with citations. The OpenAPI tool spec for agents is
+  `agents/knowledge-agent/ecosphere-tools.openapi.yaml`.
 
 ## Environments
 

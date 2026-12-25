@@ -1,0 +1,244 @@
+# OpenAPI 3.0 tool spec for the Ecosphere memory API.
+# Import this file as an OpenAPI tool in Microsoft Foundry Agent Service,
+# a Copilot Studio action, or any agent framework that reads OpenAPI.
+# Identity headers are injected by your gateway or set from the session
+# (X-Ecosphere-Tenant, X-Ecosphere-User); never let the model choose them.
+# See docs/foundry-agent.md for the wiring steps.
+openapi: 3.0.0
+info:
+  title: Ecosphere Memory API
+  version: "0.6.0"
+  description: Governed long-term memory and knowledge retrieval for AI agents on Azure.
+servers:
+  - url: "{apiUrl}"
+    description: Container Apps URL of the Ecosphere Memory API (or your API Management gateway URL).
+    variables:
+      apiUrl:
+        default: "https://<your-api>.<region>.azurecontainerapps.io"
+        description: Base URL from the apiUrl deployment output.
+paths:
+  /v1/memory/recall:
+    post:
+      operationId: recall_memory
+      summary: Recall durable memories for the current user.
+      parameters:
+        - $ref: "#/components/parameters/TenantHeader"
+        - $ref: "#/components/parameters/UserHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                query:
+                  type: string
+                  description: The user's current message or question.
+                types:
+                  type: array
+                  items:
+                    type: string
+                    enum: [session, profile, procedure, episode]
+                limit:
+                  type: integer
+                  default: 5
+            required: [query]
+      responses:
+        "200":
+          description: Ranked memory hits with scores.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  hits:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        score:
+                          type: number
+                        item:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            type:
+                              type: string
+                            key:
+                              type: string
+                            content:
+                              type: string
+  /v1/memory/remember:
+    post:
+      operationId: remember_memory
+      summary: Store a durable fact, preference, or procedure for the current user.
+      parameters:
+        - $ref: "#/components/parameters/TenantHeader"
+        - $ref: "#/components/parameters/UserHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                type:
+                  type: string
+                  enum: [session, profile, procedure, episode]
+                key:
+                  type: string
+                  description: Short slot name, for example currency. A new value supersedes the old one.
+                content:
+                  type: string
+                confidence:
+                  type: number
+                  default: 0.8
+                ttl_days:
+                  type: integer
+            required: [type, content]
+      responses:
+        "200":
+          description: The stored item.
+        "422":
+          description: Content looks like a secret and was refused.
+  /v1/memory/forget:
+    post:
+      operationId: forget_memory
+      summary: Forget one key slot, selected items, or everything for the current user.
+      parameters:
+        - $ref: "#/components/parameters/TenantHeader"
+        - $ref: "#/components/parameters/UserHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                key:
+                  type: string
+                ids:
+                  type: array
+                  items:
+                    type: string
+                everything:
+                  type: boolean
+                  default: false
+      responses:
+        "200":
+          description: Number of items deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: integer
+  /v1/memory/turn:
+    post:
+      operationId: chat_turn
+      summary: Run one chat message through the Ecosphere harness (extract, remember, recall, knowledge, answer).
+      parameters:
+        - $ref: "#/components/parameters/TenantHeader"
+        - $ref: "#/components/parameters/UserHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+                session_id:
+                  type: string
+            required: [message]
+      responses:
+        "200":
+          description: Answer, step trace, memory changes, and citations.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  answer:
+                    type: string
+                  steps:
+                    type: array
+                    items:
+                      type: object
+                  answer_source:
+                    type: string
+                  citations:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        title:
+                          type: string
+                        content:
+                          type: string
+  /v1/knowledge/query:
+    post:
+      operationId: query_knowledge
+      summary: Retrieve knowledge passages with citations from Azure AI Search.
+      parameters:
+        - $ref: "#/components/parameters/TenantHeader"
+        - $ref: "#/components/parameters/UserHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                query:
+                  type: string
+                top:
+                  type: integer
+                  default: 3
+            required: [query]
+      responses:
+        "200":
+          description: Knowledge passages with source titles.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  query:
+                    type: string
+                  hits:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        title:
+                          type: string
+                        content:
+                          type: string
+                        score:
+                          type: number
+                        url:
+                          type: string
+        "503":
+          description: Knowledge retrieval is not configured.
+components:
+  parameters:
+    TenantHeader:
+      name: X-Ecosphere-Tenant
+      in: header
+      required: true
+      schema:
+        type: string
+      description: Tenant id from the validated token or session. Never from the model.
+    UserHeader:
+      name: X-Ecosphere-User
+      in: header
+      required: true
+      schema:
+        type: string
+      description: User id from the validated token or session. Never from the model.

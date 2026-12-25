@@ -138,6 +138,45 @@ class TurnResponse(BaseModel):
     limited: list[str] = Field(default_factory=list)
     answer_source: str = "deterministic"
     answer_model: str | None = None
+    citations: list["KnowledgeCitation"] = Field(default_factory=list)
+
+
+class KnowledgeQueryRequest(BaseModel):
+    """Body for POST /v1/knowledge/query."""
+
+    query: str = Field(min_length=1, max_length=1000)
+    top: int = Field(default=3, ge=1, le=10)
+
+
+class KnowledgeCitation(BaseModel):
+    """One knowledge passage with its source, for grounded answers."""
+
+    id: str
+    title: str
+    content: str
+    score: float | None = None
+    url: str | None = None
+
+
+class KnowledgeQueryResponse(BaseModel):
+    """Body for POST /v1/knowledge/query responses."""
+
+    query: str
+    hits: list[KnowledgeCitation]
+
+
+class ReviewRequest(BaseModel):
+    """Body for POST /v1/memory/review: human approval for a memory item."""
+
+    id: str
+    decision: str = Field(pattern="^(approve|reject)$")
+
+
+class PurgeResponse(BaseModel):
+    """Body for POST /v1/admin/purge responses."""
+
+    purged: int
+    retention_days: int
 
 
 class UsageResponse(BaseModel):
@@ -184,3 +223,6 @@ class EvalRunResponse(BaseModel):
     stale_violations_max: int
     gate: str
     results: list[EvalScenarioResult]
+
+
+TurnResponse.model_rebuild()

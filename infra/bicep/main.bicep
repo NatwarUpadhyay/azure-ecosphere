@@ -1,10 +1,10 @@
 // Ecosphere — main deployment (resource group scope)
 // Deploys: monitoring, identity, Key Vault, Storage, Cosmos DB, Foundry
-// (account + project + chat model), the memory API on Container Apps, and RBAC.
-// Private endpoints deploy when deployPrivateNetwork = true (set
-// allowPublicDataAccess = false at the same time).
-// Next: Foundry IQ (Azure AI Search) knowledge base and the Foundry Agent
-// Service standard setup (BYO state).
+// (account + project + chat model + embedding model), optional Azure AI Search,
+// the memory API on Container Apps, RBAC, optional private network (with the
+// Container Apps VNet integration), and optional API Management gateway.
+// The agent definition lives in agents/knowledge-agent; the policy baseline is
+// the separate subscription-scope template infra/policy/baseline.bicep.
 
 targetScope = 'resourceGroup'
 
@@ -30,12 +30,16 @@ param memoryStore string = 'memory'
 @description('Allow public network access to data services. Set false when private endpoints are added.')
 param allowPublicDataAccess bool = true
 
-@description('Deploy a VNet, private DNS zones, and private endpoints for Cosmos DB, Key Vault, Storage, and Foundry.')
+@description('Deploy a VNet, private DNS zones, private endpoints, and attach Container Apps to the VNet.')
 param deployPrivateNetwork bool = false
 
 @description('Answer step: auto (Foundry model when configured, else deterministic), model, or deterministic.')
 @allowed(['auto', 'model', 'deterministic'])
 param answerMode string = 'auto'
+
+@description('Embedding step: auto (Foundry embeddings when configured), model, or off.')
+@allowed(['auto', 'model', 'off'])
+param embeddingMode string = 'auto'
 
 @description('Storage SKU. Prod uses geo-redundant storage.')
 param storageSku string = environment == 'prod' ? 'Standard_GZRS' : 'Standard_LRS'
@@ -50,6 +54,40 @@ param apiMaxReplicas int = 5
 param chatModelName string = 'gpt-4o-mini'
 param chatModelVersion string = '2024-07-18'
 param chatModelCapacity int = 10
+
+@description('Foundry embedding model deployment (1536 dimensions).')
+param embeddingModelName string = 'text-embedding-3-small'
+param embeddingModelVersion string = '1'
+param embeddingModelCapacity int = 10
+
+@description('Deploy Azure AI Search for knowledge retrieval (the Foundry IQ search base).')
+param deploySearch bool = true
+
+@description('Azure AI Search SKU. Free is fine for a demo; use basic or higher for private endpoints.')
+@allowed(['free', 'basic', 'standard'])
+param searchSku string = 'free'
+
+@description('Knowledge index name (create it after deploy, see docs/foundry-agent.md).')
+param knowledgeIndex string = 'ecosphere-policies'
+
+@description('Deploy API Management as the AI gateway in front of the memory API.')
+param deployApiManagement bool = false
+
+@description('API Management SKU. Consumption is serverless; Developer and above support VNet injection.')
+@allowed(['Consumption', 'Developer', 'Basic', 'Standard', 'Premium'])
+param apimSku string = 'Consumption'
+param apimPublisherEmail string = 'ops@example.com'
+param apimPublisherName string = 'Ecosphere'
+
+@description('Entra ID tenant for API Management JWT validation. Empty skips JWT checks.')
+param entraTenantId string = ''
+
+@description('Expected JWT audience for API Management (API app client ID or Application ID URI).')
+param entraAudience string = ''
+
+@description('Shared secret for POST /v1/admin/purge. Empty disables the admin purge endpoint.')
+@secure()
+param adminToken string = ''
 
 param tags object = {
   project: 'ecosphere'
@@ -124,6 +162,35 @@ module foundry 'modules/foundry.bicep' = {
     chatModelName: chatModelName
     chatModelVersion: chatModelVersion
     chatModelCapacity: chatModelCapacity
+    embeddingModelName: embeddingModelName
+    embeddingModelVersion: embeddingModelVersion
+    embeddingModelCapacity: embeddingModelCapacity
+  }
+}
+
+module search 'modules/search.bicep' = if (deploySearch) {
+  name: 'search'
+  params: {
+    name: '${name}search${suffix}'
+    location: location
+    tags: tags
+    skuName: searchSku
+    allowPublicNetworkAccess: allowPublicDataAccess
+    principalId: identity.outputs.principalId
+  }
+}
+
+module network 'modules/network.bicep' = if (deployPrivateNetwork) {
+  name: 'network'
+  params: {
+    name: name
+    location: location
+    tags: tags
+    cosmosName: cosmos.outputs.name
+    keyVaultName: keyvault.outputs.name
+    storageName: storage.outputs.name
+    foundryName: foundry.outputs.name
+    searchName: deploySearch ? search!.outputs.name : ''
   }
 }
 
@@ -144,6 +211,12 @@ module api 'modules/api.bicep' = {
     foundryEndpoint: foundry.outputs.endpoint
     foundryDeployment: chatModelName
     answerMode: answerMode
+    embeddingMode: embeddingMode
+    foundryEmbeddingDeployment: foundry.outputs.embeddingDeployment
+    knowledgeEndpoint: deploySearch ? search!.outputs.endpoint : ''
+    knowledgeIndex: knowledgeIndex
+    adminToken: adminToken
+    subnetId: deployPrivateNetwork ? network!.outputs.acaSubnetId : ''
     minReplicas: apiMinReplicas
     maxReplicas: apiMaxReplicas
   }
@@ -160,23 +233,29 @@ module rbac 'modules/rbac.bicep' = {
   }
 }
 
-module network 'modules/network.bicep' = if (deployPrivateNetwork) {
-  name: 'network'
+module apim 'modules/apim.bicep' = if (deployApiManagement) {
+  name: 'apim'
   params: {
-    name: name
+    name: '${name}-apim-${take(suffix, 6)}'
     location: location
     tags: tags
-    cosmosName: cosmos.outputs.name
-    keyVaultName: keyvault.outputs.name
-    storageName: storage.outputs.name
-    foundryName: foundry.outputs.name
+    apiUrl: api.outputs.url
+    publisherEmail: apimPublisherEmail
+    publisherName: apimPublisherName
+    skuName: apimSku
+    entraTenantId: entraTenantId
+    entraAudience: entraAudience
   }
 }
 
 output apiUrl string = api.outputs.url
+output apiVnetIntegrated bool = api.outputs.vnetIntegrated
 output foundryEndpoint string = foundry.outputs.endpoint
 output foundryProjectName string = foundry.outputs.projectName
+output embeddingDeployment string = foundry.outputs.embeddingDeployment
 output cosmosEndpoint string = cosmos.outputs.endpoint
 output storageName string = storage.outputs.name
 output keyVaultName string = keyvault.outputs.name
 output logAnalyticsName string = monitoring.outputs.logAnalyticsName
+output searchEndpoint string = deploySearch ? search!.outputs.endpoint : ''
+output apiManagementUrl string = deployApiManagement ? apim!.outputs.gatewayUrl : ''

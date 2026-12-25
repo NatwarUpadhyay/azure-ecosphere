@@ -10,6 +10,9 @@ Endpoints:
 - GET  /v1/memory/audit
 - GET  /v1/memory/export      all memories and audit events for one user
 - POST /v1/memory/consolidate
+- POST /v1/memory/review      human approve/reject for a memory item
+- POST /v1/knowledge/query    knowledge passages with citations (Azure AI Search)
+- POST /v1/admin/purge        hard-delete inactive items past retention (admin token)
 - GET  /v1/usage              counters and limits for this tenant and user
 - GET  /metrics               Prometheus text metrics
 - POST /v1/evals/run
@@ -23,6 +26,7 @@ mode gets them from the console or curl.
 
 from __future__ import annotations
 
+import hmac
 import os
 from datetime import datetime, timezone
 from pathlib import Path
@@ -33,8 +37,10 @@ from fastapi.staticfiles import StaticFiles
 
 from .answer import build_model_client
 from .config import Settings
+from .embeddings import build_embedding_client
 from .evals import run_golden_set
 from .harness import run_turn
+from .knowledge import build_knowledge_client
 from .mcp import handle_message
 from .models import (
     ConsolidateResponse,
@@ -42,10 +48,15 @@ from .models import (
     ExportResponse,
     ForgetRequest,
     ForgetResponse,
+    KnowledgeCitation,
+    KnowledgeQueryRequest,
+    KnowledgeQueryResponse,
     MemoryItem,
+    PurgeResponse,
     RecallRequest,
     RecallResponse,
     RememberRequest,
+    ReviewRequest,
     TurnRequest,
     TurnResponse,
     UsageResponse,
@@ -60,7 +71,7 @@ from .store import InMemoryStore
 from .store_cosmos import CosmosMemoryStore
 from .telemetry import Limits, Telemetry
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 CONSOLE_DIR = Path(__file__).parent / "console"
 EVALS_DIR = Path(os.getenv("ECOSPHERE_EVALS_DIR") or Path(__file__).resolve().parents[3] / "evals")
 
@@ -81,12 +92,18 @@ def build_store(settings: Settings):
 def create_app(service: MemoryService | None = None, settings: Settings | None = None) -> FastAPI:
     """Application factory. Tests pass a service with a fake clock."""
     settings = settings or Settings.from_env()
+    embedder = build_embedding_client(settings)
+    knowledge = build_knowledge_client(settings)
     if service is None:
         limits = Limits(
             daily_turn_limit=settings.daily_turn_limit,
             max_items_per_user=settings.max_items_per_user,
         )
-        memory = MemoryService(build_store(settings), telemetry=Telemetry(limits=limits))
+        memory = MemoryService(
+            build_store(settings),
+            telemetry=Telemetry(limits=limits),
+            embedder=embedder,
+        )
     else:
         memory = service
     telemetry = memory.telemetry
@@ -100,7 +117,9 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
     app.state.settings = settings
     model = build_model_client(settings)
     app.state.model = model
+    app.state.knowledge = knowledge
     answer_mode = "model" if model is not None else "deterministic"
+    embedding_mode = "model" if embedder is not None else "local"
 
     def tenant_id(
         x_ecosphere_tenant: str = Header(..., alias="X-Ecosphere-Tenant"),
@@ -126,6 +145,8 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
             "version": VERSION,
             "store": settings.store,
             "answer_mode": answer_mode,
+            "embedding_mode": embedding_mode,
+            "knowledge": "on" if knowledge is not None else "off",
             "mcp": "/mcp",
             "limits": {
                 "daily_turn_limit": telemetry.limits.daily_turn_limit,
@@ -220,6 +241,7 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
                 message=request.message,
                 session_id=request.session_id,
                 model=model,
+                knowledge=knowledge,
             )
         except InvalidMemoryRequest as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -300,6 +322,75 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
     ) -> ConsolidateResponse:
         stats = memory.consolidate(tenant_id=tenant, user_id=user)
         return ConsolidateResponse(**stats)
+
+    @app.post("/v1/memory/review", response_model=MemoryItem)
+    def review(
+        request: ReviewRequest,
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> MemoryItem:
+        """Approve or reject a memory item (human approval for procedures)."""
+        try:
+            return memory.review(
+                tenant_id=tenant,
+                user_id=user,
+                item_id=request.id,
+                decision=request.decision,
+            )
+        except InvalidMemoryRequest as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.post("/v1/knowledge/query", response_model=KnowledgeQueryResponse)
+    def knowledge_query(
+        request: KnowledgeQueryRequest,
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> KnowledgeQueryResponse:
+        """Retrieve knowledge passages with citations from Azure AI Search."""
+        knowledge_client = app.state.knowledge
+        if knowledge_client is None:
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "Knowledge retrieval is off. Set ECOSPHERE_KNOWLEDGE_ENDPOINT and "
+                    "ECOSPHERE_KNOWLEDGE_INDEX to enable it."
+                ),
+            )
+        try:
+            rows = knowledge_client.search(request.query, top=request.top)
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        telemetry.count("knowledge_queries", tenant_id=tenant, user_id=user)
+        return KnowledgeQueryResponse(
+            query=request.query,
+            hits=[KnowledgeCitation(**row) for row in rows],
+        )
+
+    @app.post("/v1/admin/purge", response_model=PurgeResponse)
+    def admin_purge(
+        tenant_id_filter: str | None = Query(default=None, alias="tenant_id"),
+        retention_days: int | None = Query(default=None, ge=0, le=3650),
+        x_ecosphere_admin_token: str | None = Header(
+            default=None, alias="X-Ecosphere-Admin-Token"
+        ),
+    ) -> PurgeResponse:
+        """Hard-delete inactive items older than the retention window.
+
+        Requires ECOSPHERE_ADMIN_TOKEN in the environment and the same value in
+        the X-Ecosphere-Admin-Token header. Disabled (503) when no token is set.
+        """
+        if not settings.admin_token:
+            raise HTTPException(
+                status_code=503,
+                detail="Admin purge is disabled. Set ECOSPHERE_ADMIN_TOKEN to enable it.",
+            )
+        if not x_ecosphere_admin_token or not hmac.compare_digest(
+            x_ecosphere_admin_token, settings.admin_token
+        ):
+            raise HTTPException(status_code=401, detail="Invalid admin token")
+        days = settings.purge_retention_days if retention_days is None else retention_days
+        purged = memory.purge(tenant_id=tenant_id_filter, retention_days=days)
+        return PurgeResponse(purged=purged, retention_days=days)
 
     @app.post("/mcp")
     async def mcp_endpoint(

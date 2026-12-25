@@ -27,6 +27,24 @@ class Settings:
       day. 0 (default) means no limit.
     - ECOSPHERE_MAX_ITEMS_PER_USER: max active memory items per user. 0
       (default) means no limit.
+    - ECOSPHERE_EMBEDDING_MODE: "auto" (default; use the Foundry embedding
+      deployment when ECOSPHERE_FOUNDRY_ENDPOINT is set), "model", or "off".
+      Without an endpoint, recall uses the deterministic local embedder.
+    - ECOSPHERE_FOUNDRY_EMBEDDING_DEPLOYMENT: embedding deployment name.
+      Default "text-embedding-3-small" (1536 dimensions).
+    - ECOSPHERE_EMBEDDING_DIMENSIONS: vector length. Default 1536, matching
+      the Cosmos DB vector index policy.
+    - ECOSPHERE_KNOWLEDGE_ENDPOINT: Azure AI Search endpoint for knowledge
+      retrieval. Empty means the knowledge tool is off.
+    - ECOSPHERE_KNOWLEDGE_INDEX: search index name. Default "ecosphere-policies".
+    - ECOSPHERE_KNOWLEDGE_API_KEY: optional key for local testing. Empty means
+      managed identity.
+    - ECOSPHERE_KNOWLEDGE_API_VERSION: search API version.
+    - ECOSPHERE_KNOWLEDGE_TOKEN_SCOPE: Entra ID scope for the search call.
+    - ECOSPHERE_ADMIN_TOKEN: shared secret for POST /v1/admin/purge. Empty
+      means the admin purge endpoint is disabled (503).
+    - ECOSPHERE_PURGE_RETENTION_DAYS: default retention window for hard purge
+      of deleted, superseded, and expired items. Default 30.
     """
 
     store: str = "memory"
@@ -41,6 +59,16 @@ class Settings:
     foundry_token_scope: str = "https://ai.azure.com/.default"
     daily_turn_limit: int = 0
     max_items_per_user: int = 0
+    embedding_mode: str = "auto"
+    foundry_embedding_deployment: str = "text-embedding-3-small"
+    embedding_dimensions: int = 1536
+    knowledge_endpoint: str = ""
+    knowledge_index: str = "ecosphere-policies"
+    knowledge_api_key: str = ""
+    knowledge_api_version: str = "2024-07-01"
+    knowledge_token_scope: str = "https://search.azure.com/.default"
+    admin_token: str = ""
+    purge_retention_days: int = 30
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -59,6 +87,22 @@ class Settings:
             ).strip(),
             daily_turn_limit=_int_env("ECOSPHERE_DAILY_TURN_LIMIT", 0),
             max_items_per_user=_int_env("ECOSPHERE_MAX_ITEMS_PER_USER", 0),
+            embedding_mode=os.getenv("ECOSPHERE_EMBEDDING_MODE", "auto").strip().lower(),
+            foundry_embedding_deployment=os.getenv(
+                "ECOSPHERE_FOUNDRY_EMBEDDING_DEPLOYMENT", "text-embedding-3-small"
+            ).strip(),
+            embedding_dimensions=max(1, _int_env("ECOSPHERE_EMBEDDING_DIMENSIONS", 1536)),
+            knowledge_endpoint=os.getenv("ECOSPHERE_KNOWLEDGE_ENDPOINT", "").strip(),
+            knowledge_index=os.getenv("ECOSPHERE_KNOWLEDGE_INDEX", "ecosphere-policies").strip(),
+            knowledge_api_key=os.getenv("ECOSPHERE_KNOWLEDGE_API_KEY", "").strip(),
+            knowledge_api_version=os.getenv(
+                "ECOSPHERE_KNOWLEDGE_API_VERSION", "2024-07-01"
+            ).strip(),
+            knowledge_token_scope=os.getenv(
+                "ECOSPHERE_KNOWLEDGE_TOKEN_SCOPE", "https://search.azure.com/.default"
+            ).strip(),
+            admin_token=os.getenv("ECOSPHERE_ADMIN_TOKEN", "").strip(),
+            purge_retention_days=_int_env("ECOSPHERE_PURGE_RETENTION_DAYS", 30),
         )
 
 

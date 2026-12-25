@@ -1,21 +1,23 @@
-// Private network for data services: one VNet, a private endpoint subnet, four
-// private DNS zones, and private endpoints for Cosmos DB, Key Vault, Storage,
-// and Microsoft Foundry. Set deployPrivateNetwork = true and
-// allowPublicDataAccess = false in stage/prod.
-//
-// Container Apps reaches these services from its managed environment. Attach
-// the VNet by adding a workload profiles environment with vnetConfiguration
-// (see docs/network.md for the steps and DNS notes).
+// Private network: one VNet with a private-endpoint subnet, a Container Apps
+// infrastructure subnet (delegated to Microsoft.App/environments), private DNS
+// zones, and private endpoints for Cosmos DB, Key Vault, Storage, Microsoft
+// Foundry, and (when enabled) Azure AI Search.
+// Set deployPrivateNetwork = true and allowPublicDataAccess = false in stage/prod.
+// main.bicep passes acaSubnetId to api.bicep, so the Container Apps environment
+// joins this VNet with the workload-profiles plan.
 
 param name string
 param location string
 param tags object
 param vnetAddressPrefix string = '10.42.0.0/16'
 param subnetPrefix string = '10.42.1.0/24'
+param acaSubnetPrefix string = '10.42.2.0/23'
 param cosmosName string
 param keyVaultName string
 param storageName string
 param foundryName string
+@description('Azure AI Search service name. Empty skips the search private endpoint.')
+param searchName string = ''
 
 resource vnet 'Microsoft.Network/virtualNetworks@2023-11-01' = {
   name: '${name}-vnet'
@@ -35,6 +37,21 @@ resource vnet 'Microsoft.Network/virtualNetworks@2023-11-01' = {
           privateEndpointNetworkPolicies: 'Disabled'
         }
       }
+      {
+        name: 'container-apps'
+        properties: {
+          addressPrefix: acaSubnetPrefix
+          privateEndpointNetworkPolicies: 'Disabled'
+          delegations: [
+            {
+              name: 'Microsoft.App/environments'
+              properties: {
+                serviceName: 'Microsoft.App/environments'
+              }
+            }
+          ]
+        }
+      }
     ]
   }
 }
@@ -42,6 +59,11 @@ resource vnet 'Microsoft.Network/virtualNetworks@2023-11-01' = {
 resource endpointSubnet 'Microsoft.Network/virtualNetworks/subnets@2023-11-01' existing = {
   parent: vnet
   name: 'private-endpoints'
+}
+
+resource acaSubnet 'Microsoft.Network/virtualNetworks/subnets@2023-11-01' existing = {
+  parent: vnet
+  name: 'container-apps'
 }
 
 // --- Private DNS zones ------------------------------------------------------
@@ -62,6 +84,10 @@ var zones = [
   {
     key: 'foundry'
     zone: 'privatelink.services.ai.azure.com'
+  }
+  {
+    key: 'search'
+    zone: 'privatelink.search.windows.net'
   }
 ]
 
@@ -104,6 +130,10 @@ resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' existing = {
 
 resource foundry 'Microsoft.CognitiveServices/accounts@2025-06-01' existing = {
   name: foundryName
+}
+
+resource search 'Microsoft.Search/searchServices@2023-11-01' existing = if (searchName != '') {
+  name: searchName
 }
 
 // --- Private endpoints ------------------------------------------------------
@@ -268,5 +298,46 @@ resource foundryZoneGroup 'Microsoft.Network/privateEndpoints/privateDnsZoneGrou
   ]
 }
 
+resource searchEndpoint 'Microsoft.Network/privateEndpoints@2023-11-01' = if (searchName != '') {
+  name: '${name}-search-pe'
+  location: location
+  tags: tags
+  properties: {
+    subnet: {
+      id: endpointSubnet.id
+    }
+    privateLinkServiceConnections: [
+      {
+        name: '${name}-search-connection'
+        properties: {
+          privateLinkServiceId: search.id
+          groupIds: [
+            'searchService'
+          ]
+        }
+      }
+    ]
+  }
+}
+
+resource searchZoneGroup 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2023-11-01' = if (searchName != '') {
+  parent: searchEndpoint
+  name: 'default'
+  properties: {
+    privateDnsZoneConfigs: [
+      {
+        name: 'search'
+        properties: {
+          privateDnsZoneId: dnsZones[4].id
+        }
+      }
+    ]
+  }
+  dependsOn: [
+    dnsLinks
+  ]
+}
+
 output vnetId string = vnet.id
 output subnetId string = endpointSubnet.id
+output acaSubnetId string = acaSubnet.id

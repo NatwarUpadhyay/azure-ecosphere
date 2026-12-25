@@ -20,6 +20,8 @@ class MemoryStore(Protocol):
 
     def get(self, tenant_id: str, item_id: str) -> MemoryItem | None: ...
 
+    def delete(self, tenant_id: str, item_id: str) -> None: ...
+
     def list_for_user(self, tenant_id: str, user_id: str) -> list[MemoryItem]: ...
 
     def list_all(self, tenant_id: str | None = None) -> list[MemoryItem]: ...
@@ -44,6 +46,10 @@ class InMemoryStore:
         with self._lock:
             item = self._items.get((tenant_id, item_id))
             return item.model_copy(deep=True) if item is not None else None
+
+    def delete(self, tenant_id: str, item_id: str) -> None:
+        with self._lock:
+            self._items.pop((tenant_id, item_id), None)
 
     def list_for_user(self, tenant_id: str, user_id: str) -> list[MemoryItem]:
         with self._lock:

@@ -1,6 +1,7 @@
-// Microsoft Foundry: AIServices account + project + chat model deployment.
-// Phase 2 adds the Foundry Agent Service standard setup (BYO Cosmos DB, Storage,
-// AI Search state store) and the Foundry IQ knowledge base on Azure AI Search.
+// Microsoft Foundry: AIServices account + project + chat model deployment +
+// embedding model deployment (for content_vector and semantic recall).
+// The agent itself is defined in agents/knowledge-agent and wired with the
+// OpenAPI tool spec (see docs/foundry-agent.md).
 
 param name string
 param location string
@@ -10,6 +11,9 @@ param allowPublicNetworkAccess bool = true
 param chatModelName string = 'gpt-4o-mini'
 param chatModelVersion string = '2024-07-18'
 param chatModelCapacity int = 10
+param embeddingModelName string = 'text-embedding-3-small'
+param embeddingModelVersion string = '1'
+param embeddingModelCapacity int = 10
 
 resource account 'Microsoft.CognitiveServices/accounts@2025-06-01' = {
   name: name
@@ -54,6 +58,23 @@ resource chatDeployment 'Microsoft.CognitiveServices/accounts/deployments@2025-0
   }
 }
 
+resource embeddingDeployment 'Microsoft.CognitiveServices/accounts/deployments@2025-06-01' = {
+  parent: account
+  name: embeddingModelName
+  sku: {
+    name: 'GlobalStandard'
+    capacity: embeddingModelCapacity
+  }
+  properties: {
+    model: {
+      format: 'OpenAI'
+      name: embeddingModelName
+      version: embeddingModelVersion
+    }
+  }
+}
+
 output name string = account.name
 output endpoint string = account.properties.endpoint
 output projectName string = project.name
+output embeddingDeployment string = embeddingDeployment.name

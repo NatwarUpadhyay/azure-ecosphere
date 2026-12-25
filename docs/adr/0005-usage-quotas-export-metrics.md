@@ -39,7 +39,9 @@ service with existing tools. All three must work locally without Azure.
   with several replicas, each replica counts its own part. API Management adds
   the hard, shared quota at the gateway.
 - `forget` marks items `deleted` and hides them from recall at once; the record
-  stays for audit and export. A hard purge job is still open. Note this in your
+  stays for audit and export. A hard purge job is available as
+  `POST /v1/admin/purge` behind `ECOSPHERE_ADMIN_TOKEN`; schedule it from your
+  own runner (see docs/enterprise-baseline.md). Note this in your
   privacy policy if you must erase on request.
 - `export` and `/metrics` have no separate admin role yet. Keep `/metrics`
   private at the gateway and call `export` with the same user headers as the

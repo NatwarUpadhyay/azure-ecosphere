@@ -110,7 +110,7 @@ Goal: many teams use one governed memory layer inside your Azure tenant.
 | ✅ Retention and TTL | Defaults per type (session 1 day, profile 180 days, episode 30 days, procedure no expiry) | `memory/policies/retention.yaml` |
 | ✅ Supersede (no stale values) | New write to the same `type` + `key` replaces the old value; old item kept for audit | `evals/golden-set.jsonl`, stale violations must be 0 |
 | ✅ Right to access (export) | `GET /v1/memory/export` returns all items (active, superseded, deleted, expired) and audit events for one user | `tests/test_governance.py` |
-| ✅ Right to erase (forget) | `POST /v1/memory/forget` by id, key, or everything; audited; hidden from recall at once. The record stays marked `deleted` for audit — add a hard purge job if your policy requires physical erasure | `tests/test_phase2.py` |
+| ✅ Right to erase (forget) | `POST /v1/memory/forget` by id, key, or everything; audited; hidden from recall at once. The record stays marked `deleted` for audit and export until `POST /v1/admin/purge` (admin token) deletes it after the retention window | `tests/test_phase2.py`, `tests/test_phase3.py` |
 | ✅ Audit trail | Every remember, recall, forget, refusal, export, quota block, and consolidation is logged with tenant and user | `GET /v1/memory/audit` |
 | ✅ Cost guards | `ECOSPHERE_DAILY_TURN_LIMIT` (per tenant per UTC day), `ECOSPHERE_MAX_ITEMS_PER_USER` (active items) → `429` | `tests/test_governance.py` |
 | ✅ Usage view | `GET /v1/usage` returns counters and limits for the tenant and user | `tests/test_governance.py` |
@@ -139,19 +139,27 @@ Goal: many teams use one governed memory layer inside your Azure tenant.
 - [ ] Run `azd up` in your subscription and confirm `/healthz` shows `store: cosmos`.
 - [ ] Put API Management or Front Door in front: validate the Entra ID token,
       inject `X-Ecosphere-Tenant` and `X-Ecosphere-User`, set token limits and
-      hard quotas, and keep `/metrics` private.
-- [ ] Attach Container Apps to the private VNet and turn on private endpoints
-      ([network.md](network.md)). Confirm DNS resolves to private IPs.
+      hard quotas, and keep `/metrics` private. `deployApiManagement = true`
+      deploys the gateway module with these policies
+      ([enterprise-baseline.md](enterprise-baseline.md)).
+- [ ] Use the private network (`deployPrivateNetwork = true`,
+      `allowPublicDataAccess = false`); Container Apps joins the VNet through
+      the delegated `container-apps` subnet ([network.md](network.md)). Confirm
+      DNS resolves to private IPs and `apiVnetIntegrated` is `true`.
 - [ ] Set both limits and test a `429` response in stage.
+- [ ] Schedule the hard purge job with `ECOSPHERE_ADMIN_TOKEN` and agree the
+      retention window ([enterprise-baseline.md](enterprise-baseline.md)).
+- [ ] Apply the policy baseline and enable Defender for Cloud plans
+      ([enterprise-baseline.md](enterprise-baseline.md)).
 - [ ] Send audit logs and App Insights traces to your central Log Analytics
       workspace; add alerts for refusals, quota blocks, and error rate.
 - [ ] Agree a retention policy with legal; change
       `memory/policies/retention.yaml` if your rules differ.
 - [ ] Practice the data-subject request flow: `export` → review → `forget` →
-      confirm the item no longer appears in recall.
+      confirm the item no longer appears in recall → purge after retention.
 - [ ] Run the eval gate in CI; add scenarios from your own domain.
 - [ ] Write down the restore and failover steps (Cosmos backup policy, Bicep
-      rebuild) and test one restore in stage.
+      rebuild) and test one restore in stage ([continuity.md](continuity.md)).
 - [ ] Review the cost model with FinOps: Cosmos serverless, model token use,
       eval frequency, Log Analytics retention.
 
@@ -161,13 +169,18 @@ Be aware of these before you depend on them in production. The code compiles
 and is tested locally, but no live Azure deployment was run yet from this
 repo:
 
-- `azd up` end to end, including the Cosmos DB adapter and the Foundry model
-  call (covered here with fakes).
-- Vector index policy on `/content_vector` and the data-plane role assignment.
-- The private network module and Container Apps VNet integration.
-- Foundry Agent Service state wiring and the Foundry IQ knowledge base (open).
-- Embeddings for semantic recall (open; recall is keyword + entity + recency
-  scoring today).
+- `azd up` end to end, including the Cosmos DB adapter, the Foundry model
+  call, and the Foundry embedding call (covered here with fakes).
+- Vector index policy on `/content_vector`, the data-plane role assignment, and
+  semantic ranking with real embeddings.
+- The private network module, the delegated Container Apps subnet, and
+  VNet-integrated Container Apps.
+- Azure AI Search deployment, online knowledge retrieval, and citations.
+- API Management policies (JWT validation, claim headers, rate limits), the
+  policy baseline, and the Defender for Cloud plans.
+- Foundry Agent Service registration and the Copilot Studio / Teams channel
+  (portal steps in [foundry-agent.md](foundry-agent.md)).
+- Restore/failover drill and measured cost per 1,000 conversations.
 
 These are tracked in the README roadmap. Verify each one in your subscription
 before you rely on it.

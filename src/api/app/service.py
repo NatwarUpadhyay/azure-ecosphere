@@ -20,6 +20,12 @@ from datetime import datetime, timedelta, timezone
 from typing import Callable, Iterable
 
 from .audit import AuditLog
+from .embeddings import (
+    EmbeddingError,
+    EmbeddingModel,
+    cosine_similarity,
+    deterministic_embedding,
+)
 from .models import MemoryItem, MemoryStatus, MemoryType, RecallHit
 from .policies import default_ttl_days
 from .store import MemoryStore
@@ -94,11 +100,13 @@ class MemoryService:
         clock: Clock | None = None,
         audit: AuditLog | None = None,
         telemetry: Telemetry | None = None,
+        embedder: EmbeddingModel | None = None,
     ) -> None:
         self._store = store
         self._now = clock or _utc_now
         self._audit = audit or AuditLog()
         self.telemetry = telemetry or Telemetry(clock=self._now)
+        self._embedder = embedder
 
     @property
     def audit(self) -> AuditLog:
@@ -184,6 +192,19 @@ class MemoryService:
         ttl = default_ttl_days(memory_type) if ttl_days is None else ttl_days
         expires_at = now + timedelta(days=ttl) if ttl is not None else None
 
+        content_vector: list[float] | None = None
+        if self._embedder is not None:
+            try:
+                content_vector = self._embedder.embed(content)
+                self.telemetry.count("embeddings", tenant_id=tenant_id, user_id=user_id)
+            except Exception as exc:  # embedding is optional: keep the memory
+                self._audit.record(
+                    "memory.embedding.failed",
+                    tenant_id=tenant_id,
+                    user_id=user_id,
+                    error=exc.__class__.__name__,
+                )
+
         item = MemoryItem(
             id=new_id,
             tenant_id=tenant_id,
@@ -198,6 +219,7 @@ class MemoryService:
             created_at=now,
             updated_at=now,
             expires_at=expires_at,
+            content_vector=content_vector,
         )
         self._store.put(item)
         self._audit.record(
@@ -227,6 +249,7 @@ class MemoryService:
         """Return the most relevant active memories for a turn."""
         now = self._now()
         query_tokens = set(tokenize(query)) if query else set()
+        query_vector = self._query_vector(query) if query else []
         allowed = (
             {t if isinstance(t, MemoryType) else MemoryType(t) for t in types}
             if types
@@ -237,7 +260,9 @@ class MemoryService:
         for item in self._active(self._store.list_for_user(tenant_id, user_id), now):
             if allowed is not None and item.type not in allowed:
                 continue
-            hits.append(RecallHit(item=item, score=self._score(item, query_tokens, now)))
+            hits.append(
+                RecallHit(item=item, score=self._score(item, query_tokens, query_vector, now))
+            )
 
         hits.sort(key=lambda hit: (hit.score, hit.item.updated_at), reverse=True)
         hits = hits[:limit]
@@ -318,7 +343,67 @@ class MemoryService:
             )
         return deleted
 
+    # -- review --------------------------------------------------------------
+
+    def review(
+        self,
+        *,
+        tenant_id: str,
+        user_id: str,
+        item_id: str,
+        decision: str,
+    ) -> MemoryItem:
+        """Human approval loop for a memory item (for example a procedure).
+
+        approve: keep the item active and mark review_status approved.
+        reject: mark review_status rejected and status deleted so recall skips it.
+        """
+        if decision not in ("approve", "reject"):
+            raise InvalidMemoryRequest("decision must be approve or reject")
+        item = self._store.get(tenant_id, item_id)
+        if item is None or item.user_id != user_id:
+            raise InvalidMemoryRequest("memory item not found")
+        now = self._now()
+        item.review_status = "approved" if decision == "approve" else "rejected"
+        if decision == "reject" and item.status == MemoryStatus.active:
+            item.status = MemoryStatus.deleted
+        item.updated_at = now
+        self._store.put(item)
+        self._audit.record(
+            "memory.review",
+            tenant_id=tenant_id,
+            user_id=user_id,
+            item_id=item_id,
+            decision=decision,
+        )
+        self.telemetry.count("reviews", tenant_id=tenant_id, user_id=user_id)
+        return item
+
     # -- maintenance ---------------------------------------------------------
+
+    def purge(self, *, tenant_id: str | None = None, retention_days: int = 30) -> int:
+        """Hard-delete inactive items older than the retention window.
+
+        Deleted, superseded, and expired items stay for audit and export until
+        then. Deletion is permanent, so this endpoint needs the admin token.
+        """
+        retention_days = max(0, retention_days)
+        cutoff = self._now() - timedelta(days=retention_days)
+        purged = 0
+        for item in self._store.list_all(tenant_id):
+            if item.status == MemoryStatus.active:
+                continue
+            if item.updated_at <= cutoff:
+                self._store.delete(item.tenant_id, item.id)
+                purged += 1
+        self._audit.record(
+            "memory.purge",
+            tenant_id=tenant_id,
+            retention_days=retention_days,
+            purged=purged,
+        )
+        self.telemetry.count("purges", tenant_id=tenant_id, n=purged or 1)
+        return purged
 
     def sweep_expired(self, tenant_id: str | None = None) -> int:
         """Mark active items past their expiry as expired. Returns the count."""
@@ -386,6 +471,16 @@ class MemoryService:
 
     # -- helpers -------------------------------------------------------------
 
+    def _query_vector(self, query: str) -> list[float]:
+        if self._embedder is not None:
+            try:
+                return self._embedder.embed(query)
+            except EmbeddingError:
+                pass
+            except Exception:
+                pass
+        return deterministic_embedding(query)
+
     @staticmethod
     def _active(items: Iterable[MemoryItem], now: datetime) -> list[MemoryItem]:
         return [
@@ -396,7 +491,12 @@ class MemoryService:
         ]
 
     @staticmethod
-    def _score(item: MemoryItem, query_tokens: set[str], now: datetime) -> float:
+    def _score(
+        item: MemoryItem,
+        query_tokens: set[str],
+        query_vector: list[float],
+        now: datetime,
+    ) -> float:
         item_tokens = set(tokenize(item.content)) | set(tokenize(item.key or ""))
         for entity in item.entities:
             item_tokens |= set(tokenize(entity))
@@ -404,7 +504,12 @@ class MemoryService:
         overlap = len(query_tokens & item_tokens)
         keyword_score = (overlap / max(1, len(query_tokens))) if query_tokens else 0.0
 
-        score = 0.15 + 0.45 * keyword_score
+        # Semantic score: stored content_vector when present, else the
+        # deterministic local embedding of the content.
+        item_vector = item.content_vector or deterministic_embedding(item.content)
+        semantic_score = max(0.0, cosine_similarity(query_vector, item_vector))
+
+        score = 0.12 + 0.33 * keyword_score + 0.22 * semantic_score
         if item.type == MemoryType.profile:
             score += 0.15  # profile context is retrieved by default
         if item.entities and (query_tokens & {entity.lower() for entity in item.entities}):

@@ -5,7 +5,8 @@ Flow for one turn:
 2. extract  - find remember/forget intents (rule-based, see extraction.py)
 3. remember - write facts, refuse secrets, supersede old key values
 4. recall   - rank the memories that matter for this message
-5. answer   - build a deterministic reply from what was stored and recalled
+5. knowledge- optional: retrieve knowledge passages with citations
+6. answer   - build a deterministic reply from what was stored and recalled
 
 No model is needed by default. The trace shows every step, so a reviewer can see
 how memory changed the answer. Pass a model (see answer.py) to let a Foundry
@@ -20,7 +21,8 @@ from typing import Any
 
 from .answer import AnswerModel, build_messages
 from .extraction import MemoryIntent, extract
-from .models import MemoryItem, MemoryStatus, MemoryType
+from .knowledge import KnowledgeClient
+from .models import KnowledgeCitation, MemoryItem, MemoryStatus, MemoryType
 from .service import (
     InvalidMemoryRequest,
     MemoryService,
@@ -67,6 +69,7 @@ def run_turn(
     message: str,
     session_id: str | None = None,
     model: AnswerModel | None = None,
+    knowledge: KnowledgeClient | None = None,
 ) -> dict[str, Any]:
     """Run one harness turn and return the answer, trace, and memory changes."""
     text = (message or "").strip()
@@ -155,6 +158,32 @@ def run_turn(
     else:
         steps.append(_step("recall", "Recall", "No memory matched this message", "skip"))
 
+    # knowledge (optional): passages from Azure AI Search with citations
+    citations: list[KnowledgeCitation] = []
+    if knowledge is not None:
+        try:
+            raw_hits = knowledge.search(text, top=3)
+            citations = [KnowledgeCitation(**hit) for hit in raw_hits]
+        except Exception as exc:  # knowledge is optional: keep the turn alive
+            steps.append(
+                _step(
+                    "knowledge",
+                    "Knowledge",
+                    f"Knowledge search failed ({type(exc).__name__}). Continued with memory only",
+                    "warn",
+                )
+            )
+        else:
+            if citations:
+                titles = ", ".join(citation.title for citation in citations[:3])
+                steps.append(
+                    _step("knowledge", "Knowledge", f"{len(citations)} passage(s): {titles}")
+                )
+            else:
+                steps.append(
+                    _step("knowledge", "Knowledge", "No knowledge passage matched", "skip")
+                )
+
     # answer
     answer_source = "deterministic"
     answer_model: str | None = None
@@ -180,15 +209,26 @@ def run_turn(
             answer += " Some items were not saved: the memory item limit was reached."
     elif limited:
         answer = "I could not save that: the memory item limit for this user is reached."
-    elif hits:
-        lines = [f"- {hit.item.content} (score {hit.score:.2f})" for hit in hits[:3]]
-        answer = "From memory:\n" + "\n".join(lines)
+    elif hits or citations:
+        parts: list[str] = []
+        if hits:
+            lines = [f"- {hit.item.content} (score {hit.score:.2f})" for hit in hits[:3]]
+            parts.append("From memory:\n" + "\n".join(lines))
+        if citations:
+            sources = [
+                f"- [{citation.title}] {citation.content}" for citation in citations[:3]
+            ]
+            parts.append("From knowledge:\n" + "\n".join(sources))
+        answer = "\n\n".join(parts)
         if model is not None:
             try:
-                answer = model.complete(build_messages(text, hits))
+                answer = model.complete(build_messages(text, hits, citations))
                 answer_source = "model"
                 answer_model = getattr(model, "deployment", None)
-                answer_detail = f"Reply written by the Foundry model '{answer_model}' from recalled memory"
+                answer_detail = (
+                    f"Reply written by the Foundry model '{answer_model}' from "
+                    "recalled memory and knowledge"
+                )
             except Exception as exc:  # model or network failure: stay useful
                 answer_source = "model_fallback"
                 answer_detail = (
@@ -210,4 +250,5 @@ def run_turn(
         "limited": limited,
         "answer_source": answer_source,
         "answer_model": answer_model,
+        "citations": citations,
     }

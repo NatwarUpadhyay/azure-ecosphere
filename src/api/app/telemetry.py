@@ -30,6 +30,10 @@ COUNTERS = (
     "model_fallbacks",
     "exports",
     "mcp_calls",
+    "embeddings",
+    "knowledge_queries",
+    "reviews",
+    "purges",
 )
 
 

@@ -1,5 +1,9 @@
 // Memory API on Azure Container Apps. Zone-redundant environment, scale to zero.
-// Uses the user-assigned managed identity for Cosmos DB, Key Vault, Storage.
+// Uses the user-assigned managed identity for Cosmos DB, Key Vault, Storage,
+// Foundry, and Azure AI Search.
+// Pass subnetId to join the private VNet: the environment then uses the
+// workload-profiles plan with VNet integration (internal ingress stays public
+// so the console is reachable; put API Management in front for production).
 
 param name string
 param location string
@@ -17,15 +21,106 @@ param foundryEndpoint string = ''
 param foundryDeployment string = 'gpt-4o-mini'
 @allowed(['auto', 'model', 'deterministic'])
 param answerMode string = 'auto'
+@allowed(['auto', 'model', 'off'])
+param embeddingMode string = 'auto'
+param foundryEmbeddingDeployment string = 'text-embedding-3-small'
+param knowledgeEndpoint string = ''
+param knowledgeIndex string = 'ecosphere-policies'
+@secure()
+param adminToken string = ''
+param subnetId string = ''
 param minReplicas int = 0
 param maxReplicas int = 5
+
+var useVnet = subnetId != ''
 
 resource env 'Microsoft.App/managedEnvironments@2024-03-01' = {
   name: '${name}-env'
   location: location
   tags: tags
-  properties: {}
+  properties: useVnet
+    ? {
+        vnetConfiguration: {
+          infrastructureSubnetId: subnetId
+          internal: false
+        }
+        workloadProfiles: [
+          {
+            name: 'Consumption'
+            workloadProfileType: 'Consumption'
+          }
+        ]
+      }
+    : {}
 }
+
+var baseEnv = [
+  {
+    name: 'ECOSPHERE_STORE'
+    value: memoryStore
+  }
+  {
+    name: 'ECOSPHERE_COSMOS_ENDPOINT'
+    value: cosmosEndpoint
+  }
+  {
+    name: 'ECOSPHERE_COSMOS_DATABASE'
+    value: cosmosDatabase
+  }
+  {
+    name: 'ECOSPHERE_COSMOS_CONTAINER'
+    value: cosmosContainer
+  }
+  {
+    name: 'ECOSPHERE_ANSWER_MODE'
+    value: answerMode
+  }
+  {
+    name: 'ECOSPHERE_FOUNDRY_ENDPOINT'
+    value: foundryEndpoint
+  }
+  {
+    name: 'ECOSPHERE_FOUNDRY_DEPLOYMENT'
+    value: foundryDeployment
+  }
+  {
+    name: 'ECOSPHERE_EMBEDDING_MODE'
+    value: embeddingMode
+  }
+  {
+    name: 'ECOSPHERE_FOUNDRY_EMBEDDING_DEPLOYMENT'
+    value: foundryEmbeddingDeployment
+  }
+  {
+    name: 'ECOSPHERE_EMBEDDING_DIMENSIONS'
+    value: '1536'
+  }
+  {
+    name: 'ECOSPHERE_KNOWLEDGE_ENDPOINT'
+    value: knowledgeEndpoint
+  }
+  {
+    name: 'ECOSPHERE_KNOWLEDGE_INDEX'
+    value: knowledgeIndex
+  }
+  {
+    name: 'AZURE_CLIENT_ID'
+    value: identityClientId
+  }
+  {
+    name: 'APPLICATIONINSIGHTS_CONNECTION_STRING'
+    value: appInsightsConnectionString
+  }
+]
+
+var adminEnv = adminToken != ''
+  ? [
+      {
+        name: 'ECOSPHERE_ADMIN_TOKEN'
+        secretRef: 'admin-token'
+      }
+    ]
+  : []
 
 resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
   name: name
@@ -39,8 +134,17 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
   }
   properties: {
     managedEnvironmentId: env.id
+    workloadProfileName: useVnet ? 'Consumption' : null
     configuration: {
       activeRevisionsMode: 'Single'
+      secrets: adminToken != ''
+        ? [
+            {
+              name: 'admin-token'
+              value: adminToken
+            }
+          ]
+        : []
       ingress: {
         external: true
         targetPort: 8000
@@ -57,44 +161,7 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
             cpu: json('0.5')
             memory: '1Gi'
           }
-          env: [
-            {
-              name: 'ECOSPHERE_STORE'
-              value: memoryStore
-            }
-            {
-              name: 'ECOSPHERE_COSMOS_ENDPOINT'
-              value: cosmosEndpoint
-            }
-            {
-              name: 'ECOSPHERE_COSMOS_DATABASE'
-              value: cosmosDatabase
-            }
-            {
-              name: 'ECOSPHERE_COSMOS_CONTAINER'
-              value: cosmosContainer
-            }
-            {
-              name: 'ECOSPHERE_ANSWER_MODE'
-              value: answerMode
-            }
-            {
-              name: 'ECOSPHERE_FOUNDRY_ENDPOINT'
-              value: foundryEndpoint
-            }
-            {
-              name: 'ECOSPHERE_FOUNDRY_DEPLOYMENT'
-              value: foundryDeployment
-            }
-            {
-              name: 'AZURE_CLIENT_ID'
-              value: identityClientId
-            }
-            {
-              name: 'APPLICATIONINSIGHTS_CONNECTION_STRING'
-              value: appInsightsConnectionString
-            }
-          ]
+          env: concat(baseEnv, adminEnv)
         }
       ]
       scale: {
@@ -108,3 +175,4 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
 output id string = apiApp.id
 output fqdn string = apiApp.properties.configuration.ingress.fqdn
 output url string = 'https://${apiApp.properties.configuration.ingress.fqdn}'
+output vnetIntegrated bool = useVnet

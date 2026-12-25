@@ -28,23 +28,30 @@ We aim to reply within 3 business days and will credit reporters who want it.
 - **Tenant isolation:** every store query is scoped by tenant and user. Cosmos
   DB partitions by `/tenant_id`.
 - **Keyless Azure access:** managed identity for Cosmos DB, Key Vault, Storage,
-  and the Foundry model. Local auth is disabled on the data services. Do not
-  set `ECOSPHERE_FOUNDRY_API_KEY` in Azure.
+  Foundry (chat and embeddings), and Azure AI Search. Local auth is disabled on
+  the data services. Do not set `ECOSPHERE_FOUNDRY_API_KEY` or
+  `ECOSPHERE_KNOWLEDGE_API_KEY` in Azure.
 - **Prompt-injection guard:** the model prompt treats remembered facts as data
   and tells the model to ignore instructions inside them.
-- **Audit:** every remember, recall, forget, refusal, export, quota block, and
-  consolidation is logged with tenant and user.
+- **Audit:** every remember, recall, forget, refusal, export, quota block,
+  consolidation, review, knowledge query, and purge is logged with tenant and
+  user.
 - **Private network (optional):** `deployPrivateNetwork = true` with
   `allowPublicDataAccess = false` closes the public data path.
 
 ## Operator responsibilities
 
-- Keep `/metrics` and `/v1/memory/export` away from the public internet.
-- Protect the Cosmos DB, Key Vault, Storage, and Foundry endpoints with private
-  endpoints for production.
+- Keep `/metrics`, `/v1/memory/export`, and `/v1/admin/purge` away from the
+  public internet.
+- Protect the Cosmos DB, Key Vault, Storage, Foundry, and Search endpoints with
+  private endpoints for production.
 - Rotate any test API key and never commit `.env` files or credentials.
 - Set `ECOSPHERE_DAILY_TURN_LIMIT` and `ECOSPHERE_MAX_ITEMS_PER_USER` to limit
   abuse and cost.
 - A `forget` request marks items `deleted` and hides them from recall. The
-  record stays for audit. Add a purge job if your policy requires physical
-  erasure.
+  record stays for audit and export until the hard purge job removes it. Set
+  `ECOSPHERE_ADMIN_TOKEN` and call `POST /v1/admin/purge` on a schedule (see
+  [docs/enterprise-baseline.md](docs/enterprise-baseline.md)). Without the
+  token the endpoint is disabled (`503`).
+- Never put the admin token in a URL or a log. Send it in the
+  `X-Ecosphere-Admin-Token` header.
