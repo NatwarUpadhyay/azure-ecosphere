@@ -81,7 +81,7 @@ It sits beside **Microsoft Foundry Agent Service, Foundry IQ, Azure OpenAI, and 
 
 - ✅ You are building **AI agents on Azure** and your users complain the agent "forgets" them.
 - ✅ You need **enterprise AI controls** — Entra ID, private networking, audit, policy, budgets — from day one.
-- ✅ You want a **memory layer for Microsoft Foundry** that runs inside your own tenant, not a black-box SaaS.
+- ✅ You want a **memory layer for Microsoft Foundry** that runs inside your own tenant, not a black-box SaaS..
 - ✅ You want **evaluation in CI**, not vibes, so memory regressions are caught before deploy.
 - ✅ You are preparing for **AZ-305** or an Azure architecture interview and want concrete design decisions to talk about.
 
