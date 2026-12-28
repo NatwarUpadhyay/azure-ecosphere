@@ -23,5 +23,8 @@ venv/
 dist/
 build/
 
+# Console build tooling (the built bundle in src/api/app/console is committed)
+node_modules/
+
 # Local working notes (not for the repo)
 lesson learned.md

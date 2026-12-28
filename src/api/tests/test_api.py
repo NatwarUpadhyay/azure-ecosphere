@@ -86,3 +86,20 @@ def test_console_is_served():
     response = make_client().get("/")
     assert response.status_code == 200
     assert "Ecosphere" in response.text
+
+
+def test_console_sends_security_headers():
+    response = make_client().get("/")
+    csp = response.headers["content-security-policy"]
+    assert "script-src 'self'" in csp
+    assert "object-src 'none'" in csp
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["referrer-policy"] == "no-referrer"
+    assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers["cache-control"] == "no-cache"
+
+
+def test_api_sends_hardening_headers_without_console_csp():
+    response = make_client().get("/healthz")
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert "content-security-policy" not in response.headers

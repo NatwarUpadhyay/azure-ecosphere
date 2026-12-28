@@ -73,6 +73,29 @@ from .telemetry import Limits, Telemetry
 
 VERSION = "0.6.0"
 CONSOLE_DIR = Path(__file__).parent / "console"
+
+# Content Security Policy for the console. The React bundle is built with Vite
+# into CONSOLE_DIR, so every script, style, and image is same-origin: no CDN,
+# no inline script, no inline style, no third-party request.
+CONSOLE_CSP = (
+    "default-src 'self'; "
+    "script-src 'self'; "
+    "style-src 'self'; "
+    "img-src 'self' data:; "
+    "font-src 'self'; "
+    "connect-src 'self'; "
+    "object-src 'none'; "
+    "base-uri 'none'; "
+    "form-action 'self'; "
+    "frame-ancestors 'none'"
+)
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "X-Frame-Options": "DENY",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Cross-Origin-Opener-Policy": "same-origin",
+}
 EVALS_DIR = Path(os.getenv("ECOSPHERE_EVALS_DIR") or Path(__file__).resolve().parents[3] / "evals")
 
 
@@ -115,6 +138,21 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
     )
     app.state.service = memory
     app.state.settings = settings
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        """Add hardening headers. CSP applies to the console page only, so
+        generated API docs at /docs keep working."""
+        response = await call_next(request)
+        for key, value in SECURITY_HEADERS.items():
+            response.headers.setdefault(key, value)
+        path = request.url.path
+        if path == "/" or path.startswith("/console"):
+            response.headers.setdefault("Content-Security-Policy", CONSOLE_CSP)
+            if path == "/":
+                response.headers.setdefault("Cache-Control", "no-cache")
+        return response
+
     model = build_model_client(settings)
     app.state.model = model
     app.state.knowledge = knowledge

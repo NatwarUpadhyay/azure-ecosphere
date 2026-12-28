@@ -12,7 +12,7 @@
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB.svg?logo=python&logoColor=white)](src/api)
 [![FastAPI](https://img.shields.io/badge/API-FastAPI-009688.svg?logo=fastapi&logoColor=white)](src/api/app/main.py)
 [![Azure](https://img.shields.io/badge/Azure-Foundry%20%2B%20Cosmos%20DB-0078D4.svg?logo=microsoftazure&logoColor=white)](infra/bicep)
-[![Tests](https://img.shields.io/badge/tests-109%20passing-34d399.svg)](.github/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-111%20passing-34d399.svg)](.github/workflows/ci.yml)
 [![Eval gate](https://img.shields.io/badge/eval%20gate-6%2F6%20passing-34d399.svg)](evals/golden-set.jsonl)
 [![Template](https://img.shields.io/badge/GitHub-use%20as%20template-a78bfa.svg?logo=github)](https://github.com/NatwarUpadhyay/azure-ecosphere/generate)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-a78bfa.svg)](#-contributing-and-forking)
@@ -109,12 +109,12 @@ It sits beside **Microsoft Foundry Agent Service, Foundry IQ, Azure OpenAI, and 
 | --- | --- | --- |
 | 👤 **The end user** | An assistant that remembers them across sessions and answers with their own context. | Quick start demo: recall in a new session, supersede, forget, secret refusal. |
 | 🛠 **The product team** | Memory in an agent through plain HTTP, an MCP endpoint, or starter clients in Python and TypeScript. | 17 API routes, 7 MCP tools, [`samples/agent_client.py`](samples/agent_client.py), [`samples/typescript/ecosphere.ts`](samples/typescript/ecosphere.ts), [docs/adoption-guide.md](docs/adoption-guide.md). |
-| 🛡 **Security and compliance** | Tenant and user isolation, secret refusal, TTL, export, forget, audit, private network, policy baseline. | 109 tests pass, including isolation and refusal cases; controls table in [docs/adoption-guide.md](docs/adoption-guide.md). |
+| 🛡 **Security and compliance** | Tenant and user isolation, secret refusal, TTL, export, forget, audit, private network, policy baseline. | 111 tests pass, including isolation and refusal cases; controls table in [docs/adoption-guide.md](docs/adoption-guide.md). |
 | 💰 **Finance and FinOps** | Turn limits, item caps, usage counters, Prometheus metrics, and cost-aware defaults. | `GET /v1/usage`, `GET /metrics`, `ECOSPHERE_DAILY_TURN_LIMIT`, `ECOSPHERE_MAX_ITEMS_PER_USER`. |
 | 🏗 **The platform or architecture team** | A reference stack they can fork instead of rebuilding glue in every project. | 12 Bicep modules compile with 0 errors; 6 decision records in [`docs/adr/`](docs/adr/); AZ-305 mapping. |
 | 🎓 **A learner or AZ-305 candidate** | A small, runnable system that covers identity, data, governance, continuity, and infrastructure in one place. | Local mode runs with no Azure account and no cost. |
 
-**Checked on the last run:** 109 tests pass · eval gate 6/6 pass (recall accuracy 1.00, stale-memory violations 0) · Bicep compiles with 0 errors · 17 API routes · 7 MCP tools · 6 decision records.
+**Checked on the last run:** 111 tests pass · eval gate 6/6 pass (recall accuracy 1.00, stale-memory violations 0) · Bicep compiles with 0 errors · 17 API routes · 7 MCP tools · 6 decision records.
 
 ---
 
@@ -158,7 +158,7 @@ It sits beside **Microsoft Foundry Agent Service, Foundry IQ, Azure OpenAI, and 
 - 🧰 **Starter clients** — a small Python client ([`samples/agent_client.py`](samples/agent_client.py)) and a dependency-free TypeScript client ([`samples/typescript/ecosphere.ts`](samples/typescript/ecosphere.ts)) for agent developers.
 - 🔌 **MCP endpoint** — `POST /mcp` speaks the Model Context Protocol (JSON-RPC over HTTP, no extra dependency). Claude Desktop, Cursor, VS Code, and other MCP clients get seven tools: `remember`, `recall`, `forget`, `list_memories`, `chat_turn`, `query_knowledge`, and `review_memory`. Same headers, audit, secret refusal, and limits as REST. See [docs/mcp.md](docs/mcp.md).
 - ☁ **Infrastructure as code** — 12 Bicep modules (monitoring, identity, Key Vault, Storage, Cosmos DB with vector index and data-plane role, Foundry with chat and embedding deployments, Azure AI Search with data-reader role, Container Apps, RBAC, optional private network with Container Apps VNet integration, optional API Management gateway, optional Front Door) + `azd` project + subscription-scope policy baseline. Compiles with zero errors.
-- 🖥 **Memory console** — a zero-dependency web UI that shows the whole turn as a live flow (Message → Extract → Remember → Recall → Knowledge → Answer), a chat demo with a step trace per turn, stored memory, the audit trail, and a one-click **eval gate**. It uses a globe logo that matches the Ecosphere hero image.
+- 🖥 **Memory console** — a React 19 console (source in `src/api/console-ui`, built with Vite, production bundle checked in). It shows the whole turn as a live flow (Message → Extract → Remember → Recall → Knowledge → Answer), a chat demo with a step trace per turn, stored memory, the audit trail, and a one-click **eval gate**. It uses the Ecosphere globe as its logo, a plain ink-and-Azure-blue palette, scroll-reveal cards, a scroll progress bar, and no third-party scripts. See [Console security](#-faq).
 - 📚 **Documents that explain the design** — architecture, AZ-305 mapping, memory design, adoption guide, MCP guide, private network guide, six ADRs, and a LinkedIn launch plan.
 - 🐳 **Container image** — `src/api/Dockerfile` for Azure Container Apps or any container host.
 
@@ -205,7 +205,9 @@ sequenceDiagram
 
 ## 🖥 See the console
 
-One page, three tabs, zero dependencies. The flow strip at the top shows each step of the last turn: message, extract, remember, recall, knowledge (optional), and answer. Press **Run full demo** to script the whole story: remember → recall in a new session → supersede → recall → forget → recall is empty → procedure → refuse a secret.
+One page, three tabs, built with React 19 and Vite. The flow strip at the top shows each step of the last turn: message, extract, remember, recall, knowledge (optional), and answer. Press **Run full demo** to script the whole story: remember → recall in a new session → supersede → recall → forget → recall is empty → procedure → refuse a secret.
+
+The page uses one ink-and-Azure-blue palette, cards that fade in as you scroll, a reading-progress bar under the top bar, and a quiet moving grid in the background. All motion stops when the browser asks for reduced motion. Scripts and styles come only from this API (no CDN): the response carries a strict Content-Security-Policy and other hardening headers.
 
 Screenshots below are from version 0.6.0, in local mode with no Azure account (knowledge is off, so that step is dimmed).
 
@@ -269,7 +271,7 @@ For a hiring manager, a reviewer, or a company that wants to see the work before
 | --- | --- | --- | --- |
 | 1 | Open [docs/assets/architecture-flow.svg](docs/assets/architecture-flow.svg) and [docs/architecture.md](docs/architecture.md). | The full path from channel to answer, with trust, monitoring, and improvement layers. | You can explain the system design in one minute. |
 | 2 | Run the local quick start above and open the console. | Press **Run full demo** and watch remember, recall in a new session, supersede, forget, and secret refusal. | The core product works. No mocks in the demo path. |
-| 3 | Run `(cd src/api && pytest -q)` and `python evals/run_evals.py` from the repo root. | 109 tests pass; the eval gate prints 6/6 and exits non-zero on regression. | Quality is checked by code, not by claims. |
+| 3 | Run `(cd src/api && pytest -q)` and `python evals/run_evals.py` from the repo root. | 111 tests pass; the eval gate prints 6/6 and exits non-zero on regression. | Quality is checked by code, not by claims. |
 | 4 | Read [docs/adr/](docs/adr/) and [docs/adoption-guide.md](docs/adoption-guide.md). | Six short decision records, plus paths for a founder, a product team, and an enterprise platform team. | The tradeoffs are written down, and adoption is planned. |
 | 5 | Read [Project status and roadmap](#-project-status-and-roadmap). | A clear line between what is verified and what still needs a live Azure subscription. | The claims match the evidence. |
 
@@ -278,13 +280,13 @@ For a hiring manager, a reviewer, or a company that wants to see the work before
 ## 🧪 Tests and eval gate
 
 ```bash
-(cd src/api && pytest -q)         # 109 unit + API tests
+(cd src/api && pytest -q)         # 111 unit + API tests
 python evals/run_evals.py         # 6 research-based memory scenarios, run from the repo root, exits non-zero on regression
 ```
 
 | Check | Result (last run) |
 | --- | --- |
-| Unit + API tests | ✅ **109 passed** — memory lifecycle, TTL, supersede, forget, secret refusal, tenant isolation, extraction, harness turn, audit, model answer seam and fallback, embeddings (deterministic, Foundry client, failure fallback), vector-search candidates (local, Cosmos query shape, extras, failure fallback), knowledge retrieval (client parsing, endpoint, harness step, model prompt, failure fallback), review approve/reject, hard purge and admin token, purge job client, export, usage, turn limit and item cap, metrics, prompt guard, MCP protocol and all seven tools, API round-trip, eval endpoint |
+| Unit + API tests | ✅ **111 passed** — memory lifecycle, TTL, supersede, forget, secret refusal, tenant isolation, extraction, harness turn, audit, model answer seam and fallback, embeddings (deterministic, Foundry client, failure fallback), vector-search candidates (local, Cosmos query shape, extras, failure fallback), knowledge retrieval (client parsing, endpoint, harness step, model prompt, failure fallback), review approve/reject, hard purge and admin token, purge job client, export, usage, turn limit and item cap, metrics, prompt guard, MCP protocol and all seven tools, API round-trip, eval endpoint, console security headers |
 | Eval gate | ✅ **6 / 6 passed** — recall accuracy **1.00**, stale-memory violations **0** |
 | Bicep compile | ✅ **0 errors** (Bicep CLI 0.50.24) for `main.bicep`, `infra/policy/baseline.bicep`, `infra/security/defender.bicep`, and the dev/stage/prod parameter files (`build-params`). CI runs the same checks. |
 | MCP client check | ✅ official MCP Python SDK client against the live API: initialize, list tools, remember, recall, `chat_turn`, secret refusal (`isError`), list, forget |
@@ -540,8 +542,9 @@ azure-ecosphere/
 │   │   ├── evals.py                golden-set runner (shared by CLI and console)
 │   │   ├── store.py                MemoryStore protocol + local InMemoryStore
 │   │   ├── store_cosmos.py         Azure Cosmos DB adapter (managed identity)
-│   │   └── console/                zero-dependency web console: demo, memory, audit, evals
-│   ├── tests/                      109 unit + API tests
+│   │   └── console/                built React console served by the API (built by Vite, do not edit by hand)
+│   ├── console-ui/                 React 19 + Vite source for the console: demo, memory, audit, evals
+│   ├── tests/                      111 unit + API tests
 │   ├── Dockerfile                  container image for Azure Container Apps
 │   └── requirements*.txt           runtime, dev, Azure extras
 ├── memory/
@@ -605,7 +608,7 @@ azure-ecosphere/
 | **4 · Copilot + improvement loop** | Foundry agent wiring, Copilot Studio / Teams channel, Microsoft 365 Copilot plugin, Agent Optimizer loop | 🟡 Tool spec + human review endpoint + MCP knowledge/review tools done; portal wiring documented, not verified live |
 | **5 · Continuity and scale** | Cosmos multi-region option, Front Door Standard failover option, failover drill, load test, cost per 1,000 conversations | 🟡 Template options and load test script written; the drill and cost are not measured |
 
-**Verified today:** 109 tests pass · eval gate 6/6 pass · Bicep compiles with 0 errors (main template, policy baseline, Defender template, dev/stage/prod parameter files) · OpenAPI tool spec is valid YAML · the local console shows the knowledge step and citations in a browser (with a stub Search client, since Azure Search is not configured locally) · `samples/agent_client.py` runs a 10-step demo against the live API · MCP tools work over HTTP (see tests and [docs/mcp.md](docs/mcp.md)).
+**Verified today:** 111 tests pass · eval gate 6/6 pass · Bicep compiles with 0 errors (main template, policy baseline, Defender template, dev/stage/prod parameter files) · OpenAPI tool spec is valid YAML · the local console shows the knowledge step and citations in a browser (with a stub Search client, since Azure Search is not configured locally) · `samples/agent_client.py` runs a 10-step demo against the live API · MCP tools work over HTTP (see tests and [docs/mcp.md](docs/mcp.md)).
 **Not verified yet:** a live `azd up` against an Azure subscription (no Azure credentials in the build environment), live Foundry model, embedding, and Search calls (covered with fake transports only), Cosmos DB vector search against a live account (the query is checked with a fake container), API Management policy evaluation, the policy and Defender assignments, the Front Door failover, the optional purge job run, the Foundry agent and Copilot portal steps, a restore drill, and the cost per 1,000 conversations. The default answer is deterministic and the extractor is rule-based so anyone can run the full flow offline.
 
 ---
@@ -661,6 +664,12 @@ It is a **reference harness**: the memory core is tested and the infrastructure 
 </details>
 
 <details>
+<summary><strong>How is the console secured? Does it support Web3 wallets?</strong></summary>
+
+The console loads only scripts and styles served by this API. There is no CDN and no inline script or style. FastAPI adds a strict `Content-Security-Policy` (`default-src 'self'`, `script-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, a tight `Permissions-Policy`, and `Cache-Control: no-cache` on the page. Identity never comes from the browser: the gateway injects `X-Ecosphere-Tenant` and `X-Ecosphere-User` from the validated Entra ID token. Wallet login (Web3) is not included. It adds no protection here and would add another login path to secure. Use Entra ID at the gateway.
+</details>
+
+<details>
 <summary><strong>Why the name Ecosphere?</strong></summary>
 
 An ecosphere is a complete, self-sustaining environment. Ecosphere is the complete environment for Azure AI agents: memory, knowledge, identity, governance, observability, and deployment — all inside your own cloud tenant. **Personalized** because memory makes every agent answer for this user, this team, this tenant.
@@ -684,13 +693,14 @@ An ecosphere is a complete, self-sustaining environment. Ecosphere is the comple
 - 🔌 Building a Foundry Agent Service memory adapter or Copilot channel? Open a draft PR early.
 - 📖 Design changes go in `docs/adr/` as a one-page decision record first.
 - Run `cd src/api && pytest -q` and `python evals/run_evals.py` before you push. CI runs both, plus a Bicep compile.
+- Change the console in `src/api/console-ui/`, then run `npm install && npm run build` there. Commit the rebuilt files in `src/api/app/console/`. The server does not need Node at runtime.
 - Found a security problem? Report it privately — see [SECURITY.md](SECURITY.md).
 
 ---
 
 ## 🧰 Tech stack and keywords
 
-**Stack:** Python 3.12 · FastAPI · Pydantic v2 · Azure Container Apps · Azure Cosmos DB (NoSQL) · Microsoft Foundry · Foundry Agent Service · Foundry IQ (Azure AI Search) · Azure OpenAI · Microsoft Agent Framework · Model Context Protocol (MCP) · Microsoft Copilot Studio · Microsoft 365 Copilot · Microsoft Entra ID · Azure Key Vault · Azure API Management · Azure Front Door · Azure Monitor · Application Insights · Log Analytics · Azure Policy · Defender for Cloud · Microsoft Purview · Bicep · Azure Developer CLI (`azd`) · GitHub Actions · Docker
+**Stack:** Python 3.12 · FastAPI · Pydantic v2 · React 19 · Vite · Azure Container Apps · Azure Cosmos DB (NoSQL) · Microsoft Foundry · Foundry Agent Service · Foundry IQ (Azure AI Search) · Azure OpenAI · Microsoft Agent Framework · Model Context Protocol (MCP) · Microsoft Copilot Studio · Microsoft 365 Copilot · Microsoft Entra ID · Azure Key Vault · Azure API Management · Azure Front Door · Azure Monitor · Application Insights · Log Analytics · Azure Policy · Defender for Cloud · Microsoft Purview · Bicep · Azure Developer CLI (`azd`) · GitHub Actions · Docker
 
 **Topics:** AI as a Service (AIaaS) · agent memory · long-term memory · procedural memory · AI agents · enterprise AI · Microsoft Foundry harness · Azure reference architecture · RAG · grounding · LLMOps · evaluation · guardrails · multi-tenant · serverless · AZ-305 · Azure Solutions Architect · memory-as-a-service · cloud harness · personalized AI
 
