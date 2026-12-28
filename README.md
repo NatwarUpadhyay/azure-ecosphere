@@ -205,19 +205,21 @@ sequenceDiagram
 
 ## 🖥 See the console
 
-One page, three tabs, zero dependencies. The flow strip at the top shows each step of the last turn. Press **▶ Run full demo** to script the whole story: remember → recall in a new session → supersede → recall → forget → recall is empty → procedure → refuse a secret.
+One page, three tabs, zero dependencies. The flow strip at the top shows each step of the last turn: message, extract, remember, recall, knowledge (optional), and answer. Press **▶ Run full demo** to script the whole story: remember → recall in a new session → supersede → recall → forget → recall is empty → procedure → refuse a secret.
+
+Screenshots below are from version 0.6.0, in local mode with no Azure account (knowledge is off, so that step is dimmed).
 
 **Agent demo — the flow, step by step**
 
-![Ecosphere console: flow strip and chat transcript. First turn stores 'I prefer EUR currency and short answers.' as profile memory with key currency. A new session with no chat history recalls the same fact from memory.](docs/assets/console-demo.png)
+![Ecosphere console, version 0.6.0: six-step flow strip (message, extract, remember, recall, knowledge, answer) and chat transcript. The first turn stores 'I prefer EUR currency and short answers.' as profile memory with key currency. A new session with no chat history recalls the same fact from memory.](docs/assets/console-demo.png)
 
 **Memory & audit — what is stored and who touched it**
 
-![Ecosphere console Memory tab: add-memory form, stored procedure memory, and the audit trail showing recalled, refused secret, remembered, and forgot events.](docs/assets/console-memory.png)
+![Ecosphere console, version 0.6.0, Memory & audit tab: add-memory form, stored procedure memory, and the audit trail showing recalled, refused secret, remembered, and forgot events.](docs/assets/console-memory.png)
 
 **Eval gate — run the research scenarios from the browser**
 
-![Ecosphere console Eval gate tab: PASS with 6 of 6 scenarios, recall accuracy 1.00, zero stale violations.](docs/assets/console-evals.png)
+![Ecosphere console, version 0.6.0, Eval gate tab: PASS with 6 of 6 scenarios, recall accuracy 1.00, zero stale violations.](docs/assets/console-evals.png)
 
 ---
 
@@ -286,7 +288,7 @@ python evals/run_evals.py         # 6 research-based memory scenarios, run from 
 | Eval gate | ✅ **6 / 6 passed** — recall accuracy **1.00**, stale-memory violations **0** |
 | Bicep compile | ✅ **0 errors** (Bicep CLI 0.50.24) for `main.bicep`, `infra/policy/baseline.bicep`, `infra/security/defender.bicep`, and the dev/stage/prod parameter files (`build-params`). CI runs the same checks. |
 | MCP client check | ✅ official MCP Python SDK client against the live API: initialize, list tools, remember, recall, `chat_turn`, secret refusal (`isError`), list, forget |
-| Live API + console check | ✅ version 0.6.0 health and OpenAPI schema checked against a local server; the console demo, memory tab, audit tab, and eval gate tab were checked in a real browser on version 0.5.0; the sample client and MCP tool calls were checked on the live API |
+| Live API + console check | ✅ version 0.6.0 health and OpenAPI schema checked against a local server; the console demo, memory tab, audit tab, and eval gate tab were checked in a real browser on version 0.6.0, and the screenshots above were taken there; the sample client and MCP tool calls were checked on the live API |
 
 The eval gate runs the real `MemoryService` with a deterministic clock. Scenarios live in [`evals/golden-set.jsonl`](evals/golden-set.jsonl); thresholds in [`evals/thresholds.json`](evals/thresholds.json). CI (`.github/workflows/ci.yml`) runs both on every push and pull request.
 
