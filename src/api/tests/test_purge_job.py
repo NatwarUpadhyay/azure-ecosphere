@@ -73,3 +73,22 @@ def test_main_returns_1_on_network_error():
         raise urllib.error.URLError("connection refused")
 
     assert main(ENV, opener=opener) == 1
+
+
+def test_purge_job_runs_as_a_module_and_fails_without_configuration():
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    env = {key: value for key, value in os.environ.items() if not key.startswith("ECOSPHERE_")}
+    result = subprocess.run(
+        [sys.executable, "-m", "app.purge_job"],
+        cwd=Path(__file__).resolve().parents[1],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert result.returncode == 1
+    assert "ECOSPHERE_API_URL and ECOSPHERE_ADMIN_TOKEN are required" in result.stderr
