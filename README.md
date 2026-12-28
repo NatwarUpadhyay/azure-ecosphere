@@ -56,7 +56,7 @@
 
 It combines two things in one repo:
 
-1. **A memory service** — a small HTTP API (`src/api`) with four memory types (session, profile, procedural, episodic), a full lifecycle (remember → supersede → recall → forget → consolidate), TTL, secret refusal, tenant isolation, and an audit trail.
+1. **A memory service** — a small HTTP API (`src/api`) with four memory types (session, profile, episode, procedure), a full lifecycle (remember → supersede → recall → forget → consolidate), TTL, secret refusal, tenant isolation, and an audit trail.
 2. **An Azure reference stack** — Bicep modules and an `azd` project (`infra/bicep`, `azure.yaml`) that deploy the API, Azure Cosmos DB, Microsoft Foundry (account, project, chat model), Key Vault, Storage, Log Analytics, Application Insights, managed identity, and RBAC into **your own tenant**.
 
 It sits beside **Microsoft Foundry Agent Service, Foundry IQ, Azure OpenAI, and Microsoft Copilot Studio** — it does not replace them. It is the **memory + harness layer** that companies copy instead of building the same glue in every project.
@@ -143,7 +143,7 @@ It sits beside **Microsoft Foundry Agent Service, Foundry IQ, Azure OpenAI, and 
 
 ## 🧠 What you get
 
-- 🧠 **Four memory types** — session, profile, procedural, episodic. Grounded in 2025–2026 agent-memory research (see [docs/memory-design.md](docs/memory-design.md)).
+- 🧠 **Four memory types** — session, profile, episode, procedure. Grounded in 2025–2026 agent-memory research (see [docs/memory-design.md](docs/memory-design.md)).
 - 🔁 **Memory lifecycle** — remember, supersede, recall (ranked by keyword, entity, confidence, recency, usage), forget, consolidate, sweep expired.
 - 🛡 **Governance built in** — secret refusal, TTL defaults per type, audit events for every memory read, write, and delete, tenant and user isolation (tested).
 - 🔎 **Grounded knowledge plan** — Foundry IQ (Azure AI Search) knowledge base with permission-aware citations, Azure depth step, next in the roadmap.
@@ -171,7 +171,7 @@ It sits beside **Microsoft Foundry Agent Service, Foundry IQ, Azure OpenAI, and 
 **The flow in words**
 
 1. 👤 A user talks to the agent from the **web console, Microsoft Teams, Microsoft 365 Copilot, or your own app**.
-2. 🚪 Traffic enters through **Azure Front Door + WAF** and **API Management**, which validate identity, apply quotas and token limits, and inject `X-Ecosphere-Tenant` and `X-Ecosphere-User`. The API never trusts identity from the body.
+2. 🚪 Traffic enters through the **optional Azure Front Door + WAF** and **optional API Management** gateway (both off by default; turn them on in your parameters). They validate identity, apply quotas and token limits, and inject `X-Ecosphere-Tenant` and `X-Ecosphere-User`. The API never trusts identity from the body. Without a gateway, the caller sends those two headers.
 3. 🤖 **Microsoft Foundry Agent Service** runs the agent with a model from **Foundry Models / model router** and allows only approved tools (Toolboxes, MCP, Functions).
 4. 🧠 Before the model answers, the **Ecosphere Memory API** recalls the user's profile, relevant episodes, and relevant procedures. **Foundry IQ** adds permission-aware knowledge with citations.
 5. ✍️ After the answer, new durable facts are written back to memory; a same-key write **supersedes** the old value.
@@ -248,7 +248,6 @@ Open **http://localhost:8000** for the memory console, then either press **▶ R
 
 ```bash
 API=http://localhost:8000
-H='-H "X-Ecosphere-Tenant: contoso" -H "X-Ecosphere-User: u_482" -H "Content-Type: application/json"'
 
 curl -s -X POST $API/v1/memory/remember -H "X-Ecosphere-Tenant: contoso" -H "X-Ecosphere-User: u_482" \
   -H "Content-Type: application/json" \
@@ -300,6 +299,8 @@ azd auth login
 azd env new ecosphere-dev
 azd up
 ```
+
+> The Bicep compiles with zero errors, but a live `azd up` has **not** been run yet. See the status note below before you rely on it.
 
 Bicep deploys, in one resource group:
 
@@ -353,7 +354,7 @@ Base URL: `http://localhost:8000` locally, or your Container Apps URL after depl
 | `POST` | `/v1/admin/purge` | Hard-delete inactive items past the retention window. Needs `ECOSPHERE_ADMIN_TOKEN` and the `X-Ecosphere-Admin-Token` header; `503` when no token is set. |
 | `GET` | `/v1/usage` | Counters and limits for this tenant and user (turns today, items, refusals, model answers, embeddings, knowledge queries, reviews, purges). |
 | `GET` | `/metrics` | Prometheus text metrics (`ecosphere_turns_total`, per-tenant turns today, uptime). Keep it private at the gateway. |
-| `POST` | `/mcp` | Model Context Protocol endpoint (JSON-RPC over HTTP). Tools: `remember`, `recall`, `forget`, `list_memories`, `chat_turn`. Uses the same identity headers. See [docs/mcp.md](docs/mcp.md). |
+| `POST` | `/mcp` | Model Context Protocol endpoint (JSON-RPC over HTTP). Tools: `remember`, `recall`, `forget`, `list_memories`, `chat_turn`, `query_knowledge`, `review_memory`. Uses the same identity headers. See [docs/mcp.md](docs/mcp.md). |
 | `POST` | `/v1/evals/run` | Run the golden-set eval gate now and return scores per scenario. |
 | `GET` | `/` | Memory console (Agent demo, Memory & audit, Eval gate). |
 
@@ -490,7 +491,7 @@ Memory types: `session` (1 day TTL) · `profile` (180 days) · `episode` (30 day
 | **One active item per key slot** | A new write to the same `type` + `key` supersedes the old item; the old item is kept for audit, hidden from recall. |
 | **TTL per memory type** | Policy defaults apply unless the request sets `ttl_days`. Expired items leave recall and are marked `expired` by sweep/consolidation. |
 | **Secrets are refused** | Password, API key, bearer token, and AWS-key patterns are rejected with `422` and audited — never stored. |
-| **Forget is immediate** | Items are hidden from recall at once, marked `deleted`, purged by the scheduled job, and re-checked by the stale-memory eval. |
+| **Forget is immediate** | Items are hidden from recall at once, marked `deleted`, purged later by `POST /v1/admin/purge` (run it on a schedule), and re-checked by the stale-memory eval. |
 | **Tenant and user isolation** | Tested. One tenant cannot recall another tenant's or another user's memory. |
 | **Default recall ranking** | Keyword overlap + entity match + confidence + recency + usage. Profile memory is recalled by default. |
 
@@ -634,13 +635,13 @@ Yes. Tenant and user come from gateway headers, Cosmos DB is partitioned by `/te
 <details>
 <summary><strong>What stops the agent from storing secrets or personal data it should not?</strong></summary>
 
-The API refuses credential-like content with `422` and writes an audit event. Retention is controlled by TTL policy. Users can forget one item, one key slot, or everything. Phase 2–3 adds Purview classification and stricter tenant policies.
+The API refuses credential-like content with `422` and writes an audit event. Retention is controlled by TTL policy. Users can forget one item, one key slot, or everything. Purview classification and stricter tenant policies are on the roadmap.
 </details>
 
 <details>
 <summary><strong>Can I use it from Claude Desktop, Cursor, or VS Code?</strong></summary>
 
-Yes. `POST /mcp` speaks the Model Context Protocol, so any MCP client can call `remember`, `recall`, `forget`, `list_memories`, and `chat_turn`. Add the URL and the two identity headers to your client config — see [docs/mcp.md](docs/mcp.md). The endpoint is tested over HTTP; a live run inside each client is not verified yet.
+Yes. `POST /mcp` speaks the Model Context Protocol, so any MCP client can call `remember`, `recall`, `forget`, `list_memories`, `chat_turn`, `query_knowledge`, and `review_memory`. Add the URL and the two identity headers to your client config — see [docs/mcp.md](docs/mcp.md). The endpoint is tested over HTTP; a live run inside each client is not verified yet.
 </details>
 
 <details>

@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-25
+- **Update (2026-12-28):** two tools were added after this decision: `query_knowledge` and `review_memory`. The endpoint now serves seven tools.
 
 ## Context
 
