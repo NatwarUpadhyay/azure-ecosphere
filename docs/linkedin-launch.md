@@ -1,5 +1,7 @@
 # Ecosphere — LinkedIn Launch Plan
 
+> See also: [architecture-roadmap.md](architecture-roadmap.md) §6 for the v2 launch plan — the 60-second visitor journey, updated post drafts, and a carousel built around the HLD, LLD, and six-phase roadmap.
+
 ## Assets
 
 1. **Architecture image** — the system context diagram from `docs/architecture.md`.

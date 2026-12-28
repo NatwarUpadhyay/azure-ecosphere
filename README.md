@@ -32,6 +32,7 @@
 - [😤 The problem it solves](#-the-problem-it-solves)
 - [🧠 What you get](#-what-you-get)
 - [🧭 Architecture and flow diagram](#-architecture-and-flow-diagram)
+- [🗺 Architecture roadmap — HLD and LLD in six phases](#-architecture-roadmap--hld-and-lld-in-six-phases)
 - [🖥 See the console](#-see-the-console)
 - [🚀 Quick start (2 minutes, no Azure needed)](#-quick-start-2-minutes-no-azure-needed)
 - [🧾 Evaluate this repo in 5 minutes](#-evaluate-this-repo-in-5-minutes)
@@ -159,7 +160,7 @@ It sits beside **Microsoft Foundry Agent Service, Foundry IQ, Azure OpenAI, and 
 - 🔌 **MCP endpoint** — `POST /mcp` speaks the Model Context Protocol (JSON-RPC over HTTP, no extra dependency). Claude Desktop, Cursor, VS Code, and other MCP clients get seven tools: `remember`, `recall`, `forget`, `list_memories`, `chat_turn`, `query_knowledge`, and `review_memory`. Same headers, audit, secret refusal, and limits as REST. See [docs/mcp.md](docs/mcp.md).
 - ☁ **Infrastructure as code** — 12 Bicep modules (monitoring, identity, Key Vault, Storage, Cosmos DB with vector index and data-plane role, Foundry with chat and embedding deployments, Azure AI Search with data-reader role, Container Apps, RBAC, optional private network with Container Apps VNet integration, optional API Management gateway, optional Front Door) + `azd` project + subscription-scope policy baseline. Compiles with zero errors.
 - 🖥 **Product page and console** — one page built with React 19 and Vite (source in `src/api/console-ui`, production bundle checked in). It opens with the pitch, the animated globe, five verified numbers, four feature cards, and the vision, then runs the live demo: the whole turn as a flow (Message → Extract → Remember → Recall → Knowledge → Answer), a chat demo with a step trace per turn, stored memory, the audit trail, and a one-click **eval gate**. It uses the Ecosphere globe as its logo, a plain ink-and-Azure-blue palette, scroll-reveal cards, a scroll progress bar, and no third-party scripts. See [Console security](#-faq).
-- 📚 **Documents that explain the design** — architecture, AZ-305 mapping, memory design, adoption guide, MCP guide, private network guide, six ADRs, and a LinkedIn launch plan.
+- 📚 **Documents that explain the design** — architecture, AZ-305 mapping, memory design, adoption guide, MCP guide, private network guide, six ADRs, a LinkedIn launch plan, and the [architecture roadmap](docs/architecture-roadmap.md): the high-level and low-level design of this prototype, plus a six-phase plan with exit gates to turn it into an enterprise platform.
 - 🐳 **Container image** — `src/api/Dockerfile` for Azure Container Apps or any container host.
 
 ---
@@ -200,6 +201,31 @@ sequenceDiagram
     AG-->>U: answer with citations
     AG--)GW: traces, tokens, latency
 ```
+
+---
+
+## 🗺 Architecture roadmap — HLD and LLD in six phases
+
+The full plan lives in **[docs/architecture-roadmap.md](docs/architecture-roadmap.md)**. It is written for both readers: a reviewer who wants the whole design, and a builder who takes the next phase.
+
+- **Baseline (this prototype, v0.6.0):** the high-level design (components and how they connect) and the low-level design (request path, memory lifecycle, the actual recall score formula, store contract, limits, and gates) as built.
+- **Gap register:** 16 named gaps between a prototype and an enterprise platform, each mapped to a phase.
+- **Target HLD:** edge, gateway, runtime, data plane, governance control plane, and observability, with non-functional targets (availability, latency, RPO/RTO, tenancy, security, cost, memory quality).
+- **Six phases, each with scope, HLD change, LLD detail, exit gate, effort estimate, and risks:**
+
+| Phase | Theme | Exit gate in one line |
+| --- | --- | --- |
+| 1 | Verified cloud foundation | `azd up` run for real; smoke test, restore drill, load test, and cost per 1,000 turns recorded |
+| 2 | Memory quality engine | 50+ eval scenarios in CI, explainable recall scores, dedupe and contradiction rules, extractor v2 in shadow mode |
+| 3 | Governance control plane | Per-tenant policy engine, agent registry, team memory ACLs, tamper-evident audit, admin API with Entra ID, DSAR flow |
+| 4 | Reliability, scale, and cost | Distributed limits, idempotency, failover drill with measured RTO/RPO, SLOs and alerts, threat model, cost model |
+| 5 | Ecosystem and channels | Python, .NET, and TypeScript SDKs, native Foundry tool registration, MCP scopes, Copilot Studio / Teams kit, API versioning |
+| 6 | Assurance and certification readiness | Control matrix, privacy pack, residency evidence, automated evidence manifest, reproducible benchmark |
+
+- **Why this is more than an MVP:** a side-by-side table of what a typical demo has, what this repo has today, and what the roadmap adds.
+- **LinkedIn launch plan v2:** the 60-second visitor journey from the landing page to the demo to this roadmap, plus launch post drafts and a carousel outline. No claim goes out without evidence in the repo.
+
+The status table at the end of this README records what is verified today. The roadmap records what comes next and how each phase is proven.
 
 ---
 
@@ -579,6 +605,7 @@ azure-ecosphere/
 │   └── defender.bicep              subscription-scope Defender for Cloud plans
 ├── docs/
 │   ├── architecture.md             reference architecture + request flow
+│   ├── architecture-roadmap.md     HLD + LLD of the prototype + six-phase plan with exit gates
 │   ├── adoption-guide.md           founder, product team, and enterprise paths + checklist
 │   ├── az-305-mapping.md           full domain mapping
 │   ├── memory-design.md            memory model + research grounding
@@ -587,7 +614,7 @@ azure-ecosphere/
 │   ├── enterprise-baseline.md      API Management gateway, policy baseline, Defender, purge job
 │   ├── continuity.md               restore/failover runbook, load test, cost method
 │   ├── network.md                  optional VNet, private DNS zones, private endpoints, VNet integration
-│   ├── linkedin-launch.md          launch post, carousel, demo script
+│   ├── linkedin-launch.md          launch post, carousel, demo script (v2 plan in architecture-roadmap.md §6)
 │   ├── adr/                        decision records (six: Bicep+azd, store, harness turn, model seam, governance, MCP)
 │   └── assets/                     hero image, architecture/lifecycle diagrams, console screenshots
 ├── samples/
@@ -613,6 +640,8 @@ azure-ecosphere/
 | **3 · Enterprise harness (rest)** | API Management AI gateway module, Azure Policy baseline, Defender for Cloud template, dev/stage/prod parameter files + deploy workflow, optional scheduled purge job | 🟡 In repo: compiles / tested; live deploy, the purge job run, and Defender plans not verified |
 | **4 · Copilot + improvement loop** | Foundry agent wiring, Copilot Studio / Teams channel, Microsoft 365 Copilot plugin, Agent Optimizer loop | 🟡 Tool spec + human review endpoint + MCP knowledge/review tools done; portal wiring documented, not verified live |
 | **5 · Continuity and scale** | Cosmos multi-region option, Front Door Standard failover option, failover drill, load test, cost per 1,000 conversations | 🟡 Template options and load test script written; the drill and cost are not measured |
+
+The table above lists what is built in this repo today. The next steps — from a verified Azure deployment to a governance control plane, multi-region drills, SDKs, and an assurance pack — are planned phase by phase, with HLD, LLD, and exit gates, in **[docs/architecture-roadmap.md](docs/architecture-roadmap.md)**.
 
 **Verified today:** 111 tests pass · eval gate 6/6 pass · Bicep compiles with 0 errors (main template, policy baseline, Defender template, dev/stage/prod parameter files) · OpenAPI tool spec is valid YAML · the local console shows the knowledge step and citations in a browser (with a stub Search client, since Azure Search is not configured locally) · `samples/agent_client.py` runs a 10-step demo against the live API · MCP tools work over HTTP (see tests and [docs/mcp.md](docs/mcp.md)).
 **Not verified yet:** a live `azd up` against an Azure subscription (no Azure credentials in the build environment), live Foundry model, embedding, and Search calls (covered with fake transports only), Cosmos DB vector search against a live account (the query is checked with a fake container), API Management policy evaluation, the policy and Defender assignments, the Front Door failover, the optional purge job run, the Foundry agent and Copilot portal steps, a restore drill, and the cost per 1,000 conversations. The default answer is deterministic and the extractor is rule-based so anyone can run the full flow offline.
