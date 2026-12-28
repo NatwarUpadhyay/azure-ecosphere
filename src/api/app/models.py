@@ -225,6 +225,13 @@ class EvalRunResponse(BaseModel):
     results: list[EvalScenarioResult]
 
 
+class ContextRequest(BaseModel):
+    """Body for POST /v1/memory/context: preview the context packet for one message."""
+
+    message: str = Field(min_length=1, max_length=4000)
+    budget_tokens: int | None = Field(default=None, ge=64, le=8192)
+
+
 class PlanRequest(BaseModel):
     """Body for POST /v1/cloud/plan and the plan_deployment MCP tool."""
 

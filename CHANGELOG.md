@@ -4,6 +4,55 @@ All notable changes to Ecosphere are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] — 2026-12-28
+
+Adds the context packet preview (context engineering made visible), the
+harness vocabulary guides, and LinkedIn post drafts with an ATS keyword bank.
+
+**Release scope and honesty note.** Verified locally with no Azure account:
+269 tests at 99% branch coverage, a 6-scenario memory eval gate, a 12-scenario
+planner eval gate, a docs check, a gzip bundle-size budget, and the console
+checked in a real browser (including the new Context tab at desktop and phone
+widths). The Azure stack compiles with zero Bicep errors. A live `azd up`,
+live Foundry/Search/Cosmos calls, failover, and cost per 1,000 turns are
+**not verified yet** — see [docs/release-checklist.md](docs/release-checklist.md).
+The context preview is the assembled harness context, not a trace of a live
+model call; token counts are a chars/4 estimate.
+
+### Added
+
+- **Context packet preview** (`POST /v1/memory/context`, console **Context**
+  tab): assembles the blocks that enter the model window for one message —
+  instructions, recalled memory in score order, knowledge passages, user
+  message — against a token budget (64–8192, default 1024). Items that do not
+  fit are listed as dropped with a reason. A SHA-256 `context_hash` covers the
+  message, budget, and included/dropped ids. Read-only (recall runs with
+  `consume=False`), no model call, audited as `memory.context.preview`;
+  secret-like messages are refused (`422`) and audited.
+- **Docs**: [docs/context-engineering.md](docs/context-engineering.md),
+  [docs/agent-harness.md](docs/agent-harness.md) (harness, loop, guardrails,
+  evals, tools and permissions mapped to code),
+  [ADR 0009](docs/adr/0009-context-packet-preview.md), and
+  [docs/linkedin-posts.md](docs/linkedin-posts.md) (three post drafts and an
+  ATS keyword bank with a "where it is real in the repo" table).
+
+### Changed
+
+- 21 API routes (was 20); 269 tests (was 250); 9 decision records (was 8).
+  Version 1.2.0 in the API, package, console, OpenAPI spec, and `azure.yaml`.
+- Telemetry counters now expose `plans_created`, `plan_decisions`, and
+  `context_previews` in `/v1/usage` and `/metrics`.
+- Console bundle: 85.8 kB JS and 8.4 kB CSS gzip, inside the CI size budget.
+
+### Known limits
+
+- The token count is a chars/4 estimate, not the provider tokenizer; prompt
+  caching and model-side limits are not measured.
+- `POST /v1/memory/turn` does not return the context packet yet; the endpoint
+  is the preview surface.
+- No autonomous multi-step tool loop or sub-agents, no live Azure proof, and
+  identity headers stay trusted until an API gateway is in front.
+
 ## [1.1.0] — 2026-12-28
 
 Adds the intent-to-cloud planner and a tamper-evident audit hash chain.
@@ -129,5 +178,6 @@ Before 1.0.0 the repo was built in local commits: walking skeleton, memory
 depth, enterprise harness, Copilot and improvement-loop wiring, and continuity
 options. See `git log` for the full history.
 
+[1.2.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.2.0
 [1.1.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.1.0
 [1.0.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.0.0

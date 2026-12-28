@@ -17,9 +17,15 @@ from __future__ import annotations
 import re
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Callable, Iterable
+from typing import Any, Callable, Iterable
 
 from .audit import AuditLog
+from .context_packet import (
+    DEFAULT_BUDGET_TOKENS,
+    MAX_KNOWLEDGE_PASSAGES,
+    MAX_MEMORY_ITEMS,
+    build_context_packet,
+)
 from .embeddings import (
     EmbeddingError,
     EmbeddingModel,
@@ -246,8 +252,13 @@ class MemoryService:
         query: str = "",
         types: Iterable[MemoryType | str] | None = None,
         limit: int = 5,
+        consume: bool = True,
     ) -> list[RecallHit]:
-        """Return the most relevant active memories for a turn."""
+        """Return the most relevant active memories for a turn.
+
+        Pass ``consume=False`` for a preview (for example a context packet):
+        scores stay the same, but use counts, audit, and telemetry do not change.
+        """
         now = self._now()
         query_tokens = set(tokenize(query)) if query else set()
         query_vector = self._query_vector(query) if query else []
@@ -299,19 +310,20 @@ class MemoryService:
         hits.sort(key=lambda hit: (hit.score, hit.item.updated_at), reverse=True)
         hits = hits[:limit]
 
-        for hit in hits:
-            hit.item.last_used_at = now
-            hit.item.use_count += 1
-            self._store.put(hit.item)
+        if consume:
+            for hit in hits:
+                hit.item.last_used_at = now
+                hit.item.use_count += 1
+                self._store.put(hit.item)
 
-        self._audit.record(
-            "memory.recall",
-            tenant_id=tenant_id,
-            user_id=user_id,
-            query=query,
-            returned=[hit.item.id for hit in hits],
-        )
-        self.telemetry.count("recalls", tenant_id=tenant_id, user_id=user_id)
+            self._audit.record(
+                "memory.recall",
+                tenant_id=tenant_id,
+                user_id=user_id,
+                query=query,
+                returned=[hit.item.id for hit in hits],
+            )
+            self.telemetry.count("recalls", tenant_id=tenant_id, user_id=user_id)
         return hits
 
     def list_items(
@@ -512,6 +524,81 @@ class MemoryService:
             except Exception:
                 pass
         return deterministic_embedding(query)
+
+    # -- context engineering --------------------------------------------------
+
+    def preview_context(
+        self,
+        *,
+        tenant_id: str,
+        user_id: str,
+        message: str,
+        knowledge: Any = None,
+        budget_tokens: int | None = None,
+    ) -> dict:
+        """Build the context packet for one message. No model call, no memory write.
+
+        Retrieval runs read-only (``consume=False``); the preview itself is audited.
+        """
+        text = (message or "").strip()
+        if not text:
+            raise InvalidMemoryRequest("message must not be empty")
+        if looks_sensitive(text):
+            self._audit.record("memory.context.rejected", tenant_id=tenant_id, user_id=user_id, reason="secret")
+            raise SensitiveContentError("The message looks like it contains a secret. Remove it and try again.")
+
+        hits = self.recall(
+            tenant_id=tenant_id,
+            user_id=user_id,
+            query=text,
+            limit=MAX_MEMORY_ITEMS,
+            consume=False,
+        )
+        citations: list[dict] = []
+        knowledge_error: str | None = None
+        if knowledge is not None:
+            try:
+                raw_hits = knowledge.search(text, top=MAX_KNOWLEDGE_PASSAGES)
+            except Exception as exc:  # knowledge is optional: keep the preview useful
+                knowledge_error = type(exc).__name__
+            else:
+                citations = [
+                    {
+                        "id": str(hit.get("id", "")),
+                        "title": str(hit.get("title", "")),
+                        "content": str(hit.get("content", "")),
+                    }
+                    for hit in raw_hits
+                ]
+
+        packet = build_context_packet(
+            message=text,
+            hits=[
+                {
+                    "id": hit.item.id,
+                    "type": hit.item.type.value,
+                    "key": hit.item.key,
+                    "content": hit.item.content,
+                    "score": hit.score,
+                }
+                for hit in hits
+            ],
+            citations=citations,
+            knowledge_configured=knowledge is not None,
+            knowledge_error=knowledge_error,
+            budget_tokens=budget_tokens or DEFAULT_BUDGET_TOKENS,
+        )
+        self._audit.record(
+            "memory.context.preview",
+            tenant_id=tenant_id,
+            user_id=user_id,
+            context_hash=packet["context_hash"],
+            memory_included=packet["counts"]["memory_included"],
+            memory_dropped=packet["counts"]["memory_dropped"],
+            used_tokens=packet["token_budget"]["used_tokens"],
+        )
+        self.telemetry.count("context_previews", tenant_id=tenant_id, user_id=user_id)
+        return packet
 
     # -- intent-to-cloud planner ----------------------------------------------
 

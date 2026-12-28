@@ -17,10 +17,13 @@ this folder and who it is for.
 | Document | What it covers |
 | --- | --- |
 | [Memory design](memory-design.md) | Memory types, TTL, supersede, consolidation, forget, and the research behind them. |
-| [ADR folder](adr/) | Eight architecture decision records (Bicep + azd, local-first store, rule-based extractor, model answer seam, quotas, MCP, intent-to-cloud planner, hash-chained audit). |
+| [ADR folder](adr/) | Nine architecture decision records (Bicep + azd, local-first store, rule-based extractor, model answer seam, quotas, MCP, intent-to-cloud planner, hash-chained audit, context packet preview). |
 | [MCP guide](mcp.md) | The eight MCP tools and how to call them from MCP clients. |
 | [Cloud planner](cloud-planner.md) | Plain-English requirement to a deployment plan: rules, catalog, approval, limits. |
 | [Cost model](cost-model.md) | Cost drivers, the formula, and how to measure cost per 1,000 turns. |
+| [Context engineering](context-engineering.md) | The context packet: what enters the model window, budget, drops, hash, limits. |
+| [Agent harness](agent-harness.md) | Harness, loop, guardrails, tools, evals and observability mapped to the code. |
+| [LinkedIn posts](linkedin-posts.md) | Three post drafts and an ATS keyword bank for AI PM and FDE roles. |
 | [Foundry agent wiring](foundry-agent.md) | How an agent calls the API or the MCP endpoint. |
 
 ## Operations and security

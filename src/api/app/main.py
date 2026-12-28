@@ -9,6 +9,7 @@ Endpoints:
 - GET  /v1/memory/items
 - GET  /v1/memory/audit
 - GET  /v1/memory/audit/verify  verify the audit hash chain for this tenant and user
+- POST /v1/memory/context     context packet preview: what enters the model window (no model call)
 - GET  /v1/memory/export      all memories and audit events for one user
 - POST /v1/memory/consolidate
 - POST /v1/memory/review      human approve/reject for a memory item
@@ -48,6 +49,7 @@ from .mcp import handle_message
 from .planner import PlanRequestError
 from .models import (
     ConsolidateResponse,
+    ContextRequest,
     EvalRunResponse,
     ExportResponse,
     ForgetRequest,
@@ -77,7 +79,7 @@ from .store import InMemoryStore
 from .store_cosmos import CosmosMemoryStore
 from .telemetry import Limits, Telemetry
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 CONSOLE_DIR = Path(__file__).parent / "console"
 
 # Content Security Policy for the console. The React bundle is built with Vite
@@ -323,6 +325,26 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
     ) -> dict:
         """Verify the audit hash chain recorded for this tenant and user."""
         return memory.audit.verify(tenant_id=tenant, user_id=user)
+
+    @app.post("/v1/memory/context")
+    def memory_context(
+        body: ContextRequest,
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> dict:
+        """Preview the context packet for one message. No model call, no memory write."""
+        try:
+            return memory.preview_context(
+                tenant_id=tenant,
+                user_id=user,
+                message=body.message,
+                knowledge=app.state.knowledge,
+                budget_tokens=body.budget_tokens,
+            )
+        except SensitiveContentError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except InvalidMemoryRequest as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.post("/v1/cloud/plan")
     def cloud_plan(

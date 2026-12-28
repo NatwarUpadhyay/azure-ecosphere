@@ -7,12 +7,14 @@ import ChatPanel from "./components/ChatPanel.jsx";
 import MemoryPanel from "./components/MemoryPanel.jsx";
 import EvalsPanel from "./components/EvalsPanel.jsx";
 import PlannerPanel from "./components/PlannerPanel.jsx";
+import ContextPanel from "./components/ContextPanel.jsx";
 import Toast from "./components/Toast.jsx";
 
 const TABS = [
   { id: "chat", label: "Agent demo" },
   { id: "memory", label: "Memory & audit" },
   { id: "planner", label: "Cloud planner" },
+  { id: "context", label: "Context" },
   { id: "evals", label: "Eval gate" },
 ];
 
@@ -422,6 +424,7 @@ export default function App() {
           />
         )}
         {tab === "planner" && <PlannerPanel tenant={tenant} user={user} showToast={showToast} />}
+        {tab === "context" && <ContextPanel tenant={tenant} user={user} showToast={showToast} />}
         {tab === "evals" && <EvalsPanel result={evalResult} running={evalsRunning} onRun={runEvals} />}
         </div>
       </section>

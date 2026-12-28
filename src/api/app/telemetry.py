@@ -34,6 +34,9 @@ COUNTERS = (
     "knowledge_queries",
     "reviews",
     "purges",
+    "plans_created",
+    "plan_decisions",
+    "context_previews",
 )
 
 

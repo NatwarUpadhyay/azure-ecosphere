@@ -14,10 +14,11 @@ We aim to reply within 3 business days and will credit reporters who want it.
 
 | Version | Supported |
 | --- | --- |
-| `1.1.x` | ✅ — current release, security and bug fixes |
+| `1.2.x` | ✅ — current release, security and bug fixes |
+| `1.1.x` | ✅ — security and bug fixes only |
 | `1.0.x` | ✅ — security and bug fixes only |
 | `main` (latest) | ✅ — development |
-| Earlier commits | ❌ — fork or update to `1.1.x` |
+| Earlier commits | ❌ — fork or update to `1.2.x` |
 
 ## Built-in protections
 
@@ -43,6 +44,8 @@ We aim to reply within 3 business days and will credit reporters who want it.
 - **Planner input is untrusted:** secret-like text returns `422`; injection
   phrases return `422`; a plan never deploys and needs a second user to
   approve it.
+- **Context preview:** read-only (no model call, no memory write), audited as
+  `memory.context.preview`, and secret-like messages return `422`.
 - **Private network (optional):** `deployPrivateNetwork = true` with
   `allowPublicDataAccess = false` closes the public data path.
 
