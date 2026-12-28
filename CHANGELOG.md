@@ -4,6 +4,57 @@ All notable changes to Ecosphere are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] — 2026-12-28
+
+Discoverability release: the repo is now readable by AI coding agents, starts
+with one command, and ships ready client configs. No product behaviour
+changed, except tests.
+
+**Release scope and honesty note.** Verified locally with no Azure account:
+285 tests at 99% branch coverage, a 6-scenario memory eval gate, a 12-scenario
+planner eval gate, a docs check, a gzip bundle-size budget, and the console
+checked in a real browser. The Azure stack compiles with zero Bicep errors. A
+live `azd up`, live Foundry/Search/Cosmos calls, failover, and cost per 1,000
+turns are **not verified yet** — see
+[docs/release-checklist.md](docs/release-checklist.md). `compose.yaml` and
+the MCP client configs are checked as files and JSON, not run with Docker
+Desktop or Claude Desktop here. There is no pricing, no paying customer, and
+no pilot ROI case study yet.
+
+### Added
+
+- **[AGENTS.md](AGENTS.md)**, **[CLAUDE.md](CLAUDE.md)** and
+  **[.github/copilot-instructions.md](.github/copilot-instructions.md)** —
+  commands, repo map, ground rules, and recipes for AI coding agents.
+- **[llms.txt](llms.txt)** — the llmstxt.org map of the repo for any LLM.
+- **Agent Skills:** [skills/ecosphere-memory/SKILL.md](skills/ecosphere-memory/SKILL.md)
+  and [skills/ecosphere-cloud-planner/SKILL.md](skills/ecosphere-cloud-planner/SKILL.md).
+- **MCP client configs:** [integrations/mcp/](integrations/mcp/README.md)
+  for Claude Desktop, Cursor, and VS Code.
+- **One-command start:** [compose.yaml](compose.yaml) (`docker compose up --build`)
+  and a [Makefile](Makefile) (`make demo`, `test`, `evals`, `docs`, `console`,
+  `up`, `down`, `smoke`).
+- **[docs/growth-playbook.md](docs/growth-playbook.md)** — what made recent
+  viral AI repos spread, the patterns copied here, a keyword map, and a
+  30-day launch plan.
+- README badges and a **For AI agents** section with a copy-paste prompt and
+  an honest "agent recommendation card".
+- `src/api/tests/test_discoverability.py` (8 tests): llms.txt links resolve,
+  AGENTS.md commands, skill frontmatter, MCP config JSON, compose build path,
+  Makefile tabs and targets, README entry points.
+
+### Changed
+
+- 285 tests (was 277); version 1.4.0 in the API, package, console, OpenAPI
+  spec, and `azure.yaml`; refreshed console and share-card screenshots.
+
+### Known limits
+
+- Docker and MCP client configs were not executed with real Docker Desktop,
+  Claude Desktop, Cursor, or VS Code in this environment.
+- Star counts, forks, and launch results are not measured; the playbook is a
+  plan, not a promise.
+
 ## [1.3.0] — 2026-12-28
 
 Documentation release: every shipped feature and every planned feature is now
@@ -235,6 +286,7 @@ Before 1.0.0 the repo was built in local commits: walking skeleton, memory
 depth, enterprise harness, Copilot and improvement-loop wiring, and continuity
 options. See `git log` for the full history.
 
+[1.4.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.4.0
 [1.3.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.3.0
 [1.2.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.2.0
 [1.1.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.1.0
