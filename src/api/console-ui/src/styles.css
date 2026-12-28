@@ -951,3 +951,157 @@ label input, label select, label textarea { font-family: var(--font-sans); lette
   .vision { margin-top: 40px; padding: 52px 0 48px; }
   .hero-tagline { font-size: 10.5px; letter-spacing: 0.09em; }
 }
+
+/* ==========================================================================
+   Scroll-driven motion (CSS scroll timelines; browsers without support
+   simply show the resting state)
+   ========================================================================== */
+.topnav a.active { color: var(--text); background: var(--surface-2); }
+
+.hero { position: relative; overflow: hidden; }
+.hero .shell { position: relative; z-index: 1; }
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: -45% -15% auto -15%;
+  height: 130%;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgba(76, 154, 255, 0.16), rgba(76, 154, 255, 0.05) 55%, transparent 76%);
+  transform: translate3d(8%, 0, 0);
+}
+
+/* Intro: hero lines rise in one after another on load. */
+.hero-copy > * { animation: intro-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.hero-copy > *:nth-child(1) { animation-delay: 0.04s; }
+.hero-copy > *:nth-child(2) { animation-delay: 0.1s; }
+.hero-copy > *:nth-child(3) { animation-delay: 0.16s; }
+.hero-copy > *:nth-child(4) { animation-delay: 0.22s; }
+.hero-copy > *:nth-child(5) { animation-delay: 0.28s; }
+.hero-copy > *:nth-child(6) { animation-delay: 0.34s; }
+@keyframes intro-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Feature cards reveal in a short stagger. */
+.features .feature:nth-child(2) { transition-delay: 90ms; }
+.features .feature:nth-child(3) { transition-delay: 180ms; }
+.features .feature:nth-child(4) { transition-delay: 270ms; }
+
+/* A faint globe passes behind the vision section. */
+.vision { position: relative; overflow: hidden; }
+.vision .shell { position: relative; z-index: 1; }
+.vision::before {
+  content: "";
+  position: absolute;
+  right: -90px;
+  top: -70px;
+  width: 560px;
+  height: 560px;
+  z-index: 0;
+  pointer-events: none;
+  background: url("/console/hero-globe.svg") center / contain no-repeat;
+  opacity: 0.12;
+  filter: blur(0.5px);
+  transform: rotate(-8deg);
+}
+
+@supports (animation-timeline: scroll()) {
+  /* Soft glow drifts across the hero as the page scrolls. */
+  .hero::before {
+    animation: glow-drift linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 900px;
+  }
+  @keyframes glow-drift {
+    from { transform: translate3d(10%, 0, 0) scale(1); }
+    to { transform: translate3d(-14%, 36%, 0) scale(1.18); }
+  }
+
+  /* The hero globe moves slower than the page: a parallax inside its frame. */
+  .hero-visual img {
+    animation: globe-parallax linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 800px;
+  }
+  @keyframes globe-parallax {
+    from { transform: translateY(-4px) scale(1.12); }
+    to { transform: translateY(46px) scale(1.12); }
+  }
+
+  /* Flow steps rise in one after another as the strip enters view. */
+  .flow-node {
+    animation: node-in linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 55%;
+  }
+  @keyframes node-in {
+    from { opacity: 0; transform: translateY(14px) scale(0.97); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* The numbers slide up as the strip enters the viewport. */
+  .stats {
+    animation: strip-in linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 75%;
+  }
+  @keyframes strip-in {
+    from { opacity: 0; transform: translateY(26px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* The vision headline eases in from a slightly smaller size. */
+  .vision-line {
+    animation: vision-zoom linear both;
+    animation-timeline: view();
+    animation-range: entry 8% cover 42%;
+  }
+  @keyframes vision-zoom {
+    from { opacity: 0.3; transform: scale(0.9); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  /* The background globe rotates and rises through the vision section. */
+  .vision::before {
+    animation: vision-globe linear both;
+    animation-timeline: view();
+    animation-range: entry 0% exit 100%;
+  }
+  @keyframes vision-globe {
+    from { transform: translateY(150px) rotate(-16deg); opacity: 0.06; }
+    45% { opacity: 0.14; }
+    to { transform: translateY(-170px) rotate(14deg); opacity: 0.08; }
+  }
+
+  /* The live demo heading slides in as the section arrives. */
+  .demo-intro {
+    animation: demo-in linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 70%;
+  }
+  @keyframes demo-in {
+    from { opacity: 0; transform: translateY(22px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+/* Reduced motion: no scroll-linked motion, everything at rest. */
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  .hero::before,
+  .hero-copy > *,
+  .hero-visual img,
+  .stats,
+  .vision-line,
+  .vision::before,
+  .demo-intro,
+  .flow-node {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1;
+  }
+  .vision::before { opacity: 0.08; }
+  .features .feature:nth-child(n) { transition-delay: 0s; }
+}

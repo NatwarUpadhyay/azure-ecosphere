@@ -3,14 +3,40 @@ import Logo from "../Logo.jsx";
 
 export const REPO_URL = "https://github.com/NatwarUpadhyay/azure-ecosphere";
 
+const SECTIONS = [
+  { id: "why", href: "#why", label: "Why Ecosphere" },
+  { id: "demo", href: "#demo", label: "Live demo" },
+  { id: "vision", href: "#vision", label: "Vision" },
+];
+
 export default function Topbar() {
   const [scrolled, setScrolled] = useState(false);
+  const [active, setActive] = useState("");
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Highlight the nav link of the section that is in view.
+  useEffect(() => {
+    if (!("IntersectionObserver" in window)) return undefined;
+    const visible = new Map();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => visible.set(entry.target.id, entry.isIntersecting));
+        const current = SECTIONS.find((section) => visible.get(section.id));
+        setActive(current ? current.id : "");
+      },
+      { rootMargin: "-45% 0px -50% 0px" }
+    );
+    SECTIONS.forEach((section) => {
+      const el = document.getElementById(section.id);
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
   }, []);
 
   return (
@@ -24,9 +50,11 @@ export default function Topbar() {
           </span>
         </a>
         <nav className="topnav" aria-label="Page sections">
-          <a href="#why">Why Ecosphere</a>
-          <a href="#demo">Live demo</a>
-          <a href="#vision">Vision</a>
+          {SECTIONS.map((section) => (
+            <a key={section.id} href={section.href} className={active === section.id ? "active" : ""} aria-current={active === section.id ? "true" : undefined}>
+              {section.label}
+            </a>
+          ))}
           <a className="nav-github" href={REPO_URL} target="_blank" rel="noreferrer">
             <svg className="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
               <path

@@ -130,7 +130,7 @@ export default function Landing() {
     <>
       <section className="hero" id="top">
         <div className="shell hero-grid">
-          <div className="hero-copy" data-reveal>
+          <div className="hero-copy">
             <span className="eyebrow">Open source · MIT · Azure reference stack</span>
             <h1>
               Memory for <span className="hero-accent">Azure AI agents.</span>
@@ -151,7 +151,7 @@ export default function Landing() {
             </div>
             <p className="hero-facts">No Azure account needed · Python 3.11+ · 0 keys, managed identity everywhere</p>
           </div>
-          <a className="hero-visual" href="#demo" aria-label="Scroll to the live demo" data-reveal>
+          <a className="hero-visual" href="#demo" aria-label="Scroll to the live demo">
             <img
               src="/console/hero-globe.svg"
               alt="Ecosphere animated globe: a wireframe sphere of connected memory nodes with orbiting rings"
