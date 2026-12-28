@@ -8,7 +8,7 @@ this folder and who it is for.
 | Document | What it covers |
 | --- | --- |
 | [Vision and goals](vision-and-goals.md) | Vision, mission, six pillars, principles, 12-month goals, north-star metric. |
-| [Feature catalog](features.md) | Every shipped feature (F1–F41) with pillar, proof, status, and ROI lever. |
+| [Feature catalog](features.md) | Every shipped feature (F1–F42) with pillar, proof, status, and ROI lever. |
 | [Roadmap](roadmap.md) | Every upcoming feature (R1–R20) with status, exit gate, and ROI lever; not-planned list. |
 | [ROI model](roi-model.md) | Dollars saved per client per month: levers, formulas, illustrative scenarios, 30-day pilot plan. |
 | [Founder brief](founder-brief.md) | Problem, why now, proof, honest gap, buyers, business model, 90-day plan, ask. |
@@ -45,6 +45,8 @@ this folder and who it is for.
 | Document | What it covers |
 | --- | --- |
 | [LinkedIn launch plan](linkedin-launch.md) | Assets, post draft, and demo script for v1.0.0. |
+| [Growth playbook](growth-playbook.md) | What made viral AI repos spread, the keyword map, and a 30-day launch plan. |
+| [Agent entry points](../AGENTS.md) | `AGENTS.md`, `CLAUDE.md`, `llms.txt`, two Agent Skills, MCP configs, `compose.yaml`, `Makefile`. |
 | [Contributing](../CONTRIBUTING.md) | How to set up, test, and open a pull request. |
 | [Security policy](../SECURITY.md) | How to report a vulnerability and the operator responsibilities. |
 

@@ -1,6 +1,6 @@
 # Feature catalog — every shipped capability with its proof
 
-This is the master list of shipped features at v1.3.0. Each row names the
+This is the master list of shipped features at v1.4.0. Each row names the
 pillar it serves ([vision-and-goals.md](vision-and-goals.md)), where the code
 lives, how it is proven, and what it saves or protects. Planned features are
 in [roadmap.md](roadmap.md).
@@ -88,6 +88,7 @@ Status legend (same as architecture-roadmap.md):
 | F39 | Clients and samples | Python client demo, TypeScript client, curl quickstart | ✅ | `samples/`, then quickstart |
 | F40 | Documentation set | 18 guides, nine ADRs, Mermaid diagrams, link and SVG check in CI | ✅ | `docs/`, `scripts/check_docs.py` |
 | F41 | Repository hygiene and CI | Tests with 95% coverage gate, two eval gates, docs check, Bicep compile, console build and size budget, issue and PR templates, Dependabot, CODEOWNERS, security policy | ✅ | `.github/workflows/ci.yml`, `tests/test_release.py` |
+| F42 | Agent-readable repo and one-command start | `AGENTS.md`, `CLAUDE.md`, Copilot instructions, `llms.txt`, two Agent Skills, MCP configs (Claude Desktop, Cursor, VS Code), `compose.yaml`, `Makefile` | ✅ files checked / Docker not run | `tests/test_discoverability.py`, `docs/growth-playbook.md` | Faster evaluation and integration; agents can recommend and connect the repo without guesswork |
 
 ## Documented but not built yet
 

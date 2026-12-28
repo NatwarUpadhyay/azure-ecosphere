@@ -1,7 +1,7 @@
 # LinkedIn posts and keyword bank (v1.2.0)
 
 Use these drafts to post about the release. Every claim below is checked in
-this repository: 277 tests, 99% branch coverage, eval gates 6/6 and 12/12,
+this repository: 285 tests, 99% branch coverage, eval gates 6/6 and 12/12,
 12 Bicep modules compile with 0 errors. A live Azure deployment is **not**
 verified yet. Do not add claims that are not in the repo.
 
@@ -36,7 +36,7 @@ verified yet. Do not add claims that are not in the repo.
 > 8. **Evals and evals gates** — a 12-scenario planner golden set and a
 >    6-scenario memory golden set run in CI on every push.
 >
-> Proof you can run: 277 tests, 99% branch coverage, eval gates 6/6 and 12/12,
+> Proof you can run: 285 tests, 99% branch coverage, eval gates 6/6 and 12/12,
 > 12 Bicep modules compile with 0 errors, bundle-size budget in CI.
 >
 > Not verified yet, and I say so in the repo: live `azd up`, live Foundry
@@ -125,10 +125,13 @@ Every keyword below maps to something in this repository.
 | Cost model, FinOps, unit economics | `docs/cost-model.md` (drivers and formula, no invented prices) |
 | ROI, dollars saved per client per month, payback period, 12-month ROI, TCO, cost per 1,000 turns, cost per resolved ticket, deflection rate | `docs/roi-model.md`, `scripts/roi_calculator.py` (illustrative inputs, not a quote) |
 | Vision, north-star metric, roadmap, feature catalog, founder brief | `docs/vision-and-goals.md`, `docs/features.md`, `docs/roadmap.md`, `docs/founder-brief.md` |
+| Agent Skills, AGENTS.md, llms.txt, Claude Code skill, MCP server config, one-command demo, fork-worthy | `AGENTS.md`, `llms.txt`, `skills/`, `integrations/mcp/`, `compose.yaml`, `Makefile`, `docs/growth-playbook.md` |
 | AI product management, PRD, roadmap, pilot, success metrics | `docs/architecture-roadmap.md`, `docs/linkedin-launch.md` |
 | Zero secrets, managed identity, least privilege | `infra/bicep/`, `SECURITY.md` |
 
 Add one ROI line only with its inputs: "The repo ships an ROI calculator: you put in your own rates, and it returns dollars saved per client per month, payback, and cost per 1,000 turns. No vendor prices."
+
+Add one line for the agent era: "It is agent-ready: AGENTS.md, llms.txt, two Agent Skills, ready MCP configs for Claude Desktop, Cursor, and VS Code, and `docker compose up`."
 
 Words to avoid unless you can prove them: "production-ready on Azure",
 "handles any scale", "zero hallucinations", "fully autonomous", "blockchain".

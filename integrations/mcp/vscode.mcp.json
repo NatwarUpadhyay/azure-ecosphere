@@ -1,0 +1,12 @@
+{
+  "servers": {
+    "ecosphere": {
+      "type": "http",
+      "url": "http://localhost:8000/mcp",
+      "headers": {
+        "X-Ecosphere-Tenant": "contoso",
+        "X-Ecosphere-User": "u_482"
+      }
+    }
+  }
+}

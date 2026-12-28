@@ -59,7 +59,7 @@ Open source (MIT). Local demo in two minutes with no Azure account.
   region, network, policies, `.bicepparam`, cost drivers, questions; no deploy.
 - **Azure:** 12 Bicep modules, policy baseline, Defender, private network,
   Front Door and API Management options, `azd`.
-- **Proof:** 277 tests, 99% branch coverage, 6/6 memory eval gate, 12/12
+- **Proof:** 285 tests, 99% branch coverage, 6/6 memory eval gate, 12/12
   planner eval gate, docs check, bundle-size budget in CI.
 
 Full catalog with files: [features.md](features.md).
