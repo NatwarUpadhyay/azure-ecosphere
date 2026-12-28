@@ -98,6 +98,12 @@ param secondaryApiHostName string = ''
 @secure()
 param adminToken string = ''
 
+@description('Deploy a scheduled Container Apps Job that calls POST /v1/admin/purge. Needs adminToken. Not verified against a live subscription yet.')
+param deployPurgeJob bool = false
+
+@description('Cron expression (UTC) for the purge job. Default is daily at 03:00 UTC.')
+param purgeSchedule string = '0 3 * * *'
+
 param tags object = {
   project: 'ecosphere'
   environment: environment
@@ -229,6 +235,8 @@ module api 'modules/api.bicep' = {
     subnetId: deployPrivateNetwork ? network!.outputs.acaSubnetId : ''
     minReplicas: apiMinReplicas
     maxReplicas: apiMaxReplicas
+    deployPurgeJob: deployPurgeJob
+    purgeSchedule: purgeSchedule
   }
 }
 

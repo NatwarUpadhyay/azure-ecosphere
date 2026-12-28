@@ -12,7 +12,7 @@
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB.svg?logo=python&logoColor=white)](src/api)
 [![FastAPI](https://img.shields.io/badge/API-FastAPI-009688.svg?logo=fastapi&logoColor=white)](src/api/app/main.py)
 [![Azure](https://img.shields.io/badge/Azure-Foundry%20%2B%20Cosmos%20DB-0078D4.svg?logo=microsoftazure&logoColor=white)](infra/bicep)
-[![Tests](https://img.shields.io/badge/tests-103%20passing-34d399.svg)](.github/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-109%20passing-34d399.svg)](.github/workflows/ci.yml)
 [![Eval gate](https://img.shields.io/badge/eval%20gate-6%2F6%20passing-34d399.svg)](evals/golden-set.jsonl)
 [![Template](https://img.shields.io/badge/GitHub-use%20as%20template-a78bfa.svg?logo=github)](https://github.com/NatwarUpadhyay/azure-ecosphere/generate)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-a78bfa.svg)](#-contributing-and-forking)
@@ -109,12 +109,12 @@ It sits beside **Microsoft Foundry Agent Service, Foundry IQ, Azure OpenAI, and 
 | --- | --- | --- |
 | 👤 **The end user** | An assistant that remembers them across sessions and answers with their own context. | Quick start demo: recall in a new session, supersede, forget, secret refusal. |
 | 🛠 **The product team** | Memory in an agent through plain HTTP, an MCP endpoint, or starter clients in Python and TypeScript. | 17 API routes, 7 MCP tools, [`samples/agent_client.py`](samples/agent_client.py), [`samples/typescript/ecosphere.ts`](samples/typescript/ecosphere.ts), [docs/adoption-guide.md](docs/adoption-guide.md). |
-| 🛡 **Security and compliance** | Tenant and user isolation, secret refusal, TTL, export, forget, audit, private network, policy baseline. | 103 tests pass, including isolation and refusal cases; controls table in [docs/adoption-guide.md](docs/adoption-guide.md). |
+| 🛡 **Security and compliance** | Tenant and user isolation, secret refusal, TTL, export, forget, audit, private network, policy baseline. | 109 tests pass, including isolation and refusal cases; controls table in [docs/adoption-guide.md](docs/adoption-guide.md). |
 | 💰 **Finance and FinOps** | Turn limits, item caps, usage counters, Prometheus metrics, and cost-aware defaults. | `GET /v1/usage`, `GET /metrics`, `ECOSPHERE_DAILY_TURN_LIMIT`, `ECOSPHERE_MAX_ITEMS_PER_USER`. |
 | 🏗 **The platform or architecture team** | A reference stack they can fork instead of rebuilding glue in every project. | 12 Bicep modules compile with 0 errors; 6 decision records in [`docs/adr/`](docs/adr/); AZ-305 mapping. |
 | 🎓 **A learner or AZ-305 candidate** | A small, runnable system that covers identity, data, governance, continuity, and infrastructure in one place. | Local mode runs with no Azure account and no cost. |
 
-**Checked on the last run:** 103 tests pass · eval gate 6/6 pass (recall accuracy 1.00, stale-memory violations 0) · Bicep compiles with 0 errors · 17 API routes · 7 MCP tools · 6 decision records.
+**Checked on the last run:** 109 tests pass · eval gate 6/6 pass (recall accuracy 1.00, stale-memory violations 0) · Bicep compiles with 0 errors · 17 API routes · 7 MCP tools · 6 decision records.
 
 ---
 
@@ -152,7 +152,7 @@ It sits beside **Microsoft Foundry Agent Service, Foundry IQ, Azure OpenAI, and 
 - ✨ **Optional Foundry model answers** — recall answers can come from a Microsoft Foundry chat model (managed identity, no keys). If the model is missing or fails, the harness falls back to the deterministic reply and says so in the trace.
 - 🧲 **Embeddings and semantic recall** — a Foundry embedding deployment (`text-embedding-3-small`, 1536 dimensions) fills `content_vector`. Recall asks the store for vector-search candidates (Cosmos DB `VectorDistance` on the vector index, or local cosine) and blends keyword score with cosine similarity. Local mode uses a deterministic embedder with no model and no cost. A failed embedding or vector call never breaks a write or a recall.
 - 📚 **Knowledge retrieval with citations** — `POST /v1/knowledge/query` and the harness `knowledge` step retrieve passages from your Azure AI Search index (the Foundry IQ search base) with managed identity. The answer lists source titles in brackets; the model prompt asks for citations. If Search is off or fails, the turn continues with memory only.
-- ✅ **Human review and hard purge** — `POST /v1/memory/review` approves or rejects a memory item (rejected items leave recall). `POST /v1/admin/purge` (admin token) permanently deletes deleted, superseded, and expired items past the retention window. Both are audited.
+- ✅ **Human review and hard purge** — `POST /v1/memory/review` approves or rejects a memory item (rejected items leave recall). `POST /v1/admin/purge` (admin token) permanently deletes deleted, superseded, and expired items past the retention window. An optional scheduled Container Apps Job (`deployPurgeJob = true`) calls it daily. Both are audited.
 - 🧮 **Cost guards and usage view** — `ECOSPHERE_DAILY_TURN_LIMIT` and `ECOSPHERE_MAX_ITEMS_PER_USER` return `429` and write an audit event. `GET /v1/usage` shows counters and limits; `GET /metrics` gives Prometheus text.
 - 📦 **Data access and portability** — `GET /v1/memory/export` returns every memory item (all statuses) and audit event for one user, and the export itself is audited.
 - 🧰 **Starter clients** — a small Python client ([`samples/agent_client.py`](samples/agent_client.py)) and a dependency-free TypeScript client ([`samples/typescript/ecosphere.ts`](samples/typescript/ecosphere.ts)) for agent developers.
@@ -267,7 +267,7 @@ For a hiring manager, a reviewer, or a company that wants to see the work before
 | --- | --- | --- | --- |
 | 1 | Open [docs/assets/architecture-flow.svg](docs/assets/architecture-flow.svg) and [docs/architecture.md](docs/architecture.md). | The full path from channel to answer, with trust, monitoring, and improvement layers. | You can explain the system design in one minute. |
 | 2 | Run the local quick start above and open the console. | Press **▶ Run full demo** and watch remember, recall in a new session, supersede, forget, and secret refusal. | The core product works. No mocks in the demo path. |
-| 3 | Run `(cd src/api && pytest -q)` and `python evals/run_evals.py` from the repo root. | 103 tests pass; the eval gate prints 6/6 and exits non-zero on regression. | Quality is checked by code, not by claims. |
+| 3 | Run `(cd src/api && pytest -q)` and `python evals/run_evals.py` from the repo root. | 109 tests pass; the eval gate prints 6/6 and exits non-zero on regression. | Quality is checked by code, not by claims. |
 | 4 | Read [docs/adr/](docs/adr/) and [docs/adoption-guide.md](docs/adoption-guide.md). | Six short decision records, plus paths for a founder, a product team, and an enterprise platform team. | The tradeoffs are written down, and adoption is planned. |
 | 5 | Read [Project status and roadmap](#-project-status-and-roadmap). | A clear line between what is verified and what still needs a live Azure subscription. | The claims match the evidence. |
 
@@ -276,13 +276,13 @@ For a hiring manager, a reviewer, or a company that wants to see the work before
 ## 🧪 Tests and eval gate
 
 ```bash
-(cd src/api && pytest -q)         # 103 unit + API tests
+(cd src/api && pytest -q)         # 109 unit + API tests
 python evals/run_evals.py         # 6 research-based memory scenarios, run from the repo root, exits non-zero on regression
 ```
 
 | Check | Result (last run) |
 | --- | --- |
-| Unit + API tests | ✅ **103 passed** — memory lifecycle, TTL, supersede, forget, secret refusal, tenant isolation, extraction, harness turn, audit, model answer seam and fallback, embeddings (deterministic, Foundry client, failure fallback), vector-search candidates (local, Cosmos query shape, extras, failure fallback), knowledge retrieval (client parsing, endpoint, harness step, model prompt, failure fallback), review approve/reject, hard purge and admin token, export, usage, turn limit and item cap, metrics, prompt guard, MCP protocol and all seven tools, API round-trip, eval endpoint |
+| Unit + API tests | ✅ **109 passed** — memory lifecycle, TTL, supersede, forget, secret refusal, tenant isolation, extraction, harness turn, audit, model answer seam and fallback, embeddings (deterministic, Foundry client, failure fallback), vector-search candidates (local, Cosmos query shape, extras, failure fallback), knowledge retrieval (client parsing, endpoint, harness step, model prompt, failure fallback), review approve/reject, hard purge and admin token, purge job client, export, usage, turn limit and item cap, metrics, prompt guard, MCP protocol and all seven tools, API round-trip, eval endpoint |
 | Eval gate | ✅ **6 / 6 passed** — recall accuracy **1.00**, stale-memory violations **0** |
 | Bicep compile | ✅ **0 errors** (Bicep CLI 0.50.24) for `main.bicep`, `infra/policy/baseline.bicep`, `infra/security/defender.bicep`, and the dev/stage/prod parameter files (`build-params`). CI runs the same checks. |
 | MCP client check | ✅ official MCP Python SDK client against the live API: initialize, list tools, remember, recall, `chat_turn`, secret refusal (`isError`), list, forget |
@@ -315,6 +315,7 @@ Bicep deploys, in one resource group:
 | Azure AI Search (optional, on by default) | Knowledge retrieval for `/v1/knowledge/query` and the harness `knowledge` step; the API identity gets **Search Index Data Reader** |
 | Azure Container Apps | The Ecosphere Memory API, scale to zero, answer mode `auto`, embedding mode `auto` |
 | Role assignments | Least-privilege access for the API identity |
+| Optional purge job (`deployPurgeJob = true`, needs `adminToken`) | Container Apps Job that runs `python -m app.purge_job` daily at 03:00 UTC (`purgeSchedule` sets the cron) and calls `POST /v1/admin/purge`; the run fails when the call fails — see [docs/enterprise-baseline.md](docs/enterprise-baseline.md) |
 | Optional VNet, DNS zones, private endpoints (`deployPrivateNetwork = true`) | Cosmos DB, Key Vault, Storage, Foundry, Search reachable only on the private network; Container Apps joins the VNet through the delegated `container-apps` subnet — see [docs/network.md](docs/network.md) |
 | Optional API Management gateway (`deployApiManagement = true`) | Rate limit and daily quota per subscription key, optional Entra ID JWT validation, tenant and user headers from token claims — see [docs/enterprise-baseline.md](docs/enterprise-baseline.md) |
 | Optional Front Door Standard (`deployFrontDoor = true`) | `/healthz` health probe, primary and optional second-region API origin at lower priority — see [docs/continuity.md](docs/continuity.md) |
@@ -491,7 +492,7 @@ Memory types: `session` (1 day TTL) · `profile` (180 days) · `episode` (30 day
 | **One active item per key slot** | A new write to the same `type` + `key` supersedes the old item; the old item is kept for audit, hidden from recall. |
 | **TTL per memory type** | Policy defaults apply unless the request sets `ttl_days`. Expired items leave recall and are marked `expired` by sweep/consolidation. |
 | **Secrets are refused** | Password, API key, bearer token, and AWS-key patterns are rejected with `422` and audited — never stored. |
-| **Forget is immediate** | Items are hidden from recall at once, marked `deleted`, purged later by `POST /v1/admin/purge` (run it on a schedule), and re-checked by the stale-memory eval. |
+| **Forget is immediate** | Items are hidden from recall at once, marked `deleted`, purged later by the optional daily purge job or `POST /v1/admin/purge`, and re-checked by the stale-memory eval. |
 | **Tenant and user isolation** | Tested. One tenant cannot recall another tenant's or another user's memory. |
 | **Default recall ranking** | Keyword overlap + entity match + confidence + recency + usage. Profile memory is recalled by default. |
 
@@ -531,13 +532,14 @@ azure-ecosphere/
 │   │   ├── answer.py               answer seam: deterministic reply or Foundry model call
 │   │   ├── mcp.py                  Model Context Protocol endpoint (tools for AI tools)
 │   │   ├── telemetry.py            usage counters, limits, Prometheus metrics
+│   ├── purge_job.py            scheduled purge job: calls POST /v1/admin/purge
 │   │   ├── embeddings.py           deterministic local embedder + Foundry embeddings client
 │   │   ├── knowledge.py            Azure AI Search retrieval client with citations
 │   │   ├── evals.py                golden-set runner (shared by CLI and console)
 │   │   ├── store.py                MemoryStore protocol + local InMemoryStore
 │   │   ├── store_cosmos.py         Azure Cosmos DB adapter (managed identity)
 │   │   └── console/                zero-dependency web console: demo, memory, audit, evals
-│   ├── tests/                      103 unit + API tests
+│   ├── tests/                      109 unit + API tests
 │   ├── Dockerfile                  container image for Azure Container Apps
 │   └── requirements*.txt           runtime, dev, Azure extras
 ├── memory/
@@ -597,12 +599,12 @@ azure-ecosphere/
 | **2 · Azure depth** | Cosmos data-plane role, vector index policy, Foundry model answer seam, embedding deployment + `content_vector`, Search module + knowledge retrieval with citations, private network with the Container Apps VNet integration | 🟡 In repo: compiles (0 errors) and tested with fakes; a live deploy is not verified |
 | **2 · Azure depth (rest)** | Foundry Agent Service registration (OpenAPI tool spec) and the Search index / document load | 🧭 Portal steps documented in [docs/foundry-agent.md](docs/foundry-agent.md); not verified live |
 | **3 · Enterprise harness** | Usage counters, daily turn limit, item cap, data export, `/metrics`, prompt-injection guard, starter clients, adoption guide, MCP endpoint (`/mcp`) for AI tools | ✅ **Done** (verified locally) |
-| **3 · Enterprise harness (rest)** | API Management AI gateway module, Azure Policy baseline, Defender for Cloud template, dev/stage/prod parameter files + deploy workflow, hard purge job | 🟡 In repo: compiles / tested; live deploy and Defender plans not verified |
+| **3 · Enterprise harness (rest)** | API Management AI gateway module, Azure Policy baseline, Defender for Cloud template, dev/stage/prod parameter files + deploy workflow, optional scheduled purge job | 🟡 In repo: compiles / tested; live deploy, the purge job run, and Defender plans not verified |
 | **4 · Copilot + improvement loop** | Foundry agent wiring, Copilot Studio / Teams channel, Microsoft 365 Copilot plugin, Agent Optimizer loop | 🟡 Tool spec + human review endpoint + MCP knowledge/review tools done; portal wiring documented, not verified live |
 | **5 · Continuity and scale** | Cosmos multi-region option, Front Door Standard failover option, failover drill, load test, cost per 1,000 conversations | 🟡 Template options and load test script written; the drill and cost are not measured |
 
-**Verified today:** 103 tests pass · eval gate 6/6 pass · Bicep compiles with 0 errors (main template, policy baseline, Defender template, dev/stage/prod parameter files) · OpenAPI tool spec is valid YAML · the local console shows the knowledge step and citations in a browser (with a stub Search client, since Azure Search is not configured locally) · `samples/agent_client.py` runs a 10-step demo against the live API · MCP tools work over HTTP (see tests and [docs/mcp.md](docs/mcp.md)).
-**Not verified yet:** a live `azd up` against an Azure subscription (no Azure credentials in the build environment), live Foundry model, embedding, and Search calls (covered with fake transports only), Cosmos DB vector search against a live account (the query is checked with a fake container), API Management policy evaluation, the policy and Defender assignments, the Front Door failover, the Foundry agent and Copilot portal steps, a restore drill, and the cost per 1,000 conversations. The default answer is deterministic and the extractor is rule-based so anyone can run the full flow offline.
+**Verified today:** 109 tests pass · eval gate 6/6 pass · Bicep compiles with 0 errors (main template, policy baseline, Defender template, dev/stage/prod parameter files) · OpenAPI tool spec is valid YAML · the local console shows the knowledge step and citations in a browser (with a stub Search client, since Azure Search is not configured locally) · `samples/agent_client.py` runs a 10-step demo against the live API · MCP tools work over HTTP (see tests and [docs/mcp.md](docs/mcp.md)).
+**Not verified yet:** a live `azd up` against an Azure subscription (no Azure credentials in the build environment), live Foundry model, embedding, and Search calls (covered with fake transports only), Cosmos DB vector search against a live account (the query is checked with a fake container), API Management policy evaluation, the policy and Defender assignments, the Front Door failover, the optional purge job run, the Foundry agent and Copilot portal steps, a restore drill, and the cost per 1,000 conversations. The default answer is deterministic and the extractor is rule-based so anyone can run the full flow offline.
 
 ---
 

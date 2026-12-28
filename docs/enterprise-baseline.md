@@ -144,3 +144,23 @@ curl -s -X POST "$API/v1/admin/purge" -H "X-Ecosphere-Admin-Token: $ECOSPHERE_AD
 ```
 
 A Container Apps Job or GitHub Actions schedule can run the same command.
+
+### Scheduled purge job in the template
+
+Set `deployPurgeJob = true` and `adminToken = '<long-random-value>'` in the Bicep
+parameters. When the admin token is empty, the job is not created.
+
+- The job is a Container Apps Job named `<name>-api-<suffix>-purge`. It runs
+the same image as the API with `python -m app.purge_job`
+(`src/api/app/purge_job.py`).
+- It runs daily at 03:00 UTC. `purgeSchedule` takes any cron expression in UTC.
+- It calls the API's own `POST /v1/admin/purge` URL and sends the admin token
+in `X-Ecosphere-Admin-Token`. Set `ECOSPHERE_PURGE_RETENTION_DAYS` or
+`ECOSPHERE_PURGE_TENANT_ID` on the job to add the query filters.
+- The job exits non-zero when the call fails, so the job run is marked as
+failed. Logs and the `memory.purge` audit event show what happened.
+- These values are also accepted by the job: `ECOSPHERE_API_URL` and
+`ECOSPHERE_ADMIN_TOKEN`. The template sets both for you.
+
+> Not verified yet: the template and the job client are compiled and tested
+> locally, but the job has not run against a live Azure subscription.

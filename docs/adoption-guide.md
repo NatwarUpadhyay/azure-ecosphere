@@ -148,7 +148,9 @@ Goal: many teams use one governed memory layer inside your Azure tenant.
       DNS resolves to private IPs and `apiVnetIntegrated` is `true`.
 - [ ] Set both limits and test a `429` response in stage.
 - [ ] Schedule the hard purge job with `ECOSPHERE_ADMIN_TOKEN` and agree the
-      retention window ([enterprise-baseline.md](enterprise-baseline.md)).
+      retention window. Set `deployPurgeJob = true` for the daily Container
+      Apps Job, or use your own scheduler
+      ([enterprise-baseline.md](enterprise-baseline.md)).
 - [ ] Apply the policy baseline and enable Defender for Cloud plans
       ([enterprise-baseline.md](enterprise-baseline.md)).
 - [ ] Send audit logs and App Insights traces to your central Log Analytics
