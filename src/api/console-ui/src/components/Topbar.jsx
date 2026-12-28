@@ -4,8 +4,10 @@ import Logo from "../Logo.jsx";
 export const REPO_URL = "https://github.com/NatwarUpadhyay/azure-ecosphere";
 
 const SECTIONS = [
-  { id: "why", href: "#why", label: "Why Ecosphere" },
+  { id: "why", href: "#why", label: "Why" },
+  { id: "quickstart", href: "#quickstart", label: "Quickstart" },
   { id: "demo", href: "#demo", label: "Live demo" },
+  { id: "faq", href: "#faq", label: "FAQ" },
   { id: "vision", href: "#vision", label: "Vision" },
 ];
 
@@ -55,6 +57,9 @@ export default function Topbar() {
               {section.label}
             </a>
           ))}
+          <a className="btn primary small nav-cta" href="#demo">
+            Live demo
+          </a>
           <a className="nav-github" href={REPO_URL} target="_blank" rel="noreferrer">
             <svg className="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
               <path

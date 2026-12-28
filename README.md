@@ -232,17 +232,21 @@ The status table at the end of this README records what is verified today. The r
 
 ## 🖥 See the console
 
-The console is also the product page. It opens with the pitch, the animated globe, five verified numbers, four reasons to use it, and the vision — then drops straight into the live demo. One page, three tabs, built with React 19 and Vite.
+The console is also the product page. It opens with the pitch, the animated globe, five verified numbers, and a before/after band. Then come the bento feature grid (with a sample turn from the live demo and a proof-links tile), a quickstart with Local, Docker, and Azure tabs and a copy button, the live demo, a short FAQ, and the vision. One page, three demo tabs, built with React 19 and Vite.
 
 In the live demo, the flow strip shows each step of the last turn: message, extract, remember, recall, knowledge (optional), and answer. Press **Run full demo** to script the whole story: remember → recall in a new session → supersede → recall → forget → recall is empty → procedure → refuse a secret.
 
-The page uses one ink-and-Azure-blue palette and moves with the scroll: the hero globe drifts slower than the page (parallax), a soft glow slides across the hero, the proof numbers and the flow steps rise in as they enter view, the vision headline zooms in gently, a faint globe passes behind the vision section, and the top bar marks the section in view and fills a reading-progress line. Cards fade in with a short stagger, and a quiet grid moves in the background. All of this is CSS scroll-driven motion: browsers without support show the resting state, and all motion stops when the browser asks for reduced motion. Scripts and styles come only from this API (no CDN): the response carries a strict Content-Security-Policy and other hardening headers.
+The page uses one ink-and-Azure-blue palette and moves with the scroll: the hero globe drifts slower than the page (parallax), a soft glow slides across the hero, the proof numbers and the flow steps rise in as they enter view, the vision headline zooms in gently, a faint globe passes behind the vision section, and the top bar marks the section in view and fills a reading-progress line. Cards fade in with a short stagger, a soft highlight follows the pointer across each feature card, the quickstart tabs switch commands and copy them in one click, the FAQ opens in place, and a quiet grid moves in the background. The hero image is preloaded for a fast first paint. All of this is CSS scroll-driven motion: browsers without support show the resting state, and all motion stops when the browser asks for reduced motion. Scripts and styles come only from this API (no CDN): the response carries a strict Content-Security-Policy and other hardening headers.
 
 Screenshots below are from version 1.0.0, in local mode with no Azure account (knowledge is off, so that step is dimmed).
 
 **Product page — the pitch, the proof, and the live console in one page**
 
-![Ecosphere product page: hero with the headline 'Memory for Azure AI agents', the animated globe, five verified numbers (222 tests, 6/6 eval gate, 12 Bicep modules, 7 MCP tools, 0 keys stored), four feature cards, and the live demo below.](docs/assets/console-home.png)
+![Ecosphere product page, version 1.0.0: hero with the headline 'Memory for Azure AI agents', the animated globe, five verified numbers (222 tests, 6/6 eval gate, 12 Bicep modules, 7 MCP tools, 0 keys stored), and the before/after band below.](docs/assets/console-home.png)
+
+**Quickstart — Local, Docker, and Azure commands with one-click copy**
+
+![Ecosphere quickstart section: heading 'Two minutes from clone to it remembers', three points, and a code card with Local, Docker, and Azure tabs, a Copy button, and the five local setup commands.](docs/assets/console-quickstart.png)
 
 **Agent demo — the flow, step by step**
 
@@ -326,7 +330,7 @@ python evals/run_evals.py         # 6 research-based memory scenarios, run from 
 | Bicep compile | ✅ **0 errors** (Bicep CLI 0.50.24) for `main.bicep`, `infra/policy/baseline.bicep`, `infra/security/defender.bicep`, and the dev/stage/prod parameter files (`build-params`). CI runs the same checks. |
 | MCP client check | ✅ official MCP Python SDK client against the live API: initialize, list tools, remember, recall, `chat_turn`, secret refusal (`isError`), list, forget |
 | Live API + console check | ✅ version 1.0.0 health and OpenAPI schema checked against a local server; the console demo, memory tab, audit tab, and eval gate tab were checked in a real browser on version 1.0.0, and the screenshots above were taken there; the sample client and MCP tool calls were checked on the live API |
-| Docs diagrams and links | ✅ `python scripts/check_docs.py`: 9 Mermaid diagrams well-formed (all 9 also rendered with Mermaid 11 in a browser), 77 local links resolve, 3 SVG assets parse. CI runs the same check. |
+| Docs diagrams and links | ✅ `python scripts/check_docs.py`: 9 Mermaid diagrams well-formed (all 9 also rendered with Mermaid 11 in a browser), 79 local links resolve, 3 SVG assets parse. CI runs the same check. |
 
 The eval gate runs the real `MemoryService` with a deterministic clock. Scenarios live in [`evals/golden-set.jsonl`](evals/golden-set.jsonl); thresholds in [`evals/thresholds.json`](evals/thresholds.json). CI (`.github/workflows/ci.yml`) runs both on every push and pull request, plus a branch-coverage gate (fail under 95%).
 

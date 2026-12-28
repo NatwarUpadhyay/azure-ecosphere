@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api, nextId, sleep } from "./api.js";
 import Topbar from "./components/Topbar.jsx";
-import Landing, { Vision } from "./components/Landing.jsx";
+import Landing, { Faq, Vision } from "./components/Landing.jsx";
 import FlowStrip, { FLOW_STEPS, initialFlow } from "./components/FlowStrip.jsx";
 import ChatPanel from "./components/ChatPanel.jsx";
 import MemoryPanel from "./components/MemoryPanel.jsx";
@@ -400,6 +400,8 @@ export default function App() {
         {tab === "evals" && <EvalsPanel result={evalResult} running={evalsRunning} onRun={runEvals} />}
         </main>
       </section>
+
+      <Faq />
 
       <Vision />
 

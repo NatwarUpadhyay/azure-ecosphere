@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { REPO_URL } from "./Topbar.jsx";
+import Quickstart from "./Quickstart.jsx";
 
 const DOCS_URL = REPO_URL + "/blob/main/docs/architecture.md";
+const CHECKLIST_URL = REPO_URL + "/blob/main/docs/release-checklist.md";
 
 function FeatureIcon({ kind }) {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round" };
@@ -91,6 +93,23 @@ function Stat({ value, suffix = "", label, note }) {
   );
 }
 
+// A soft highlight follows the pointer across a feature card. CSS handles the
+// paint; the CSP-safe CSS custom properties only move the light.
+function SpotlightCard({ className = "", children }) {
+  function onPointerMove(event) {
+    if (event.pointerType === "touch") return;
+    const el = event.currentTarget;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+    el.style.setProperty("--my", `${event.clientY - rect.top}px`);
+  }
+  return (
+    <article className={"feature spotlight " + className} data-reveal onPointerMove={onPointerMove}>
+      {children}
+    </article>
+  );
+}
+
 const FEATURES = [
   {
     kind: "memory",
@@ -114,6 +133,13 @@ const FEATURES = [
   },
 ];
 
+const PROOF = [
+  { label: "Architecture decisions", meta: "6 ADRs", href: REPO_URL + "/tree/main/docs/adr" },
+  { label: "Architecture roadmap", meta: "HLD · LLD", href: REPO_URL + "/blob/main/docs/architecture-roadmap.md" },
+  { label: "Eval golden set", meta: "6 scenarios", href: REPO_URL + "/tree/main/evals" },
+  { label: "Release notes", meta: "v1.0.0", href: REPO_URL + "/releases/tag/v1.0.0" },
+];
+
 const STACK = [
   "Microsoft Foundry",
   "Azure Cosmos DB",
@@ -125,13 +151,55 @@ const STACK = [
   "Model Context Protocol",
 ];
 
+const BEFORE = [
+  "Every new chat starts from zero, so the user repeats themselves.",
+  "An old preference outlives the new one, and nobody notices.",
+  "A pasted password lands in the message history.",
+  "“Delete my data” becomes a support ticket.",
+  "No one can say who read a memory, or when.",
+];
+
+const AFTER = [
+  "A new session recalls the user from their id and the question alone.",
+  "A new value supersedes the old one on the same key.",
+  "Secret-like text gets a 422 and an audit event.",
+  "Forget and export are one API call each, per user.",
+  "Every read, write, forget, export, and refusal is in the audit log.",
+];
+
+const FAQS = [
+  {
+    q: "Is this just RAG with a nicer name?",
+    a: "No. RAG searches documents. Ecosphere stores small facts about a user over time: what they prefer, what happened last time, how they want a task done. It supersedes old values, expires them, and keeps an audit trail. Search over documents is one optional step, not the product.",
+  },
+  {
+    q: "Do I need an Azure account to try it?",
+    a: "No. Local mode runs with an in-memory store and deterministic answers. Every button in the live demo calls the real API at /v1/memory/*. You only need Azure for the cloud deployment and real model answers.",
+  },
+  {
+    q: "Is it production ready?",
+    a: "The open-source 1.0.0 release is verified locally: 222 tests, 99% branch coverage, eval gate 6/6, and the console checked in a browser. A live Azure deployment is not verified yet. The cloud gates — azd up, Foundry models, Cosmos vector search, failover, cost — are listed in docs/release-checklist.md for your subscription.",
+  },
+  {
+    q: "Can I call it from Claude, Cursor, VS Code, or Foundry?",
+    a: "Yes. The same HTTP endpoint speaks plain REST and Model Context Protocol. Seven MCP tools cover remember, recall, forget, consolidate, export, audit, and eval. Any client that can call a tool or a URL can use it.",
+  },
+  {
+    q: "Who can use the console, and how is it locked down?",
+    a: "In Azure, Container Apps sits behind Microsoft Entra ID sign-in, and every request carries a tenant and a user id. The page itself loads nothing from a CDN: strict content security policy, no inline scripts, system fonts.",
+  },
+];
+
 export default function Landing() {
   return (
     <>
       <section className="hero" id="top">
         <div className="shell hero-grid">
           <div className="hero-copy">
-            <span className="eyebrow">Open source · MIT · Azure reference stack</span>
+            <span className="eyebrow eyebrow-release">
+              <span className="release-dot" aria-hidden="true" />
+              v1.0.0 · Open source · MIT · Azure reference stack
+            </span>
             <h1>
               Memory for <span className="hero-accent">Azure AI agents.</span>
             </h1>
@@ -145,6 +213,9 @@ export default function Landing() {
                 Try the live demo
                 <ArrowRight />
               </a>
+              <a className="btn ghost lg" href="#quickstart">
+                Copy the quickstart
+              </a>
               <a className="btn ghost lg" href={REPO_URL} target="_blank" rel="noreferrer">
                 Read the code
               </a>
@@ -157,6 +228,8 @@ export default function Landing() {
               alt="Ecosphere animated globe: a wireframe sphere of connected memory nodes with orbiting rings"
               width="700"
               height="540"
+              fetchPriority="high"
+              decoding="async"
             />
           </a>
         </div>
@@ -172,6 +245,35 @@ export default function Landing() {
         </div>
       </section>
 
+      <section className="section pitch-band" aria-label="Before and after Ecosphere">
+        <div className="shell">
+          <div className="pitch" data-reveal>
+            <div className="pitch-col pitch-without">
+              <span className="pitch-label">
+                <span className="pitch-mark" aria-hidden="true">×</span> Without Ecosphere
+              </span>
+              <h3>Every new session starts from zero.</h3>
+              <ul>
+                {BEFORE.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </div>
+            <div className="pitch-col pitch-with">
+              <span className="pitch-label">
+                <span className="pitch-mark" aria-hidden="true">✓</span> With Ecosphere
+              </span>
+              <h3>The agent remembers, and you can prove it.</h3>
+              <ul>
+                {AFTER.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section className="section" id="why">
         <div className="shell">
           <div className="section-head" data-reveal>
@@ -183,15 +285,53 @@ export default function Landing() {
             </p>
           </div>
           <div className="features">
-            {FEATURES.map((feature) => (
-              <article key={feature.kind} className="feature" data-reveal>
+            <SpotlightCard className="feature-wide">
+              <div className="feature-wide-copy">
+                <span className="feature-icon">
+                  <FeatureIcon kind="memory" />
+                </span>
+                <h3>{FEATURES[0].title}</h3>
+                <p>{FEATURES[0].text}</p>
+              </div>
+              <figure className="feature-mock" aria-label="Sample turn from the live demo: the agent recalls a saved currency preference in a new session">
+                <div className="mock-head">
+                  <span className="pill pill-type">profile / currency</span>
+                  <span className="mock-meta">score 0.69</span>
+                </div>
+                <p className="mock-ask">“Which currency should I use?”</p>
+                <p className="mock-answer">
+                  “You prefer <strong>EUR</strong> and short answers.”
+                </p>
+                <div className="mock-foot">
+                  <span className="pill pill-ok">recalled from memory</span>
+                  <span className="mock-meta">new session · no chat history</span>
+                </div>
+                <figcaption>Sample turn from the live demo below.</figcaption>
+              </figure>
+            </SpotlightCard>
+            {FEATURES.slice(1).map((feature) => (
+              <SpotlightCard key={feature.kind}>
                 <span className="feature-icon">
                   <FeatureIcon kind={feature.kind} />
                 </span>
                 <h3>{feature.title}</h3>
                 <p>{feature.text}</p>
-              </article>
+              </SpotlightCard>
             ))}
+            <article className="feature feature-links" data-reveal>
+              <h3>Read the proof</h3>
+              <ul className="links-list">
+                {PROOF.map((item) => (
+                  <li key={item.href}>
+                    <a href={item.href} target="_blank" rel="noreferrer">
+                      <span>{item.label}</span>
+                      <span className="links-meta">{item.meta}</span>
+                      <ArrowRight />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </article>
           </div>
           <div className="stack" data-reveal>
             <span className="stack-label">Built for the Azure stack</span>
@@ -205,7 +345,41 @@ export default function Landing() {
           </div>
         </div>
       </section>
+
+      <Quickstart />
     </>
+  );
+}
+
+export function Faq() {
+  return (
+    <section className="section faq" id="faq">
+      <div className="shell faq-grid">
+        <div className="section-head faq-head" data-reveal>
+          <span className="eyebrow">Questions</span>
+          <h2>Straight answers, no fine print.</h2>
+          <p>
+            What Ecosphere is, what it needs, and what is still open. The release checklist holds the same list in
+            full.
+          </p>
+          <a className="text-link" href={CHECKLIST_URL} target="_blank" rel="noreferrer">
+            Read the release checklist
+            <ArrowRight />
+          </a>
+        </div>
+        <div className="faq-list" data-reveal>
+          {FAQS.map((item) => (
+            <details key={item.q} className="faq-item">
+              <summary>
+                <span>{item.q}</span>
+                <span className="faq-plus" aria-hidden="true" />
+              </summary>
+              <p>{item.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
