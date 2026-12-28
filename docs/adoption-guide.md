@@ -25,7 +25,7 @@ database.
    uvicorn app.main:app --port 8000
    ```
 
-2. **See it work.** Open http://localhost:8000 and press **Run full demo**.
+2. **See it work.** Open http://localhost:8000, scroll to **Live demo**, and press **Run full demo**.
    You will see remember, recall in a new session, supersede, forget, and a
    refused secret.
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api, nextId, sleep } from "./api.js";
 import Topbar from "./components/Topbar.jsx";
+import Landing, { Vision } from "./components/Landing.jsx";
 import FlowStrip, { FLOW_STEPS, initialFlow } from "./components/FlowStrip.jsx";
 import ChatPanel from "./components/ChatPanel.jsx";
 import MemoryPanel from "./components/MemoryPanel.jsx";
@@ -310,19 +311,45 @@ export default function App() {
 
   return (
     <>
-      <Topbar
-        tenant={tenant}
-        user={user}
-        onTenant={changeTenant}
-        onUser={changeUser}
-        health={health}
-        onRunDemo={runDemo}
-        demoRunning={demoRunning}
-      />
+      <Topbar />
+      <Landing />
 
-      <FlowStrip flow={flow} />
+      <section className="demo" id="demo">
+        <div className="shell demo-head">
+          <div className="demo-intro" data-reveal>
+            <span className="eyebrow">Live demo</span>
+            <h2>Watch an agent remember, then forget on command.</h2>
+            <p className="hint">
+              Local mode: in-memory store, deterministic answers, no Azure account. Every button below calls the real
+              API at <code>/v1/…</code>. Nothing here is a recording.
+            </p>
+          </div>
+          <div className="session demo-controls">
+            <label className="field-inline">
+              Tenant
+              <input value={tenant} onChange={(e) => changeTenant(e.target.value)} spellCheck="false" autoComplete="off" />
+            </label>
+            <label className="field-inline">
+              User
+              <input value={user} onChange={(e) => changeUser(e.target.value)} spellCheck="false" autoComplete="off" />
+            </label>
+            <span id="health" className={"pill pill-status " + (health.ok ? "pill-ok" : "pill-warn")}>
+              {health.text}
+            </span>
+            <button id="run-demo" className="btn primary" onClick={runDemo} disabled={demoRunning}>
+              {!demoRunning && (
+                <svg className="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                  <path d="M5 3.5v9l7-4.5-7-4.5Z" fill="currentColor" />
+                </svg>
+              )}
+              <span className="btn-label">{demoRunning ? "Running…" : "Run full demo"}</span>
+            </button>
+          </div>
+        </div>
 
-      <nav className="tabs" aria-label="Console sections">
+        <FlowStrip flow={flow} />
+
+        <nav className="tabs" aria-label="Console sections">
         <div className="shell tabs-inner" role="tablist">
           {TABS.map((t) => (
             <button
@@ -344,9 +371,9 @@ export default function App() {
             </button>
           ))}
         </div>
-      </nav>
+        </nav>
 
-      <main className="shell">
+        <main className="shell">
         {tab === "chat" && (
           <ChatPanel
             transcript={transcript}
@@ -371,11 +398,14 @@ export default function App() {
           />
         )}
         {tab === "evals" && <EvalsPanel result={evalResult} running={evalsRunning} onRun={runEvals} />}
-      </main>
+        </main>
+      </section>
+
+      <Vision />
 
       <footer className="foot">
         <div className="shell">
-          Local mode: in-memory store &middot; Azure mode: Cosmos DB adapter &middot; Production identity comes from the API gateway
+          MIT licensed &middot; Ecosphere contributors &middot; Local mode: in-memory store, Azure mode: Cosmos DB adapter
         </div>
       </footer>
 

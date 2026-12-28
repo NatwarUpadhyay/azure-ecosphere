@@ -23,7 +23,7 @@ function Arrow() {
 
 export default function FlowStrip({ flow }) {
   return (
-    <section className="flow-wrap">
+    <div className="flow-wrap">
       <div className="shell">
         <div className="flow" id="flow" aria-label="Turn flow: message, extract, remember, recall, knowledge, answer">
           {FLOW_STEPS.map((step, index) => {
@@ -43,6 +43,6 @@ export default function FlowStrip({ flow }) {
           })}
         </div>
       </div>
-    </section>
+    </div>
   );
 }

@@ -158,7 +158,7 @@ It sits beside **Microsoft Foundry Agent Service, Foundry IQ, Azure OpenAI, and 
 - 🧰 **Starter clients** — a small Python client ([`samples/agent_client.py`](samples/agent_client.py)) and a dependency-free TypeScript client ([`samples/typescript/ecosphere.ts`](samples/typescript/ecosphere.ts)) for agent developers.
 - 🔌 **MCP endpoint** — `POST /mcp` speaks the Model Context Protocol (JSON-RPC over HTTP, no extra dependency). Claude Desktop, Cursor, VS Code, and other MCP clients get seven tools: `remember`, `recall`, `forget`, `list_memories`, `chat_turn`, `query_knowledge`, and `review_memory`. Same headers, audit, secret refusal, and limits as REST. See [docs/mcp.md](docs/mcp.md).
 - ☁ **Infrastructure as code** — 12 Bicep modules (monitoring, identity, Key Vault, Storage, Cosmos DB with vector index and data-plane role, Foundry with chat and embedding deployments, Azure AI Search with data-reader role, Container Apps, RBAC, optional private network with Container Apps VNet integration, optional API Management gateway, optional Front Door) + `azd` project + subscription-scope policy baseline. Compiles with zero errors.
-- 🖥 **Memory console** — a React 19 console (source in `src/api/console-ui`, built with Vite, production bundle checked in). It shows the whole turn as a live flow (Message → Extract → Remember → Recall → Knowledge → Answer), a chat demo with a step trace per turn, stored memory, the audit trail, and a one-click **eval gate**. It uses the Ecosphere globe as its logo, a plain ink-and-Azure-blue palette, scroll-reveal cards, a scroll progress bar, and no third-party scripts. See [Console security](#-faq).
+- 🖥 **Product page and console** — one page built with React 19 and Vite (source in `src/api/console-ui`, production bundle checked in). It opens with the pitch, the animated globe, five verified numbers, four feature cards, and the vision, then runs the live demo: the whole turn as a flow (Message → Extract → Remember → Recall → Knowledge → Answer), a chat demo with a step trace per turn, stored memory, the audit trail, and a one-click **eval gate**. It uses the Ecosphere globe as its logo, a plain ink-and-Azure-blue palette, scroll-reveal cards, a scroll progress bar, and no third-party scripts. See [Console security](#-faq).
 - 📚 **Documents that explain the design** — architecture, AZ-305 mapping, memory design, adoption guide, MCP guide, private network guide, six ADRs, and a LinkedIn launch plan.
 - 🐳 **Container image** — `src/api/Dockerfile` for Azure Container Apps or any container host.
 
@@ -205,11 +205,17 @@ sequenceDiagram
 
 ## 🖥 See the console
 
-One page, three tabs, built with React 19 and Vite. The flow strip at the top shows each step of the last turn: message, extract, remember, recall, knowledge (optional), and answer. Press **Run full demo** to script the whole story: remember → recall in a new session → supersede → recall → forget → recall is empty → procedure → refuse a secret.
+The console is also the product page. It opens with the pitch, the animated globe, five verified numbers, four reasons to use it, and the vision — then drops straight into the live demo. One page, three tabs, built with React 19 and Vite.
+
+In the live demo, the flow strip shows each step of the last turn: message, extract, remember, recall, knowledge (optional), and answer. Press **Run full demo** to script the whole story: remember → recall in a new session → supersede → recall → forget → recall is empty → procedure → refuse a secret.
 
 The page uses one ink-and-Azure-blue palette, cards that fade in as you scroll, a reading-progress bar under the top bar, and a quiet moving grid in the background. All motion stops when the browser asks for reduced motion. Scripts and styles come only from this API (no CDN): the response carries a strict Content-Security-Policy and other hardening headers.
 
 Screenshots below are from version 0.6.0, in local mode with no Azure account (knowledge is off, so that step is dimmed).
+
+**Product page — the pitch, the proof, and the live console in one page**
+
+![Ecosphere product page: hero with the headline 'Memory for Azure AI agents', the animated globe, five verified numbers (111 tests, 6/6 eval gate, 12 Bicep modules, 7 MCP tools, 0 keys stored), four feature cards, and the live demo below.](docs/assets/console-home.png)
 
 **Agent demo — the flow, step by step**
 
@@ -237,7 +243,7 @@ pip install -r requirements-dev.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
-Open **http://localhost:8000** for the memory console, then either press **Run full demo**, or walk the steps by hand:
+Open **http://localhost:8000** for the product page and live console, scroll to **Live demo**, then either press **Run full demo**, or walk the steps by hand:
 
 | Step | What to do | What you see |
 | --- | --- | --- |
