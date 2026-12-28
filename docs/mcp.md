@@ -59,6 +59,7 @@ validated token, as it does for the REST API.
 | `chat_turn` | One message through the harness: extract → remember → recall → knowledge (when configured) → answer, with a step trace and citations. | Same rules as `POST /v1/memory/turn`. |
 | `query_knowledge` | Knowledge passages with source titles from Azure AI Search. | Returns `isError: true` when knowledge is off. Counted in `knowledge_queries`. |
 | `review_memory` | Approve or reject a memory item (for example a proposed procedure). | Audited as `memory.review`. A rejected item leaves recall. |
+| `plan_deployment` | Turn a plain-English cloud requirement into a deployment plan (compute, storage, region, policies, Bicep parameters, cost drivers, questions). | Audited as `cloud.plan.created`; never deploys; a second user must approve the plan. See [cloud-planner.md](cloud-planner.md). |
 
 Supported JSON-RPC methods: `initialize`, `notifications/initialized`, `ping`,
 `tools/list`, `tools/call`. Protocol versions: `2025-06-18`, `2025-03-26`,
@@ -108,5 +109,5 @@ best feature of each and what Ecosphere took or already has.
 
 Costs and limits still apply to MCP tool calls. `GET /v1/usage` counts them in
 `mcp_calls`, and successful `query_knowledge` calls also in `knowledge_queries`.
-The tool list has 7 tools; the tests check the names, schemas, and error paths
+The tool list has 8 tools; the tests check the names, schemas, and error paths
 (`src/api/tests/test_mcp.py`).

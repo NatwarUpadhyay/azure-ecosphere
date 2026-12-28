@@ -98,6 +98,7 @@ def test_tools_list_exposes_expected_tools_and_schemas():
         "chat_turn",
         "query_knowledge",
         "review_memory",
+        "plan_deployment",
     ]
     assert names == [tool["name"] for tool in TOOLS]
     by_name = {tool["name"]: tool for tool in tools}
@@ -105,6 +106,34 @@ def test_tools_list_exposes_expected_tools_and_schemas():
     assert "profile" in by_name["remember"]["inputSchema"]["properties"]["type"]["enum"]
     assert by_name["recall"]["annotations"]["readOnlyHint"] is True
     assert by_name["forget"]["annotations"]["destructiveHint"] is True
+
+
+def test_plan_deployment_tool_returns_a_plan_and_refuses_bad_input():
+    client = make_client()
+    ok = rpc(
+        client,
+        "tools/call",
+        {"name": "plan_deployment", "arguments": {"request": "Serve a 7B chat model to 200 employees in the EU, keep cost low."}},
+    ).json()["result"]
+    assert ok["isError"] is False
+    plan = json.loads(ok["content"][0]["text"])
+    assert plan["bicep_params"]["location"] == "swedencentral"
+    assert plan["status"] == "proposed"
+
+    short = rpc(client, "tools/call", {"name": "plan_deployment", "arguments": {"request": "short"}}).json()["result"]
+    assert short["isError"] is True
+    extra = rpc(
+        client,
+        "tools/call",
+        {"name": "plan_deployment", "arguments": {"request": "Serve a 7B chat model to 200 employees in the EU, keep cost low.", "x": 1}},
+    ).json()["result"]
+    assert extra["isError"] is True
+    secret = rpc(
+        client,
+        "tools/call",
+        {"name": "plan_deployment", "arguments": {"request": "Deploy my app with password=hunter2 in the EU, keep it simple."}},
+    ).json()["result"]
+    assert secret["isError"] is True
 
 
 def test_missing_identity_headers_are_rejected():

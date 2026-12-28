@@ -225,4 +225,19 @@ class EvalRunResponse(BaseModel):
     results: list[EvalScenarioResult]
 
 
+class PlanRequest(BaseModel):
+    """Body for POST /v1/cloud/plan and the plan_deployment MCP tool."""
+
+    request: str = Field(min_length=8, max_length=4000)
+
+
+class PlanApprovalRequest(BaseModel):
+    """Body for POST /v1/cloud/plan/approve."""
+
+    plan_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    approver: str = Field(min_length=1, max_length=80)
+    decision: str = Field(pattern=r"^(approve|reject)$")
+    reason: str = Field(default="", max_length=500)
+
+
 TurnResponse.model_rebuild()

@@ -24,6 +24,8 @@ jobs:
           coverage report --skip-empty --fail-under=95
       - name: Eval gate
         run: python evals/run_evals.py
+      - name: Planner eval gate
+        run: python evals/run_planner_evals.py
       - name: Sample client and script syntax
         run: python -m py_compile samples/agent_client.py scripts/load_test.py scripts/check_docs.py
       - name: Docs diagrams, links, and SVG assets

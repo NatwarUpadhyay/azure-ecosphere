@@ -12,12 +12,15 @@ import logging
 from datetime import datetime, timezone
 from typing import Any
 
+from .audit_chain import GENESIS, compute_hash, verify_chain
+
 
 class AuditLog:
-    """Small append-only audit log for memory events."""
+    """Append-only audit log with a per-tenant/user hash chain."""
 
     def __init__(self) -> None:
         self._events: list[dict[str, Any]] = []
+        self._heads: dict[tuple[Any, Any], str] = {}
         self._logger = logging.getLogger("ecosphere.audit")
 
     def record(self, event: str, **fields: Any) -> dict[str, Any]:
@@ -26,9 +29,25 @@ class AuditLog:
             "at": datetime.now(timezone.utc).isoformat(),
             **fields,
         }
+        scope = (entry.get("tenant_id"), entry.get("user_id"))
+        prev = self._heads.get(scope, GENESIS)
+        entry["prev_hash"] = prev
+        entry["hash"] = compute_hash(prev, entry)
+        self._heads[scope] = entry["hash"]
         self._events.append(entry)
         self._logger.info(json.dumps(entry, default=str))
         return entry
+
+    def verify(self, *, tenant_id: str, user_id: str) -> dict[str, Any]:
+        """Verify the hash chain of the events recorded for one tenant and user."""
+        events = [
+            event
+            for event in self._events
+            if event.get("tenant_id") == tenant_id and event.get("user_id") == user_id
+        ]
+        result = verify_chain(events)
+        result["scope"] = {"tenant_id": tenant_id, "user_id": user_id}
+        return result
 
     @property
     def events(self) -> list[dict[str, Any]]:

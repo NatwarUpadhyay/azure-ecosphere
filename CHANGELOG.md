@@ -4,6 +4,61 @@ All notable changes to Ecosphere are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] — 2026-12-28
+
+Adds the intent-to-cloud planner and a tamper-evident audit hash chain.
+
+**Release scope and honesty note.** Verified locally with no Azure account:
+250 tests at 99% branch coverage, a 6-scenario memory eval gate, a 12-scenario
+planner eval gate, a docs check, a gzip bundle-size budget, and the console
+checked in a real browser. The Azure stack compiles with zero Bicep errors. A
+live `azd up`, live Foundry model/embedding/Search calls, the private-network
+path, API Management policy evaluation, the Front Door failover drill, and the
+cost per 1,000 turns are **not verified yet** — see
+[docs/release-checklist.md](docs/release-checklist.md). The planner quotes no
+live price and deploys nothing. The audit chain is internal: anchoring the
+head hash in WORM storage or Azure Confidential Ledger is documented, not
+included.
+
+### Added
+
+- **Intent-to-cloud planner** (`POST /v1/cloud/plan`, MCP tool
+  `plan_deployment`, console **Cloud planner** tab): a plain-English
+  requirement becomes a deterministic plan with compute (Foundry Models
+  serverless, Container Apps GPU, Azure Machine Learning), storage redundancy
+  (LRS/ZRS/GRS/GZRS), region and data residency, network and gateway,
+  governance, scaling, cost drivers, open questions, assumptions, and a
+  `.bicepparam` snippet using the real parameters of `infra/bicep/main.bicep`.
+  The same text always yields the same plan hash. Secret-like text and
+  injection phrases are refused (`422`, audited).
+- **Plan approval** (`POST /v1/cloud/plan/approve`): a different user id must
+  approve or reject the plan hash (separation of duties); decisions and denied
+  attempts are audit events; the receipt carries the audit chain head.
+- **Tamper-evident audit hash chain**: every audit event stores `prev_hash`
+  and `hash` (SHA-256 over canonical JSON, per tenant and user);
+  `GET /v1/memory/audit/verify` reports valid or broken and the first bad
+  index; the Memory & audit tab shows the chain status and a Verify button.
+- **Planner eval gate**: `evals/planner-golden-set.jsonl` (12 scenarios) and
+  `evals/run_planner_evals.py`, run in CI.
+- **Docs**: ADR 0007 (planner), ADR 0008 (audit chain),
+  `docs/cloud-planner.md`, `docs/cost-model.md`, updated MCP guide, README
+  section, and two new screenshots (`console-planner.png`,
+  `console-audit-chain.png`).
+
+### Changed
+
+- 20 API routes (was 17); 8 MCP tools (was 7); 250 tests (was 222). Version
+  1.1.0 in the API, package, console, OpenAPI spec, and `azure.yaml`.
+- Console bundle: 83.7 kB JS and 8.1 kB CSS gzip, inside the CI size budget.
+
+### Known limits
+
+- The audit chain lives in the service store; Cosmos-backed durable audit and
+  the WORM anchor job remain a Phase 3 roadmap item.
+- GPU workload profiles, Azure Machine Learning, provisioned throughput, and
+  multi-region writes are plan recommendations only, not Bicep modules yet.
+- Regions and SKUs come from the documented catalog, not a live quota check.
+
 ## [1.0.0] — 2026-12-28
 
 The first supported release of Ecosphere: a governed memory layer and Azure
@@ -74,4 +129,5 @@ Before 1.0.0 the repo was built in local commits: walking skeleton, memory
 depth, enterprise harness, Copilot and improvement-loop wiring, and continuity
 options. See `git log` for the full history.
 
+[1.1.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.1.0
 [1.0.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.0.0

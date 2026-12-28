@@ -27,6 +27,7 @@ from .embeddings import (
     deterministic_embedding,
 )
 from .models import MemoryItem, MemoryStatus, MemoryType, RecallHit
+from .planner import PlanRequestError, build_plan
 from .policies import default_ttl_days
 from .store import MemoryStore
 from .telemetry import Telemetry
@@ -511,6 +512,82 @@ class MemoryService:
             except Exception:
                 pass
         return deterministic_embedding(query)
+
+    # -- intent-to-cloud planner ----------------------------------------------
+
+    def plan_cloud(self, *, tenant_id: str, user_id: str, request: str) -> dict:
+        """Build a deployment plan from a plain-English requirement and audit it."""
+        text = (request or "").strip()
+        if looks_sensitive(text):
+            self._audit.record("cloud.plan.rejected", tenant_id=tenant_id, user_id=user_id, reason="secret")
+            raise SensitiveContentError("The request looks like it contains a secret. Remove it and try again.")
+        try:
+            plan = build_plan(text)
+        except PlanRequestError as exc:
+            reason = "unsafe_instruction" if "instruction" in str(exc).lower() else "invalid_request"
+            self._audit.record("cloud.plan.rejected", tenant_id=tenant_id, user_id=user_id, reason=reason)
+            raise
+        self._audit.record(
+            "cloud.plan.created",
+            tenant_id=tenant_id,
+            user_id=user_id,
+            plan_id=plan["id"],
+            plan_hash=plan["plan_hash"],
+        )
+        self.telemetry.count("plans_created", tenant_id=tenant_id, user_id=user_id)
+        return plan
+
+    def approve_plan(
+        self,
+        *,
+        tenant_id: str,
+        user_id: str,
+        plan_hash: str,
+        approver: str,
+        decision: str,
+        reason: str = "",
+    ) -> dict:
+        """Record a human approval or rejection for a plan hash (separation of duties)."""
+        approver = (approver or "").strip()
+        reason = (reason or "").strip()
+        if not approver:
+            raise InvalidMemoryRequest("approver is required")
+        if approver == user_id:
+            self._audit.record(
+                "cloud.plan.approval_denied",
+                tenant_id=tenant_id,
+                user_id=user_id,
+                plan_hash=plan_hash,
+                approver=approver,
+                reason="separation_of_duties",
+            )
+            raise InvalidMemoryRequest("The approver must be a different user than the requester (separation of duties).")
+        if decision not in ("approve", "reject"):
+            raise InvalidMemoryRequest("decision must be approve or reject")
+        event = "cloud.plan.approved" if decision == "approve" else "cloud.plan.rejected"
+        self._audit.record(
+            event,
+            tenant_id=tenant_id,
+            user_id=user_id,
+            plan_hash=plan_hash,
+            approver=approver,
+            decision=decision,
+            reason=reason,
+        )
+        self.telemetry.count("plan_decisions", tenant_id=tenant_id, user_id=user_id)
+        chain = self._audit.verify(tenant_id=tenant_id, user_id=user_id)
+        return {
+            "plan_hash": plan_hash,
+            "decision": decision,
+            "status": "approved" if decision == "approve" else "rejected",
+            "approver": approver,
+            "requester": user_id,
+            "reason": reason,
+            "recorded_at": self._now().isoformat(),
+            "audit_chain_head": chain["head"],
+            "audit_chain_valid": chain["valid"],
+            "note": "Approval is an audit event in the tenant and user hash chain. No deployment runs from Ecosphere.",
+        }
 
     @staticmethod
     def _active(items: Iterable[MemoryItem], now: datetime) -> list[MemoryItem]:

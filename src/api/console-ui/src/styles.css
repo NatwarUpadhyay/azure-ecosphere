@@ -1496,3 +1496,150 @@ main:focus { outline: none; }
   .mobile-nav a.active { color: var(--text); border-color: var(--line-strong); background: var(--surface-2); }
   #why, #quickstart, #demo, #faq, #vision { scroll-margin-top: 150px; }
 }
+
+/* ==========================================================================
+   Cloud planner tab (v1.1.0)
+   ========================================================================== */
+.planner-form { display: grid; gap: 8px; margin-top: 4px; }
+.planner-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.planner-form textarea { font-size: 14px; line-height: 1.5; min-height: 92px; }
+.planner-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.planner-tip { margin: 0; }
+.planner-error {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(248, 81, 73, 0.45);
+  background: rgba(248, 81, 73, 0.08);
+  border-radius: var(--radius);
+  color: var(--danger);
+  font-size: 13px;
+}
+.planner-result { display: grid; gap: 14px; margin-top: 14px; }
+.plan-summary-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; justify-content: space-between; }
+.plan-summary h3 { margin: 8px 0 10px; font-size: 18px; letter-spacing: -0.015em; line-height: 1.32; max-width: 62ch; }
+.plan-area {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.plan-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.plan-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.plan-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 18px; }
+.plan-card h3 { margin: 8px 0 4px; font-size: 15px; font-weight: 650; letter-spacing: -0.01em; line-height: 1.3; }
+.plan-sku { margin: 0 0 8px; font-family: var(--font-mono); font-size: 11.5px; color: var(--text-2); line-height: 1.55; }
+.plan-why { margin: 0; font-size: 13px; line-height: 1.6; color: var(--muted); }
+.plan-rejected {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 6px;
+}
+.plan-rejected li { position: relative; padding-left: 14px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.plan-rejected li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 8px;
+  width: 6px;
+  height: 1.5px;
+  background: var(--line-strong);
+}
+.plan-rejected strong { color: var(--text-2); font-weight: 600; }
+.plan-caveat {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(210, 153, 34, 0.07);
+  border: 1px solid rgba(210, 153, 34, 0.28);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.plan-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.plan-two h3, .plan-params h3, .plan-approval h3 { margin: 0 0 10px; font-size: 14.5px; font-weight: 650; }
+.plan-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.plan-list li { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: start; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+.plan-list li .pill { justify-content: center; text-transform: uppercase; letter-spacing: 0.04em; }
+.plan-list strong { color: var(--text-2); }
+.plan-questions { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+.plan-subhead { margin-top: 16px !important; }
+.plan-params .qs-code-head { margin-bottom: 10px; }
+.plan-params h3 { margin-bottom: 4px; }
+.plan-approval-row { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 12px; align-items: end; }
+.plan-approval-row label {
+  display: grid;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.plan-approval-row input { text-transform: none; letter-spacing: 0; font-family: var(--font-sans); }
+.plan-approval-buttons { display: flex; gap: 8px; }
+.plan-receipt {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--text-2);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.plan-receipt.is-approved { border-color: rgba(63, 185, 80, 0.45); background: rgba(63, 185, 80, 0.07); }
+.plan-receipt.is-rejected { border-color: rgba(248, 81, 73, 0.45); background: rgba(248, 81, 73, 0.07); }
+.plan-receipt strong { color: var(--text); }
+.plan-receipt code { font-family: var(--font-mono); font-size: 11.5px; color: var(--text); }
+.plan-footnote { margin-top: 0; }
+.qs-line.is-comment { color: var(--muted); }
+.qs-line.is-comment::before { content: ""; }
+
+@media (max-width: 900px) {
+  .plan-grid, .plan-two { grid-template-columns: 1fr; }
+  .plan-approval-row { grid-template-columns: 1fr; }
+}
+
+/* Audit chain row */
+.chain-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.chain-meta { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+.chain-meta code { color: var(--text-2); }
+.chain-row .btn { margin-left: auto; }
+
+/* Planner mobile overflow fix: grid children must be allowed to shrink so the
+   Bicep code block scrolls inside its card instead of widening the page. */
+.planner-result { grid-template-columns: minmax(0, 1fr); }
+.plan-grid, .plan-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.planner-result > *, .plan-grid > *, .plan-two > * { min-width: 0; }
+.plan-params .qs-code { max-width: 100%; }
+
+@media (max-width: 900px) {
+  .plan-grid, .plan-two { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Four tabs on a phone: keep them in one scrollable row, no page overflow. */
+@media (max-width: 640px) {
+  .tabs-inner { gap: 16px; overflow-x: auto; scrollbar-width: none; }
+  .tabs-inner::-webkit-scrollbar { display: none; }
+  .tab { flex: 0 0 auto; white-space: nowrap; }
+}

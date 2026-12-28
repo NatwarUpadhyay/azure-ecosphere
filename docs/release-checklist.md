@@ -1,9 +1,9 @@
-# Ecosphere — Release checklist (v1.0.0)
+# Ecosphere — Release checklist (v1.1.0)
 
 This is the go/no-go list for releasing Ecosphere. It separates two questions:
 
 1. **Is the open-source release ready?** (code, docs, tests, diagrams, package
-   version, changelog) — checked here for v1.0.0.
+   version, changelog) — checked here for v1.1.0.
 2. **Is your cloud deployment ready?** (live Azure, live Foundry/Search/Cosmos,
    failover, cost) — needs your Azure subscription; run the steps below before
    you call it production.
@@ -12,23 +12,25 @@ This is the go/no-go list for releasing Ecosphere. It separates two questions:
 
 | Gate | Command | Result for v1.0.0 |
 | --- | --- | --- |
-| Unit + API tests | `(cd src/api && coverage run --branch --source=app -m pytest -q && coverage report --skip-empty --fail-under=95)` | 222 passed, 99% branch coverage |
+| Unit + API tests | `(cd src/api && coverage run --branch --source=app -m pytest -q && coverage report --skip-empty --fail-under=95)` | 250 passed, 99% branch coverage |
 | Eval gate | `python evals/run_evals.py` | PASS — 6/6, recall accuracy 1.00, stale violations 0 |
+| Planner eval gate | `python evals/run_planner_evals.py` | PASS — 12/12 (compute, storage, region, policy flags, refusals) |
 | Docs check | `python scripts/check_docs.py` | 9 Mermaid diagrams, local links, 3 SVG assets — ok |
 | Bicep compile | `bicep build infra/bicep/main.bicep --stdout > /dev/null` (plus policy, Defender, and `build-params` for dev/stage/prod) | 0 errors |
-| Version consistency | `pytest -q tests/test_release.py` | API, package, console, OpenAPI spec, and `azure.yaml` all report 1.0.0 |
+| Version consistency | `pytest -q tests/test_release.py` | API, package, console, OpenAPI spec, and `azure.yaml` all report 1.1.0 |
 | Console build and size budget | `cd src/api/console-ui && npm ci && npm run build && npm run budget` | JS 80.8 kB / 110 kB gzip, CSS 7.4 kB / 15 kB gzip |
-| Console in a browser | open `/`, run the full demo, memory tab, eval gate | checked on v1.0.0 |
+| Console in a browser | open `/`, run the full demo, memory and audit tab (verify chain), Cloud planner (build, approve, reject), eval gate | checked on v1.1.0 |
 | Repo hygiene | CONTRIBUTING, CODE_OF_CONDUCT, issue and PR templates, CODEOWNERS, Dependabot, `.editorconfig`, docs index | present |
 | Secrets | no token or key in the tree; `.env` ignored | checked |
 
 CI (`.github/workflows/ci.yml`) runs the tests, the coverage floor, the eval
-gate, the docs check, YAML and script syntax checks, the Bicep compiles, and the
-console build with its size budget on every push and pull request.
+gate, the planner eval gate, the docs check, YAML and script syntax checks, the
+Bicep compiles, and the console build with its size budget on every push and
+pull request.
 
 ## 2. Cloud deployment gates (yours to run before production)
 
-These are **not verified** in the v1.0.0 release because no Azure credentials
+These are **not verified** in the v1.1.0 release because no Azure credentials
 were available. Run them in your subscription and record the results.
 
 - [ ] `azd auth login`, `azd env new ecosphere-dev`, `azd up` succeeds.
@@ -86,7 +88,8 @@ tag, the notes, and the test counts agree.
 
 | Version | Status |
 | --- | --- |
-| 1.0.x | Supported — security fixes and bug fixes |
-| < 1.0.0 | Not supported — update to 1.0.x |
+| 1.1.x | Supported — current release |
+| 1.0.x | Supported — security and bug fixes only |
+| < 1.0.0 | Not supported — update to 1.1.x |
 
 Report a vulnerability privately (see [SECURITY.md](../SECURITY.md)).

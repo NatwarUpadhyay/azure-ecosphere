@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { daysLeft } from "../api.js";
+import { api, daysLeft } from "../api.js";
 
 const AUDIT_LABELS = {
   "memory.remember": "remembered",
@@ -11,6 +11,10 @@ const AUDIT_LABELS = {
   "memory.remember.quota_exceeded": "quota hit",
   "memory.turn.quota_exceeded": "turn quota hit",
   "memory.export": "exported data",
+  "cloud.plan.created": "plan created",
+  "cloud.plan.approved": "plan approved",
+  "cloud.plan.rejected": "plan rejected",
+  "cloud.plan.approval_denied": "approval denied",
 };
 
 function auditKind(event) {
@@ -25,6 +29,8 @@ function auditDetail(event) {
   const extra = [];
   if (event.type) extra.push(event.type + (event.key ? "/" + event.key : ""));
   if (event.key && !event.type) extra.push("key " + event.key);
+  if (event.plan_hash) extra.push("plan " + event.plan_hash.slice(0, 10));
+  if (event.approver) extra.push("approver " + event.approver);
   if (event.deleted !== undefined) extra.push("deleted " + event.deleted);
   if (event.returned) extra.push("returned " + event.returned.length);
   if (event.expired !== undefined) extra.push("expired " + event.expired + ", merged " + event.merged);
@@ -59,12 +65,15 @@ function TrashIcon() {
 export default function MemoryPanel({
   items,
   events,
+  tenant,
+  user,
   onRemember,
   onForget,
   onConsolidate,
   onForgetAll,
   onRefresh,
 }) {
+  const [chain, setChain] = useState(null);
   const [type, setType] = useState("profile");
   const [key, setKey] = useState("currency");
   const [content, setContent] = useState("");
@@ -74,6 +83,19 @@ export default function MemoryPanel({
   const confirmTimer = useRef(null);
 
   useEffect(() => () => clearTimeout(confirmTimer.current), []);
+
+  async function verifyChain() {
+    try {
+      setChain(await api("/v1/memory/audit/verify", { tenant, user }));
+    } catch {
+      setChain({ valid: false, events: 0, head: null });
+    }
+  }
+
+  useEffect(() => {
+    verifyChain();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tenant, user, events.length]);
 
   async function forgetAll() {
     if (!confirmForget) {
@@ -198,7 +220,24 @@ export default function MemoryPanel({
 
       <div className="card audit-card" data-reveal>
         <h2>Audit trail</h2>
-        <p className="hint">Every remember, recall, forget, refusal, and consolidation is recorded for this tenant and user.</p>
+        <p className="hint">
+          Every remember, recall, forget, refusal, consolidation, plan, and approval is recorded for this tenant and
+          user. Each event carries a hash that links to the event before it; edit or remove one and the chain breaks.
+        </p>
+        <div className="chain-row">
+          <span className={"pill " + (chain ? (chain.valid ? "pill-ok" : "pill-danger") : "")} id="chain-status">
+            audit chain {chain ? (chain.valid ? "valid" : "broken") : "checking…"}
+          </span>
+          {chain && (
+            <span className="chain-meta">
+              {chain.events} event{chain.events === 1 ? "" : "s"} · head{" "}
+              <code>{chain.head ? chain.head.slice(0, 12) + "…" : "—"}</code>
+            </span>
+          )}
+          <button type="button" id="verify-chain" className="btn ghost small" onClick={verifyChain}>
+            <span className="btn-label">Verify chain</span>
+          </button>
+        </div>
         <div id="audit-list" className="audit-list">
           {events.length === 0 ? (
             <p className="empty">No audit events yet.</p>

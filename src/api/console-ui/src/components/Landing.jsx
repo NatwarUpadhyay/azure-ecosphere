@@ -178,11 +178,11 @@ const FAQS = [
   },
   {
     q: "Is it production ready?",
-    a: "The open-source 1.0.0 release is verified locally: 222 tests, 99% branch coverage, eval gate 6/6, and the console checked in a browser. A live Azure deployment is not verified yet. The cloud gates — azd up, Foundry models, Cosmos vector search, failover, cost — are listed in docs/release-checklist.md for your subscription.",
+    a: "The open-source 1.1.0 release is verified locally: 250 tests, 99% branch coverage, memory eval 6/6, planner eval 12/12, and the console checked in a browser. A live Azure deployment is not verified yet. The cloud gates — azd up, Foundry models, Cosmos vector search, failover, cost — are listed in docs/release-checklist.md for your subscription.",
   },
   {
     q: "Can I call it from Claude, Cursor, VS Code, or Foundry?",
-    a: "Yes. The same HTTP endpoint speaks plain REST and Model Context Protocol. Seven MCP tools: remember, recall, forget, list_memories, chat_turn, query_knowledge, and review_memory. Any client that can call a tool or a URL can use it.",
+    a: "Yes. The same HTTP endpoint speaks plain REST and Model Context Protocol. Eight MCP tools: remember, recall, forget, list_memories, chat_turn, query_knowledge, review_memory, and plan_deployment. Any client that can call a tool or a URL can use it.",
   },
   {
     q: "Who can use the console, and how is it locked down?",
@@ -198,7 +198,7 @@ export default function Landing() {
           <div className="hero-copy">
             <span className="eyebrow eyebrow-release">
               <span className="release-dot" aria-hidden="true" />
-              v1.0.0 · Open source · MIT · Azure reference stack
+              v1.1.0 · Open source · MIT · Azure reference stack
             </span>
             <h1>
               Memory for <span className="hero-accent">Azure AI agents.</span>
@@ -237,10 +237,10 @@ export default function Landing() {
 
       <section className="stats-wrap" aria-label="Verified numbers">
         <div className="shell stats" data-reveal>
-          <Stat value={222} label="tests passing" note="99% branch coverage" />
-          <Stat value={6} suffix="/6" label="eval gate" note="recall 1.00 · stale 0" />
+          <Stat value={250} label="tests passing" note="99% branch coverage" />
+          <Stat value={18} suffix="/18" label="eval scenarios" note="memory 6 · planner 12" />
           <Stat value={12} label="Bicep modules" note="compile with 0 errors" />
-          <Stat value={7} label="MCP tools" note="one HTTP endpoint" />
+          <Stat value={8} label="MCP tools" note="one HTTP endpoint" />
           <Stat value={0} label="keys stored" note="managed identity" />
         </div>
       </section>

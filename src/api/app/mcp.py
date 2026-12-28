@@ -8,7 +8,7 @@ Methods: ``initialize``, ``notifications/initialized``, ``ping``,
 ``tools/list``, ``tools/call``.
 
 Tools: ``remember``, ``recall``, ``forget``, ``list_memories``, ``chat_turn``,
-``query_knowledge``, ``review_memory``.
+``query_knowledge``, ``review_memory``, ``plan_deployment``.
 
 The endpoint holds no session state. Identity comes from the same gateway
 headers as the REST API (``X-Ecosphere-Tenant``, ``X-Ecosphere-User``). Every
@@ -27,6 +27,7 @@ from pydantic import ValidationError
 
 from .harness import run_turn
 from .knowledge import KnowledgeClient
+from .planner import PlanRequestError
 from .models import (
     ForgetRequest,
     KnowledgeQueryRequest,
@@ -42,6 +43,8 @@ from .service import (
     QuotaExceededError,
     SensitiveContentError,
 )
+
+_PLAN_TOOL_FIELDS = {"request"}
 
 SUPPORTED_PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 LATEST_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[0]
@@ -241,6 +244,29 @@ TOOLS: list[dict[str, Any]] = [
             "openWorldHint": False,
         },
     },
+    {
+        "name": "plan_deployment",
+        "title": "Plan deployment",
+        "description": (
+            "Turn a plain-English cloud requirement into a deployment plan: compute, "
+            "storage redundancy, region, policies, Bicep parameters, cost drivers, and "
+            "open questions. Never deploys anything; a second user must approve the plan."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "request": {
+                    "type": "string",
+                    "minLength": 12,
+                    "maxLength": 4000,
+                    "description": "The requirement in plain English, for example: Serve a 7B chat model to 200 employees in the EU, survive a zone failure, keep cost low.",
+                },
+            },
+            "required": ["request"],
+            "additionalProperties": False,
+        },
+        "annotations": {"title": "Plan deployment", **_TOOL_ANNOTATIONS_READ},
+    },
 ]
 
 TOOL_NAMES = {tool["name"] for tool in TOOLS}
@@ -285,6 +311,19 @@ def _call_tool(
     knowledge: KnowledgeClient | None = None,
 ) -> dict[str, Any]:
     """Run one tool and return the MCP content payload."""
+    if name == "plan_deployment":
+        unknown = set(arguments) - _PLAN_TOOL_FIELDS
+        if unknown:
+            return _error_result("Invalid arguments: unexpected field(s): " + ", ".join(sorted(unknown)))
+        request_text = arguments.get("request")
+        if not isinstance(request_text, str) or len(request_text.strip()) < 12:
+            return _error_result("Invalid arguments: request: must be a sentence of at least 12 characters")
+        try:
+            plan = service.plan_cloud(tenant_id=tenant_id, user_id=user_id, request=request_text)
+        except (SensitiveContentError, PlanRequestError) as exc:
+            return _error_result(str(exc))
+        return _ok_result(plan)
+
     if name == "remember":
         try:
             request = RememberRequest.model_validate(arguments)

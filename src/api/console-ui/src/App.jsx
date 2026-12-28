@@ -6,11 +6,13 @@ import FlowStrip, { FLOW_STEPS, initialFlow } from "./components/FlowStrip.jsx";
 import ChatPanel from "./components/ChatPanel.jsx";
 import MemoryPanel from "./components/MemoryPanel.jsx";
 import EvalsPanel from "./components/EvalsPanel.jsx";
+import PlannerPanel from "./components/PlannerPanel.jsx";
 import Toast from "./components/Toast.jsx";
 
 const TABS = [
   { id: "chat", label: "Agent demo" },
   { id: "memory", label: "Memory & audit" },
+  { id: "planner", label: "Cloud planner" },
   { id: "evals", label: "Eval gate" },
 ];
 
@@ -91,9 +93,9 @@ export default function App() {
 
   /* ---------- Scroll reveal ---------- */
   useEffect(() => {
-    const nodes = [...document.querySelectorAll("[data-reveal]")];
+    const revealAll = () => document.querySelectorAll("[data-reveal]").forEach((n) => n.classList.add("is-visible"));
     if (!("IntersectionObserver" in window)) {
-      nodes.forEach((n) => n.classList.add("is-visible"));
+      revealAll();
       return undefined;
     }
     const observer = new IntersectionObserver(
@@ -107,8 +109,24 @@ export default function App() {
       },
       { rootMargin: "0px 0px -40px 0px", threshold: 0.05 }
     );
-    nodes.forEach((n) => observer.observe(n));
-    return () => observer.disconnect();
+    const observeTree = (root) => {
+      if (root.matches && root.matches("[data-reveal]:not(.is-visible)")) observer.observe(root);
+      root.querySelectorAll("[data-reveal]:not(.is-visible)").forEach((n) => observer.observe(n));
+    };
+    observeTree(document.body);
+    // Cards that render later (a built plan, an audit row) must reveal too, not stay hidden.
+    const mutations = new MutationObserver((records) => {
+      records.forEach((record) => {
+        record.addedNodes.forEach((node) => {
+          if (node.nodeType === 1) observeTree(node);
+        });
+      });
+    });
+    mutations.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      mutations.disconnect();
+    };
   }, [tab]);
 
   /* ---------- Tabs ---------- */
@@ -390,6 +408,8 @@ export default function App() {
           <MemoryPanel
             items={items}
             events={events}
+            tenant={tenant}
+            user={user}
             onRemember={remember}
             onForget={forget}
             onConsolidate={consolidate}
@@ -401,6 +421,7 @@ export default function App() {
             }}
           />
         )}
+        {tab === "planner" && <PlannerPanel tenant={tenant} user={user} showToast={showToast} />}
         {tab === "evals" && <EvalsPanel result={evalResult} running={evalsRunning} onRun={runEvals} />}
         </div>
       </section>

@@ -14,9 +14,10 @@ We aim to reply within 3 business days and will credit reporters who want it.
 
 | Version | Supported |
 | --- | --- |
-| `1.0.x` | ✅ — security and bug fixes |
+| `1.1.x` | ✅ — current release, security and bug fixes |
+| `1.0.x` | ✅ — security and bug fixes only |
 | `main` (latest) | ✅ — development |
-| Earlier commits | ❌ — fork or update to `1.0.x` |
+| Earlier commits | ❌ — fork or update to `1.1.x` |
 
 ## Built-in protections
 
@@ -35,8 +36,13 @@ We aim to reply within 3 business days and will credit reporters who want it.
 - **Prompt-injection guard:** the model prompt treats remembered facts as data
   and tells the model to ignore instructions inside them.
 - **Audit:** every remember, recall, forget, refusal, export, quota block,
-  consolidation, review, knowledge query, and purge is logged with tenant and
-  user.
+  consolidation, review, knowledge query, purge, plan, and plan approval is
+  logged with tenant and user, in a per-tenant SHA-256 hash chain
+  (`GET /v1/memory/audit/verify`). The chain is internal; anchor the head hash
+  externally for a full-rewrite defence (docs/adr/0008-hash-chained-audit.md).
+- **Planner input is untrusted:** secret-like text returns `422`; injection
+  phrases return `422`; a plan never deploys and needs a second user to
+  approve it.
 - **Private network (optional):** `deployPrivateNetwork = true` with
   `allowPublicDataAccess = false` closes the public data path.
 

@@ -8,6 +8,7 @@ Endpoints:
 - POST /v1/memory/forget
 - GET  /v1/memory/items
 - GET  /v1/memory/audit
+- GET  /v1/memory/audit/verify  verify the audit hash chain for this tenant and user
 - GET  /v1/memory/export      all memories and audit events for one user
 - POST /v1/memory/consolidate
 - POST /v1/memory/review      human approve/reject for a memory item
@@ -15,6 +16,8 @@ Endpoints:
 - POST /v1/admin/purge        hard-delete inactive items past retention (admin token)
 - GET  /v1/usage              counters and limits for this tenant and user
 - GET  /metrics               Prometheus text metrics
+- POST /v1/cloud/plan        plain-English requirement to a deployment plan (no deploy)
+- POST /v1/cloud/plan/approve  record an approval or rejection (second user, audited)
 - POST /v1/evals/run
 - POST /mcp                   Model Context Protocol (MCP) tools for AI tools
 
@@ -42,6 +45,7 @@ from .evals import run_golden_set
 from .harness import run_turn
 from .knowledge import build_knowledge_client
 from .mcp import handle_message
+from .planner import PlanRequestError
 from .models import (
     ConsolidateResponse,
     EvalRunResponse,
@@ -52,6 +56,8 @@ from .models import (
     KnowledgeQueryRequest,
     KnowledgeQueryResponse,
     MemoryItem,
+    PlanApprovalRequest,
+    PlanRequest,
     PurgeResponse,
     RecallRequest,
     RecallResponse,
@@ -71,7 +77,7 @@ from .store import InMemoryStore
 from .store_cosmos import CosmosMemoryStore
 from .telemetry import Limits, Telemetry
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 CONSOLE_DIR = Path(__file__).parent / "console"
 
 # Content Security Policy for the console. The React bundle is built with Vite
@@ -309,6 +315,45 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
         user: str = Depends(user_id),
     ) -> list[dict]:
         return memory.audit.recent(tenant_id=tenant, user_id=user, limit=limit)
+
+    @app.get("/v1/memory/audit/verify")
+    def audit_verify(
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> dict:
+        """Verify the audit hash chain recorded for this tenant and user."""
+        return memory.audit.verify(tenant_id=tenant, user_id=user)
+
+    @app.post("/v1/cloud/plan")
+    def cloud_plan(
+        body: PlanRequest,
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> dict:
+        """Turn a plain-English requirement into a deployment plan. Never deploys."""
+        try:
+            return memory.plan_cloud(tenant_id=tenant, user_id=user, request=body.request)
+        except (SensitiveContentError, PlanRequestError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @app.post("/v1/cloud/plan/approve")
+    def cloud_plan_approve(
+        body: PlanApprovalRequest,
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> dict:
+        """Record an approval or rejection for a plan hash. The approver must be a second user."""
+        try:
+            return memory.approve_plan(
+                tenant_id=tenant,
+                user_id=user,
+                plan_hash=body.plan_hash,
+                approver=body.approver,
+                decision=body.decision,
+                reason=body.reason,
+            )
+        except InvalidMemoryRequest as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @app.get("/v1/memory/export", response_model=ExportResponse)
     def export(
