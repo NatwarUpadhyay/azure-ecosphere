@@ -49,3 +49,14 @@ jobs:
           az bicep build-params --file infra/bicep/params/dev.bicepparam --stdout > /dev/null
           az bicep build-params --file infra/bicep/params/stage.bicepparam --stdout > /dev/null
           az bicep build-params --file infra/bicep/params/prod.bicepparam --stdout > /dev/null
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: src/api/console-ui/package-lock.json
+      - name: Console build and size budget
+        working-directory: src/api/console-ui
+        run: |
+          npm ci
+          npm run build
+          npm run budget

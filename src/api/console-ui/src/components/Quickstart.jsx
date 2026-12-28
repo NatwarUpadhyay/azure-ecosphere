@@ -4,7 +4,7 @@ const TABS = [
   {
     id: "local",
     label: "Local",
-    hint: "Python 3.11+ only. No Azure account, no model, no cost.",
+    hint: "Python 3.11+ only. No Azure account, no model, no cost. On Windows, activate with .venv\\Scripts\\activate.",
     code: [
       "git clone https://github.com/NatwarUpadhyay/azure-ecosphere.git",
       "cd azure-ecosphere/src/api",
@@ -73,9 +73,24 @@ export default function Quickstart() {
   const [tab, setTab] = useState("local");
   const [copied, setCopied] = useState("");
   const timer = useRef(null);
+  const tabRefs = useRef({});
   const active = TABS.find((t) => t.id === tab) || TABS[0];
 
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  function onTabKeyDown(event) {
+    const index = TABS.findIndex((t) => t.id === tab);
+    let next = null;
+    if (event.key === "ArrowRight") next = (index + 1) % TABS.length;
+    else if (event.key === "ArrowLeft") next = (index - 1 + TABS.length) % TABS.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = TABS.length - 1;
+    if (next === null) return;
+    event.preventDefault();
+    setTab(TABS[next].id);
+    setCopied("");
+    tabRefs.current[TABS[next].id]?.focus();
+  }
 
   async function onCopy() {
     const ok = await copyText(active.code.join("\n"));
@@ -111,6 +126,9 @@ export default function Quickstart() {
               {TABS.map((t) => (
                 <button
                   key={t.id}
+                  ref={(el) => {
+                    tabRefs.current[t.id] = el;
+                  }}
                   type="button"
                   role="tab"
                   id={"qs-tab-" + t.id}
@@ -122,6 +140,7 @@ export default function Quickstart() {
                     setTab(t.id);
                     setCopied("");
                   }}
+                  onKeyDown={onTabKeyDown}
                 >
                   {t.label}
                 </button>

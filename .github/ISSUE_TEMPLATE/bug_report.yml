@@ -1,0 +1,50 @@
+name: Bug report
+description: Something does not work as documented
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not report security problems here. Use the private report link in SECURITY.md.
+        Do not paste secrets, tokens, or real user memory data.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Memory API (REST)
+        - MCP endpoint
+        - Console page
+        - Local mode
+        - Azure Bicep / azd
+        - Docs or eval gate
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: v1.0.0 or a commit hash
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Python version, browser, OS, and whether Azure mode is on.

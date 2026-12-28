@@ -4,7 +4,7 @@
 
 # 🌍 Ecosphere
 
-### The Personalized Cloud Harness for Azure AI
+### Governed memory for Azure AI agents on Microsoft Foundry
 
 **Agents remember. Enterprises scale.**
 
@@ -20,7 +20,15 @@
 
 </div>
 
-> **TL;DR** — Ecosphere is an **AI-as-a-Service (AIaaS) memory layer and cloud harness for Microsoft Foundry on Azure**. Copy this repo, run `azd up`, and your AI agents remember users across sessions, ground answers in company knowledge, and run inside enterprise controls: identity, private network, audit, evaluation, and cost limits. Try the full memory demo locally in 2 minutes with **zero Azure cost** — open the console, press **Run full demo**, and watch the agent remember, recall in a new session, supersede a stale value, forget, and refuse a secret.
+> **TL;DR** — Ecosphere is an open-source, **governed memory layer for Microsoft Foundry agents on Azure**. Your agents remember users across sessions, ground answers in company knowledge, and run inside enterprise controls: identity, private network, audit, evaluation, and cost limits. Try the full memory demo locally in 2 minutes with **zero Azure cost** — open the console, press **Run full demo**, and watch the agent remember, recall in a new session, supersede a stale value, forget, and refuse a secret. Then deploy the same stack into your own tenant with `azd up`.
+>
+> **Status: v1.0.0 reference release, verified locally.** 222 tests, 99% branch coverage, eval gate 6/6, Bicep compiles with 0 errors, and the console is checked in a browser. A live `azd up`, live Foundry models, Cosmos vector search, failover, and cost are **not verified yet** — the cloud gates are listed in [docs/release-checklist.md](docs/release-checklist.md).
+
+**New here? Three steps.**
+
+1. **See it work:** scroll the product page in the [README preview](#-see-the-console), or run the quickstart and open the console.
+2. **Check the claims:** every number links to a check you can run in [Tests and eval gate](#-tests-and-eval-gate). The 5-minute review path is in [Evaluate this repo in 5 minutes](#-evaluate-this-repo-in-5-minutes).
+3. **Go deeper:** the [docs index](docs/README.md) lists every guide, and [CONTRIBUTING.md](CONTRIBUTING.md) explains how to send a fix. Pilot feedback and design partners are welcome: open an issue with your use case.
 
 ---
 
@@ -64,6 +72,17 @@ It combines two things in one repo:
 It sits beside **Microsoft Foundry Agent Service, Foundry IQ, Azure OpenAI, and Microsoft Copilot Studio** — it does not replace them. It is the **memory + harness layer** that companies copy instead of building the same glue in every project.
 
 **In one sentence:** *RAG is how your agent knows the company. Ecosphere is how your agent knows the user — safely, cheaply, and in your Azure tenant.*
+
+**How is this different?**
+
+| Approach | Remembers the user across sessions | Replaces stale facts | Refuses secrets and audits reads | Runs in your own tenant |
+| --- | --- | --- | --- | --- |
+| Chat history + a long prompt | Only inside one thread; you resend it every time | No | No | n/a |
+| RAG over documents | No — it knows the company, not the user | No | Depends on the pipeline | Usually |
+| A custom table bolted onto the agent | Yes, if you build the lifecycle | Only if you build it | Only if you build it | Yes |
+| **Ecosphere** | **Yes, from a user id and the question** | **Yes: key-slot supersede, TTL, and an eval gate that fails on stale reuse** | **Yes: 422 on secret-like text, audit on every action** | **Yes: Bicep + `azd`, managed identity, no keys** |
+
+Ecosphere is a reference stack, not a hosted service. It sits beside Microsoft Foundry Agent Service, Foundry IQ, Azure OpenAI, and Microsoft Copilot Studio, and it does not replace them.
 
 ---
 
@@ -236,7 +255,7 @@ The console is also the product page. It opens with the pitch, the animated glob
 
 In the live demo, the flow strip shows each step of the last turn: message, extract, remember, recall, knowledge (optional), and answer. Press **Run full demo** to script the whole story: remember → recall in a new session → supersede → recall → forget → recall is empty → procedure → refuse a secret.
 
-The page uses one ink-and-Azure-blue palette and moves with the scroll: the hero globe drifts slower than the page (parallax), a soft glow slides across the hero, the proof numbers and the flow steps rise in as they enter view, the vision headline zooms in gently, a faint globe passes behind the vision section, and the top bar marks the section in view and fills a reading-progress line. Cards fade in with a short stagger, a soft highlight follows the pointer across each feature card, the quickstart tabs switch commands and copy them in one click, the FAQ opens in place, and a quiet grid moves in the background. The hero image is preloaded for a fast first paint. All of this is CSS scroll-driven motion: browsers without support show the resting state, and all motion stops when the browser asks for reduced motion. Scripts and styles come only from this API (no CDN): the response carries a strict Content-Security-Policy and other hardening headers.
+The page uses one ink-and-Azure-blue palette and moves with the scroll: the hero globe drifts slower than the page (parallax), a soft glow slides across the hero, the proof numbers and the flow steps rise in as they enter view, the vision headline zooms in gently, a faint globe passes behind the vision section, and the top bar marks the section in view and fills a reading-progress line. Cards fade in with a short stagger, a soft highlight follows the pointer across each feature card, the quickstart tabs switch commands and copy them in one click, the FAQ opens in place, and a quiet grid moves in the background. The hero image is preloaded for a fast first paint, and a CI size budget fails the build if the gzip bundle grows past 110 kB of JavaScript or 15 kB of CSS. The page carries Open Graph and Twitter card tags with a 1200×630 share card (`docs/assets/og-card.png`), a skip link, a scrollable section nav on phones, and keyboard-operable quickstart tabs. The chat transcript is a live region, Send shows a pending state, and Forget everything asks for a second click. All of this is CSS scroll-driven motion: browsers without support show the resting state, and all motion stops when the browser asks for reduced motion. Scripts and styles come only from this API (no CDN): the response carries a strict Content-Security-Policy and other hardening headers.
 
 Screenshots below are from version 1.0.0, in local mode with no Azure account (knowledge is off, so that step is dimmed).
 
@@ -330,7 +349,7 @@ python evals/run_evals.py         # 6 research-based memory scenarios, run from 
 | Bicep compile | ✅ **0 errors** (Bicep CLI 0.50.24) for `main.bicep`, `infra/policy/baseline.bicep`, `infra/security/defender.bicep`, and the dev/stage/prod parameter files (`build-params`). CI runs the same checks. |
 | MCP client check | ✅ official MCP Python SDK client against the live API: initialize, list tools, remember, recall, `chat_turn`, secret refusal (`isError`), list, forget |
 | Live API + console check | ✅ version 1.0.0 health and OpenAPI schema checked against a local server; the console demo, memory tab, audit tab, and eval gate tab were checked in a real browser on version 1.0.0, and the screenshots above were taken there; the sample client and MCP tool calls were checked on the live API |
-| Docs diagrams and links | ✅ `python scripts/check_docs.py`: 9 Mermaid diagrams well-formed (all 9 also rendered with Mermaid 11 in a browser), 79 local links resolve, 3 SVG assets parse. CI runs the same check. |
+| Docs diagrams and links | ✅ `python scripts/check_docs.py`: 9 Mermaid diagrams well-formed (all 9 also rendered with Mermaid 11 in a browser), 100 local links resolve, 3 SVG assets parse. CI runs the same check. |
 
 The eval gate runs the real `MemoryService` with a deterministic clock. Scenarios live in [`evals/golden-set.jsonl`](evals/golden-set.jsonl); thresholds in [`evals/thresholds.json`](evals/thresholds.json). CI (`.github/workflows/ci.yml`) runs both on every push and pull request, plus a branch-coverage gate (fail under 95%).
 

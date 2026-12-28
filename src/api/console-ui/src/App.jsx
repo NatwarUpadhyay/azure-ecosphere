@@ -311,7 +311,11 @@ export default function App() {
 
   return (
     <>
+      <a className="skip-link" href="#main">
+        Skip to main content
+      </a>
       <Topbar />
+      <main id="main" tabIndex={-1}>
       <Landing />
 
       <section className="demo" id="demo">
@@ -373,7 +377,7 @@ export default function App() {
         </div>
         </nav>
 
-        <main className="shell">
+        <div className="shell">
         {tab === "chat" && (
           <ChatPanel
             transcript={transcript}
@@ -398,12 +402,13 @@ export default function App() {
           />
         )}
         {tab === "evals" && <EvalsPanel result={evalResult} running={evalsRunning} onRun={runEvals} />}
-        </main>
+        </div>
       </section>
 
       <Faq />
 
       <Vision />
+      </main>
 
       <footer className="foot">
         <div className="shell">

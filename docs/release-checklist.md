@@ -12,17 +12,19 @@ This is the go/no-go list for releasing Ecosphere. It separates two questions:
 
 | Gate | Command | Result for v1.0.0 |
 | --- | --- | --- |
-| Unit + API tests | `(cd src/api && coverage run --branch --source=app -m pytest -q && coverage report --skip-empty --fail-under=95)` | 214 passed, 99% branch coverage |
+| Unit + API tests | `(cd src/api && coverage run --branch --source=app -m pytest -q && coverage report --skip-empty --fail-under=95)` | 222 passed, 99% branch coverage |
 | Eval gate | `python evals/run_evals.py` | PASS — 6/6, recall accuracy 1.00, stale violations 0 |
 | Docs check | `python scripts/check_docs.py` | 9 Mermaid diagrams, local links, 3 SVG assets — ok |
 | Bicep compile | `bicep build infra/bicep/main.bicep --stdout > /dev/null` (plus policy, Defender, and `build-params` for dev/stage/prod) | 0 errors |
 | Version consistency | `pytest -q tests/test_release.py` | API, package, console, OpenAPI spec, and `azure.yaml` all report 1.0.0 |
+| Console build and size budget | `cd src/api/console-ui && npm ci && npm run build && npm run budget` | JS 80.8 kB / 110 kB gzip, CSS 7.4 kB / 15 kB gzip |
 | Console in a browser | open `/`, run the full demo, memory tab, eval gate | checked on v1.0.0 |
+| Repo hygiene | CONTRIBUTING, CODE_OF_CONDUCT, issue and PR templates, CODEOWNERS, Dependabot, `.editorconfig`, docs index | present |
 | Secrets | no token or key in the tree; `.env` ignored | checked |
 
 CI (`.github/workflows/ci.yml`) runs the tests, the coverage floor, the eval
-gate, the docs check, YAML and script syntax checks, and the Bicep compiles on
-every push and pull request.
+gate, the docs check, YAML and script syntax checks, the Bicep compiles, and the
+console build with its size budget on every push and pull request.
 
 ## 2. Cloud deployment gates (yours to run before production)
 
@@ -64,8 +66,10 @@ were available. Run them in your subscription and record the results.
    `agents/knowledge-agent/ecosphere-tools.openapi.yaml`, and the README.
 3. Move the changelog entry from `Unreleased` to the release date in
    `CHANGELOG.md`.
-4. Commit, tag `vX.Y.Z`, push the tag, and create the GitHub Release from the
-   changelog entry.
+4. Commit, tag `vX.Y.Z` on the release commit, push the tag, and create the
+   GitHub Release from the changelog entry. If a later fix lands in the same
+   release, move the tag to the new commit and refresh the release notes so the
+tag, the notes, and the test counts agree.
 5. If the console source changed, rebuild (`cd src/api/console-ui && npm run
    build`) and commit the bundle in `src/api/app/console/`.
 

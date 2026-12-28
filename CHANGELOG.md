@@ -10,7 +10,7 @@ The first supported release of Ecosphere: a governed memory layer and Azure
 reference harness for Microsoft Foundry agents.
 
 **Release scope and honesty note.** This release is verified locally with no
-Azure account: 214 tests at 99% branch coverage, a 6-scenario eval gate, a docs
+Azure account: 222 tests at 99% branch coverage, a 6-scenario eval gate, a docs
 check, and a console checked in a real browser. The Azure stack compiles with
 zero Bicep errors. A live `azd up`, live Foundry model/embedding/Search calls,
 the private-network path, API Management policy evaluation, the Front Door
@@ -36,20 +36,27 @@ need your Azure subscription. See [docs/release-checklist.md](docs/release-check
 - **MCP endpoint** (`POST /mcp`): seven tools — `remember`, `recall`, `forget`,
   `list_memories`, `chat_turn`, `query_knowledge`, `review_memory`.
 - **Product page and console** (React 19 + Vite, bundle served by the API with a
-  strict CSP and security headers): hero with an animated globe, a five-number
-  proof strip, feature cards, scroll-driven motion, a live demo, memory and
-  audit tabs, and a one-click eval gate.
+  strict CSP and security headers): hero with an animated globe and a release
+  pill, a five-number proof strip, a before/after band, a bento feature grid
+  with a sample turn and proof links, a quickstart card with Local/Docker/Azure
+  tabs and one-click copy, scroll-driven motion, a live demo, a short FAQ,
+  memory and audit tabs, and a one-click eval gate. The page carries Open Graph
+  and Twitter card metadata, a skip link, a mobile section nav, and keyboard
+  support for the quickstart tabs.
 - **Azure reference stack**: 12 Bicep modules + policy baseline and Defender
   templates, `azd` project, optional private networking, API Management gateway,
   Front Door, multi-region Cosmos DB, and the purge job; dev/stage/prod
   parameter files; manual OIDC deploy workflow.
-- **Quality gates**: 214 unit and API tests with branch coverage (99%, CI fails
+- **Quality gates**: 222 unit and API tests with branch coverage (99%, CI fails
   under 95%), a 6-scenario eval gate in CI, a docs check (Mermaid diagrams,
-  local links, SVG assets), and a starter Python and TypeScript client.
-- **Docs**: README, architecture, AZ-305 mapping, memory design, adoption guide,
-  MCP guide, Foundry agent wiring, enterprise baseline, continuity runbook,
-  network guide, six ADRs, a six-phase architecture roadmap with HLD and LLD,
-  and a LinkedIn launch plan.
+  local links, SVG assets), a console build with a gzip size budget in CI, and a
+  starter Python and TypeScript client.
+- **Docs and community files**: README, a docs index, architecture, AZ-305
+  mapping, memory design, adoption guide, MCP guide, Foundry agent wiring,
+  enterprise baseline, continuity runbook, network guide, six ADRs, a six-phase
+  architecture roadmap with HLD and LLD, a LinkedIn launch plan, CONTRIBUTING,
+  CODE_OF_CONDUCT, issue and pull request templates, CODEOWNERS, and Dependabot
+  config.
 
 ### Known limits
 

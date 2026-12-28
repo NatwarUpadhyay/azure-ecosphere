@@ -182,7 +182,7 @@ const FAQS = [
   },
   {
     q: "Can I call it from Claude, Cursor, VS Code, or Foundry?",
-    a: "Yes. The same HTTP endpoint speaks plain REST and Model Context Protocol. Seven MCP tools cover remember, recall, forget, consolidate, export, audit, and eval. Any client that can call a tool or a URL can use it.",
+    a: "Yes. The same HTTP endpoint speaks plain REST and Model Context Protocol. Seven MCP tools: remember, recall, forget, list_memories, chat_turn, query_knowledge, and review_memory. Any client that can call a tool or a URL can use it.",
   },
   {
     q: "Who can use the console, and how is it locked down?",
@@ -389,7 +389,7 @@ export function Vision() {
       <div className="shell" data-reveal>
         <span className="eyebrow">The vision</span>
         <h2 className="vision-line">
-          Agents remember. <span className="hero-accent">Enterprises scale.</span>
+          Memory your enterprise can <span className="hero-accent">trust.</span>
         </h2>
         <p className="vision-text">
           Every company will run many agents. The ones people trust will be the ones that remember them — safely,

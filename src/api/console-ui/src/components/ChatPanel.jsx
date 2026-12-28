@@ -97,6 +97,7 @@ function TurnCard({ message, turn }) {
 
 export default function ChatPanel({ transcript, onSend, onNewSession, onChip }) {
   const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
   const transcriptRef = useRef(null);
 
   useEffect(() => {
@@ -107,13 +108,24 @@ export default function ChatPanel({ transcript, onSend, onNewSession, onChip }) 
   async function submit(event) {
     event.preventDefault();
     const message = input.trim();
-    if (!message) return;
+    if (!message || sending) return;
     setInput("");
-    await onSend(message);
+    setSending(true);
+    try {
+      await onSend(message);
+    } finally {
+      setSending(false);
+    }
   }
 
   async function clickChip(message) {
-    await onChip(message);
+    if (sending) return;
+    setSending(true);
+    try {
+      await onChip(message);
+    } finally {
+      setSending(false);
+    }
   }
 
   return (
@@ -133,7 +145,7 @@ export default function ChatPanel({ transcript, onSend, onNewSession, onChip }) 
             <span className="btn-label">New session</span>
           </button>
         </div>
-        <div id="transcript" className="transcript" ref={transcriptRef}>
+        <div id="transcript" className="transcript" ref={transcriptRef} role="log" aria-live="polite" aria-busy={sending} aria-label="Conversation">
           {transcript.length === 0 ? (
             <p className="empty">No messages yet. Start a new session by saying what you prefer.</p>
           ) : (
@@ -152,7 +164,7 @@ export default function ChatPanel({ transcript, onSend, onNewSession, onChip }) 
           <span className="chips-label">Try</span>
           <div className="chips" id="chips">
             {CHIPS.map((message) => (
-              <button key={message} className="chip" onClick={() => clickChip(message)}>
+              <button key={message} className="chip" onClick={() => clickChip(message)} disabled={sending}>
                 {message}
               </button>
             ))}
@@ -167,8 +179,8 @@ export default function ChatPanel({ transcript, onSend, onNewSession, onChip }) 
             value={input}
             onChange={(e) => setInput(e.target.value)}
           />
-          <button type="submit" className="btn primary">
-            Send
+          <button type="submit" className="btn primary" disabled={sending}>
+            {sending ? "Sending…" : "Send"}
           </button>
         </form>
       </div>

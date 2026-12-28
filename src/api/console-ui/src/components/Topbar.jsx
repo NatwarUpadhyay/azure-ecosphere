@@ -48,7 +48,7 @@ export default function Topbar() {
           <Logo />
           <span className="brand-text">
             <span className="brand-title">Ecosphere</span>
-            <span className="brand-sub">Personalized Cloud Harness</span>
+            <span className="brand-sub">Governed memory for Azure AI agents</span>
           </span>
         </a>
         <nav className="topnav" aria-label="Page sections">
@@ -71,6 +71,13 @@ export default function Topbar() {
           </a>
         </nav>
       </div>
+      <nav className="mobile-nav shell" aria-label="Page sections">
+        {SECTIONS.map((section) => (
+          <a key={section.id} href={section.href} className={active === section.id ? "active" : ""} aria-current={active === section.id ? "true" : undefined}>
+            {section.label}
+          </a>
+        ))}
+      </nav>
       <div className="scroll-progress" aria-hidden="true" />
     </header>
   );

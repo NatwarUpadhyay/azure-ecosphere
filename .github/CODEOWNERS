@@ -1,0 +1,9 @@
+# Default owner for every path in this repository.
+* @NatwarUpadhyay
+
+# Releases and security-sensitive paths need the maintainer.
+/CHANGELOG.md @NatwarUpadhyay
+/SECURITY.md @NatwarUpadhyay
+/.github/ @NatwarUpadhyay
+/src/api/app/ @NatwarUpadhyay
+/infra/ @NatwarUpadhyay

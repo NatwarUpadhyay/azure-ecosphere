@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { daysLeft } from "../api.js";
 
 const AUDIT_LABELS = {
@@ -70,6 +70,22 @@ export default function MemoryPanel({
   const [content, setContent] = useState("");
   const [ttl, setTtl] = useState("");
   const [confidence, setConfidence] = useState("0.9");
+  const [confirmForget, setConfirmForget] = useState(false);
+  const confirmTimer = useRef(null);
+
+  useEffect(() => () => clearTimeout(confirmTimer.current), []);
+
+  async function forgetAll() {
+    if (!confirmForget) {
+      setConfirmForget(true);
+      clearTimeout(confirmTimer.current);
+      confirmTimer.current = setTimeout(() => setConfirmForget(false), 4000);
+      return;
+    }
+    clearTimeout(confirmTimer.current);
+    setConfirmForget(false);
+    await onForgetAll();
+  }
 
   async function submit(event) {
     event.preventDefault();
@@ -144,9 +160,9 @@ export default function MemoryPanel({
               <ConsolidateIcon />
               <span className="btn-label">Consolidate</span>
             </button>
-            <button id="forget-all" className="btn ghost danger" onClick={onForgetAll}>
+            <button id="forget-all" className={"btn ghost danger" + (confirmForget ? " is-confirming" : "")} onClick={forgetAll}>
               <TrashIcon />
-              <span className="btn-label">Forget everything</span>
+              <span className="btn-label">{confirmForget ? "Click again to forget all" : "Forget everything"}</span>
             </button>
           </div>
         </div>

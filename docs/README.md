@@ -1,0 +1,48 @@
+# Ecosphere documentation
+
+Start with the README at the repository root. This page lists every document in
+this folder and who it is for.
+
+## Start here
+
+| Document | What it covers |
+| --- | --- |
+| [Release checklist](release-checklist.md) | The go/no-go list: open-source gates (verified) and cloud gates (yours to run). |
+| [Adoption guide](adoption-guide.md) | Three paths: founder, product team, enterprise platform team. |
+| [Architecture](architecture.md) | System context, containers, data flow, and design choices. |
+| [Architecture roadmap](architecture-roadmap.md) | High-level and low-level design in six phases with exit gates. |
+
+## Design
+
+| Document | What it covers |
+| --- | --- |
+| [Memory design](memory-design.md) | Memory types, TTL, supersede, consolidation, forget, and the research behind them. |
+| [ADR folder](adr/) | Six architecture decision records (Bicep + azd, local-first store, rule-based extractor, model answer seam, quotas, MCP). |
+| [MCP guide](mcp.md) | The seven MCP tools and how to call them from MCP clients. |
+| [Foundry agent wiring](foundry-agent.md) | How an agent calls the API or the MCP endpoint. |
+
+## Operations and security
+
+| Document | What it covers |
+| --- | --- |
+| [Enterprise baseline](enterprise-baseline.md) | Controls table, production settings, purge job, and go-live checklist. |
+| [Network guide](network.md) | Private endpoints, private DNS, and the private network profile. |
+| [Continuity runbook](continuity.md) | Backup, restore, and failover steps with targets. |
+| [AZ-305 mapping](az-305-mapping.md) | How the stack maps to the Azure Solutions Architect domains. |
+
+## Launch and community
+
+| Document | What it covers |
+| --- | --- |
+| [LinkedIn launch plan](linkedin-launch.md) | Assets, post draft, and demo script for v1.0.0. |
+| [Contributing](../CONTRIBUTING.md) | How to set up, test, and open a pull request. |
+| [Security policy](../SECURITY.md) | How to report a vulnerability and the operator responsibilities. |
+
+## Checking the docs
+
+```bash
+python scripts/check_docs.py
+```
+
+The check verifies that every Mermaid fence is well formed, that every local
+link resolves, and that the SVG assets parse. CI runs it on every push.
