@@ -12,9 +12,9 @@
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB.svg?logo=python&logoColor=white)](src/api)
 [![FastAPI](https://img.shields.io/badge/API-FastAPI-009688.svg?logo=fastapi&logoColor=white)](src/api/app/main.py)
 [![Azure](https://img.shields.io/badge/Azure-Foundry%20%2B%20Cosmos%20DB-0078D4.svg?logo=microsoftazure&logoColor=white)](infra/bicep)
-[![Tests](https://img.shields.io/badge/tests-269%20passing-34d399.svg)](.github/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-277%20passing-34d399.svg)](.github/workflows/ci.yml)
 [![Eval gate](https://img.shields.io/badge/eval%20gate-18%2F18%20passing-34d399.svg)](evals/golden-set.jsonl)
-[![Release](https://img.shields.io/badge/release-v1.2.0-34d399.svg)](https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.2.0)
+[![Release](https://img.shields.io/badge/release-v1.3.0-34d399.svg)](https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.3.0)
 [![Template](https://img.shields.io/badge/GitHub-use%20as%20template-a78bfa.svg?logo=github)](https://github.com/NatwarUpadhyay/azure-ecosphere/generate)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-a78bfa.svg)](#-contributing-and-forking)
 
@@ -22,7 +22,7 @@
 
 > **TL;DR** — Ecosphere is an open-source, **governed memory layer for Microsoft Foundry agents on Azure**. Your agents remember users across sessions, ground answers in company knowledge, and run inside enterprise controls: identity, private network, audit, evaluation, and cost limits. Try the full memory demo locally in 2 minutes with **zero Azure cost** — open the console, press **Run full demo**, and watch the agent remember, recall in a new session, supersede a stale value, forget, and refuse a secret. Then deploy the same stack into your own tenant with `azd up`.
 >
-> **Status: v1.2.0 reference release, verified locally.** 269 tests, 99% branch coverage, memory eval gate 6/6, planner eval gate 12/12, Bicep compiles with 0 errors, the bundle stays in its size budget, and the console is checked in a browser. A live `azd up`, live Foundry models, Cosmos vector search, failover, and cost are **not verified yet** — the cloud gates are listed in [docs/release-checklist.md](docs/release-checklist.md).
+> **Status: v1.3.0 reference release, verified locally.** 277 tests, 99% branch coverage, memory eval gate 6/6, planner eval gate 12/12, Bicep compiles with 0 errors, the bundle stays in its size budget, and the console is checked in a browser. A live `azd up`, live Foundry models, Cosmos vector search, failover, and cost are **not verified yet** — the cloud gates are listed in [docs/release-checklist.md](docs/release-checklist.md).
 
 **New here? Three steps.**
 
@@ -45,6 +45,7 @@
 - [🖥 See the console](#-see-the-console)
 - [☁️ Cloud planner — plain English to a deployment plan](#️-cloud-planner--plain-english-to-a-deployment-plan)
 - [🧭 Context engineering — what enters the model window](#-context-engineering--what-enters-the-model-window)
+- [💼 For founders and enterprise buyers — ROI, roadmap, and the business case](#-for-founders-and-enterprise-buyers--roi-roadmap-and-the-business-case)
 - [🚀 Quick start (2 minutes, no Azure needed)](#-quick-start-2-minutes-no-azure-needed)
 - [🧾 Evaluate this repo in 5 minutes](#-evaluate-this-repo-in-5-minutes)
 - [🧪 Tests and eval gate](#-tests-and-eval-gate)
@@ -132,12 +133,12 @@ Ecosphere is a reference stack, not a hosted service. It sits beside Microsoft F
 | --- | --- | --- |
 | 👤 **The end user** | An assistant that remembers them across sessions and answers with their own context. | Quick start demo: recall in a new session, supersede, forget, secret refusal. |
 | 🛠 **The product team** | Memory in an agent through plain HTTP, an MCP endpoint, or starter clients in Python and TypeScript. | 21 API routes, 8 MCP tools, [`samples/agent_client.py`](samples/agent_client.py), [`samples/typescript/ecosphere.ts`](samples/typescript/ecosphere.ts), [docs/adoption-guide.md](docs/adoption-guide.md). |
-| 🛡 **Security and compliance** | Tenant and user isolation, secret refusal, TTL, export, forget, audit, private network, policy baseline. | 269 tests pass, including isolation, refusal, client fallback, and release-gate cases; controls table in [docs/adoption-guide.md](docs/adoption-guide.md). |
+| 🛡 **Security and compliance** | Tenant and user isolation, secret refusal, TTL, export, forget, audit, private network, policy baseline. | 277 tests pass, including isolation, refusal, client fallback, and release-gate cases; controls table in [docs/adoption-guide.md](docs/adoption-guide.md). |
 | 💰 **Finance and FinOps** | Turn limits, item caps, usage counters, Prometheus metrics, and cost-aware defaults. | `GET /v1/usage`, `GET /metrics`, `ECOSPHERE_DAILY_TURN_LIMIT`, `ECOSPHERE_MAX_ITEMS_PER_USER`. |
 | 🏗 **The platform or architecture team** | A reference stack they can fork instead of rebuilding glue in every project. | 12 Bicep modules compile with 0 errors; 9 decision records in [`docs/adr/`](docs/adr/); AZ-305 mapping. |
 | 🎓 **A learner or AZ-305 candidate** | A small, runnable system that covers identity, data, governance, continuity, and infrastructure in one place. | Local mode runs with no Azure account and no cost. |
 
-**Checked on the last run:** 269 tests pass, 99% branch coverage · memory eval gate 6/6 (recall accuracy 1.00, stale-memory violations 0) · planner eval gate 12/12 · Bicep compiles with 0 errors · 21 API routes · 8 MCP tools · 9 decision records.
+**Checked on the last run:** 277 tests pass, 99% branch coverage · memory eval gate 6/6 (recall accuracy 1.00, stale-memory violations 0) · planner eval gate 12/12 · Bicep compiles with 0 errors · 21 API routes · 8 MCP tools · 9 decision records.
 
 ---
 
@@ -185,7 +186,7 @@ Ecosphere is a reference stack, not a hosted service. It sits beside Microsoft F
 - 🧭 **Context packet preview** — `POST /v1/memory/context` and the console **Context** tab show exactly what enters the model window for one message: instructions, recalled memory in score order, knowledge passages, and the message. Blocks are counted against a token budget; dropped items and reasons are listed; a SHA-256 context hash covers the decision. Read-only (no model call, no memory write) and audited. See [docs/context-engineering.md](docs/context-engineering.md).
 - ☁ **Infrastructure as code** — 12 Bicep modules (monitoring, identity, Key Vault, Storage, Cosmos DB with vector index and data-plane role, Foundry with chat and embedding deployments, Azure AI Search with data-reader role, Container Apps, RBAC, optional private network with Container Apps VNet integration, optional API Management gateway, optional Front Door) + `azd` project + subscription-scope policy baseline. Compiles with zero errors.
 - 🖥 **Product page and console** — one page built with React 19 and Vite (source in `src/api/console-ui`, production bundle checked in). It opens with the pitch, the animated globe, five verified numbers, four feature cards, and the vision, then runs the live demo: the whole turn as a flow (Message → Extract → Remember → Recall → Knowledge → Answer), a chat demo with a step trace per turn, stored memory, the audit trail, and a one-click **eval gate**. It uses the Ecosphere globe as its logo, a plain ink-and-Azure-blue palette, scroll-reveal cards, a scroll progress bar, and no third-party scripts. See [Console security](#-faq).
-- 📚 **Documents that explain the design** — architecture, AZ-305 mapping, memory design, adoption guide, MCP guide, private network guide, nine ADRs, a LinkedIn launch plan, a context engineering guide, a harness glossary, a nine-ADR folder, LinkedIn post drafts with a keyword bank, and the [architecture roadmap](docs/architecture-roadmap.md): the high-level and low-level design of this prototype, plus a six-phase plan with exit gates to turn it into an enterprise platform.
+- 📚 **Documents that explain the design** — architecture, AZ-305 mapping, memory design, adoption guide, MCP guide, private network guide, nine ADRs, a LinkedIn launch plan, a context engineering guide, a harness glossary, LinkedIn post drafts with a keyword bank, a vision and goals page, a feature catalog, a roadmap with exit gates, an ROI model, a founder brief, and the [architecture roadmap](docs/architecture-roadmap.md): the high-level and low-level design of this prototype, plus a six-phase plan with exit gates to turn it into an enterprise platform.
 - 🐳 **Container image** — `src/api/Dockerfile` for Azure Container Apps or any container host.
 
 ---
@@ -233,7 +234,7 @@ sequenceDiagram
 
 The full plan lives in **[docs/architecture-roadmap.md](docs/architecture-roadmap.md)**. It is written for both readers: a reviewer who wants the whole design, and a builder who takes the next phase.
 
-- **Baseline (this release, v1.2.0):** the high-level design (components and how they connect) and the low-level design (request path, memory lifecycle, the actual recall score formula, store contract, limits, and gates) as built.
+- **Baseline (this release, v1.3.0):** the high-level design (components and how they connect) and the low-level design (request path, memory lifecycle, the actual recall score formula, store contract, limits, and gates) as built.
 - **Gap register:** 16 named gaps between a prototype and an enterprise platform, each mapped to a phase.
 - **Target HLD:** edge, gateway, runtime, data plane, governance control plane, and observability, with non-functional targets (availability, latency, RPO/RTO, tenancy, security, cost, memory quality).
 - **Six phases, each with scope, HLD change, LLD detail, exit gate, effort estimate, and risks:**
@@ -262,11 +263,11 @@ In the live demo, the flow strip shows each step of the last turn: message, extr
 
 The page uses one ink-and-Azure-blue palette and moves with the scroll: the hero globe drifts slower than the page (parallax), a soft glow slides across the hero, the proof numbers and the flow steps rise in as they enter view, the vision headline zooms in gently, a faint globe passes behind the vision section, and the top bar marks the section in view and fills a reading-progress line. Cards fade in with a short stagger, a soft highlight follows the pointer across each feature card, the quickstart tabs switch commands and copy them in one click, the FAQ opens in place, and a quiet grid moves in the background. The hero image is preloaded for a fast first paint, and a CI size budget fails the build if the gzip bundle grows past 110 kB of JavaScript or 15 kB of CSS. The page carries Open Graph and Twitter card tags with a 1200×630 share card (`docs/assets/og-card.png`), a skip link, a scrollable section nav on phones, and keyboard-operable quickstart tabs. The chat transcript is a live region, Send shows a pending state, and Forget everything asks for a second click. All of this is CSS scroll-driven motion: browsers without support show the resting state, and all motion stops when the browser asks for reduced motion. Scripts and styles come only from this API (no CDN): the response carries a strict Content-Security-Policy and other hardening headers.
 
-Screenshots below are from version 1.2.0, in local mode with no Azure account (knowledge is off, so that step is dimmed).
+Screenshots below are from version 1.3.0, in local mode with no Azure account (knowledge is off, so that step is dimmed).
 
 **Product page — the pitch, the proof, and the live console in one page**
 
-![Ecosphere product page, version 1.2.0: hero with the headline 'Memory for Azure AI agents', the animated globe, five verified numbers (269 tests, 18/18 evals, 12 Bicep modules, 8 MCP tools, 0 keys stored), and the before/after band below.](docs/assets/console-home.png)
+![Ecosphere product page, version 1.3.0: hero with the headline 'Memory for Azure AI agents', the animated globe, five verified numbers (277 tests, 18/18 evals, 12 Bicep modules, 8 MCP tools, 0 keys stored), and the before/after band below.](docs/assets/console-home.png)
 
 **Quickstart — Local, Docker, and Azure commands with one-click copy**
 
@@ -274,15 +275,15 @@ Screenshots below are from version 1.2.0, in local mode with no Azure account (k
 
 **Agent demo — the flow, step by step**
 
-![Ecosphere console, version 1.2.0: six-step flow strip (message, extract, remember, recall, knowledge, answer) and chat transcript. The first turn stores 'I prefer EUR currency and short answers.' as profile memory with key currency. A new session with no chat history recalls the same fact from memory.](docs/assets/console-demo.png)
+![Ecosphere console, version 1.3.0: six-step flow strip (message, extract, remember, recall, knowledge, answer) and chat transcript. The first turn stores 'I prefer EUR currency and short answers.' as profile memory with key currency. A new session with no chat history recalls the same fact from memory.](docs/assets/console-demo.png)
 
 **Memory & audit — what is stored and who touched it**
 
-![Ecosphere console, version 1.2.0, Memory & audit tab: add-memory form, stored procedure memory, and the audit trail showing recalled, refused secret, remembered, and forgot events.](docs/assets/console-memory.png)
+![Ecosphere console, version 1.3.0, Memory & audit tab: add-memory form, stored procedure memory, and the audit trail showing recalled, refused secret, remembered, and forgot events.](docs/assets/console-memory.png)
 
 **Eval gate — run the research scenarios from the browser**
 
-![Ecosphere console, version 1.2.0, Eval gate tab: PASS with 6 of 6 scenarios, recall accuracy 1.00, zero stale violations.](docs/assets/console-evals.png)
+![Ecosphere console, version 1.3.0, Eval gate tab: PASS with 6 of 6 scenarios, recall accuracy 1.00, zero stale violations.](docs/assets/console-evals.png)
 
 ---
 
@@ -301,11 +302,11 @@ Try the constraint flip: remove "survive a zone failure" from the sentence and t
 
 **Cloud planner - requirement, decisions, parameter preview, and the approval receipt**
 
-![Ecosphere console, version 1.2.0, Cloud planner tab: a requirement for a 7B chat model for 200 EU employees with a zone-failure requirement; a plan summary, decision cards for compute, storage, region, network, governance and scaling, and an approval receipt showing a valid audit chain.](docs/assets/console-planner.png)
+![Ecosphere console, version 1.3.0, Cloud planner tab: a requirement for a 7B chat model for 200 EU employees with a zone-failure requirement; a plan summary, decision cards for compute, storage, region, network, governance and scaling, and an approval receipt showing a valid audit chain.](docs/assets/console-planner.png)
 
 **Audit chain - every event links to the one before it**
 
-![Ecosphere console, version 1.2.0, Memory and audit tab: audit chain valid, 14 events, chain head; audit rows for plan rejected, plan approved, approval denied, and plan created events.](docs/assets/console-audit-chain.png)
+![Ecosphere console, version 1.3.0, Memory and audit tab: audit chain valid, 14 events, chain head; audit rows for plan rejected, plan approved, approval denied, and plan created events.](docs/assets/console-audit-chain.png)
 
 ---
 
@@ -321,9 +322,34 @@ Prompt engineering words one instruction. Context engineering decides which toke
 
 Try it: open **Context**, pick "Which currency should I use?", then set the budget to 96. The profile item stays in, the procedure item is dropped with its reason, and the hash changes.
 
-![Ecosphere console, version 1.2.0, Context tab: a context packet for 'Which currency should I use?' with a 105 of 1024 token budget bar, read-only and no-model-call pills, and four section cards: system instructions, recalled memory (two items with scores), knowledge passages (off in local mode), and the user message.](docs/assets/console-context.png)
+![Ecosphere console, version 1.3.0, Context tab: a context packet for 'Which currency should I use?' with a 105 of 1024 token budget bar, read-only and no-model-call pills, and four section cards: system instructions, recalled memory (two items with scores), knowledge passages (off in local mode), and the user message.](docs/assets/console-context.png)
 
 Guides: [context engineering](docs/context-engineering.md), [agent harness, loop, and guardrails](docs/agent-harness.md), [ADR 0009](docs/adr/0009-context-packet-preview.md), and [LinkedIn post drafts + keyword bank](docs/linkedin-posts.md).
+
+---
+
+## 💼 For founders and enterprise buyers — ROI, roadmap, and the business case
+
+**Vision:** every Azure AI agent works with memory an enterprise can trust: grounded, cheap, auditable, and proven by evals. The six pillars, principles, and 12-month goals are in [docs/vision-and-goals.md](docs/vision-and-goals.md).
+
+| Read this | Why |
+| --- | --- |
+| [Feature catalog](docs/features.md) | Every shipped capability with pillar, code, proof, and ROI lever. 41 features, each marked verified locally or live-Azure-pending. |
+| [Roadmap](docs/roadmap.md) | Every upcoming and future feature: R1-R20 with status, exit gate, and ROI lever, plus explicit non-goals. |
+| [Founder brief](docs/founder-brief.md) | Problem, why now, proof, honest gap, buyers, business model options, competition, 90-day plan, and the ask. |
+| [ROI model](docs/roi-model.md) | Dollars saved per client per month: five value levers, formulas, a 30-day pilot plan, and what big enterprises ask. |
+| [ROI calculator](scripts/roi_calculator.py) | `python scripts/roi_calculator.py --help`: turns your own inputs into monthly net benefit, payback, 12-month ROI, and cost per 1,000 turns. |
+
+**The money story in one table.** Every figure is an **input assumption**, not a measured fact or a vendor price. Replace each input with invoice and pilot data.
+
+| Illustrative setting | Monthly net benefit | Payback | 12-month ROI | Cost per 1,000 turns |
+| --- | --- | --- | --- | --- |
+| Department pilot, 200 users | $2,362.40 | 10.6 months | 43.7% | $674.60 |
+| Enterprise, 1,500 users | $16,028.00 | 1.6 months | 172.9% | $89.95 |
+
+Value levers: model tokens saved by context engineering, staff time saved, audit prep saved, engineering build and maintenance avoided, and cloud right-sizing from plans. The shape matters more than the numbers: value grows with usage, fixed cost does not.
+
+**What is not verified:** no pricing, no paying customer, no pilot ROI case study, and no live Azure cost per 1,000 turns yet. Those are goals G1-G4 in the vision page, not claims.
 
 ---
 
@@ -373,7 +399,7 @@ For a hiring manager, a reviewer, or a company that wants to see the work before
 | --- | --- | --- | --- |
 | 1 | Open [docs/assets/architecture-flow.svg](docs/assets/architecture-flow.svg) and [docs/architecture.md](docs/architecture.md). | The full path from channel to answer, with trust, monitoring, and improvement layers. | You can explain the system design in one minute. |
 | 2 | Run the local quick start above and open the console. | Press **Run full demo** and watch remember, recall in a new session, supersede, forget, and secret refusal. | The core product works. No mocks in the demo path. |
-| 3 | Run `(cd src/api && pytest -q)`, `python evals/run_evals.py`, and `python evals/run_planner_evals.py` from the repo root. | 269 tests pass; the memory eval prints 6/6 and the planner eval 12/12, and both exit non-zero on regression. | Quality is checked by code, not by claims. |
+| 3 | Run `(cd src/api && pytest -q)`, `python evals/run_evals.py`, and `python evals/run_planner_evals.py` from the repo root. | 277 tests pass; the memory eval prints 6/6 and the planner eval 12/12, and both exit non-zero on regression. | Quality is checked by code, not by claims. |
 | 4 | Read [docs/adr/](docs/adr/) and [docs/adoption-guide.md](docs/adoption-guide.md). | Six short decision records, plus paths for a founder, a product team, and an enterprise platform team. | The tradeoffs are written down, and adoption is planned. |
 | 5 | Read [Project status and roadmap](#-project-status-and-roadmap). | A clear line between what is verified and what still needs a live Azure subscription. | The claims match the evidence. |
 
@@ -382,21 +408,21 @@ For a hiring manager, a reviewer, or a company that wants to see the work before
 ## 🧪 Tests and eval gate
 
 ```bash
-(cd src/api && pytest -q)         # 269 unit + API tests
+(cd src/api && pytest -q)         # 277 unit + API tests
 (cd src/api && coverage run --branch --source=app -m pytest -q && coverage report --skip-empty)   # branch coverage
 python evals/run_evals.py         # 6 research-based memory scenarios, run from the repo root, exits non-zero on regression
 ```
 
 | Check | Result (last run) |
 | --- | --- |
-| Unit + API tests | ✅ **269 passed** — memory lifecycle, TTL, supersede, forget, secret refusal, tenant isolation, extraction, harness turn, audit, model answer seam and fallback (HTTP and counters), embeddings (deterministic, Foundry client, managed identity path, failure fallback), vector-search candidates (local, Cosmos query shape, extras, failure fallback), knowledge retrieval (client parsing, Entra auth, endpoint, harness step, model prompt, failure fallback), review approve/reject, hard purge and admin token, purge job client and module entry point, export, usage, turn limit and item cap, metrics and label escaping, prompt guard, MCP protocol, notifications, invalid payloads and all eight tools, HTTP validation and error edges, Cosmos DB adapter round-trips and queries, eval runner pass/fail/error paths, context packet assembly, budget drops, context hash, read-only preview and audit, intent-to-cloud planner rules and refusals, plan approval and separation of duties, audit hash chain verify and tamper detection, console security headers, and release gates (version consistency across API, package, console, OpenAPI spec, and azure.yaml; changelog; release checklist; Dockerfile non-root user and healthcheck; CI workflow content) |
+| Unit + API tests | ✅ **277 passed** — memory lifecycle, TTL, supersede, forget, secret refusal, tenant isolation, extraction, harness turn, audit, model answer seam and fallback (HTTP and counters), embeddings (deterministic, Foundry client, managed identity path, failure fallback), vector-search candidates (local, Cosmos query shape, extras, failure fallback), knowledge retrieval (client parsing, Entra auth, endpoint, harness step, model prompt, failure fallback), review approve/reject, hard purge and admin token, purge job client and module entry point, export, usage, turn limit and item cap, metrics and label escaping, prompt guard, MCP protocol, notifications, invalid payloads and all eight tools, HTTP validation and error edges, Cosmos DB adapter round-trips and queries, eval runner pass/fail/error paths, context packet assembly, budget drops, context hash, read-only preview and audit, ROI calculator formulas, clamps, zero-cost and negative-net cases, intent-to-cloud planner rules and refusals, plan approval and separation of duties, audit hash chain verify and tamper detection, console security headers, and release gates (version consistency across API, package, console, OpenAPI spec, and azure.yaml; changelog; release checklist; Dockerfile non-root user and healthcheck; CI workflow content) |
 | Branch coverage | ✅ **99%** — 1,474 / 1,477 statements, 391 / 394 branches. The 3 remaining lines are 2 defensive multi-intent branches the single-intent rule extractor cannot reach, and the `__main__` guard of the purge job (a subprocess test runs it). CI fails under 95%. |
 | Eval gate | ✅ **6 / 6 passed** — recall accuracy **1.00**, stale-memory violations **0** |
 | Planner eval gate | ✅ **12 / 12 passed** — `python evals/run_planner_evals.py` (compute, storage, region, policy flags, refusals) |
 | Bicep compile | ✅ **0 errors** (Bicep CLI 0.50.24) for `main.bicep`, `infra/policy/baseline.bicep`, `infra/security/defender.bicep`, and the dev/stage/prod parameter files (`build-params`). CI runs the same checks. |
 | MCP client check | ✅ official MCP Python SDK client against the live API: initialize, list tools, remember, recall, `chat_turn`, secret refusal (`isError`), list, forget |
-| Live API + console check | ✅ version 1.2.0 health and OpenAPI schema checked against a local server; the console demo, memory and audit tab (verify chain), Cloud planner tab (build, copy, approve, reject, refusals), and eval gate tab were checked in a real browser on version 1.2.0 at desktop and phone widths, and the screenshots above were taken there; the sample client and MCP tool calls were checked on the live API |
-| Docs diagrams and links | ✅ `python scripts/check_docs.py`: 9 Mermaid diagrams well-formed (all 9 also rendered with Mermaid 11 in a browser), 100 local links resolve, 3 SVG assets parse. CI runs the same check. |
+| Live API + console check | ✅ version 1.3.0 health and OpenAPI schema checked against a local server; the console demo, memory and audit tab (verify chain), Cloud planner tab (build, copy, approve, reject, refusals), and eval gate tab were checked in a real browser on version 1.3.0 at desktop and phone widths, and the screenshots above were taken there; the sample client and MCP tool calls were checked on the live API |
+| Docs diagrams and links | ✅ `python scripts/check_docs.py`: 9 Mermaid diagrams well-formed (all 9 also rendered with Mermaid 11 in a browser), 162 local links resolve, 3 SVG assets parse. CI runs the same check. |
 
 The eval gate runs the real `MemoryService` with a deterministic clock. Scenarios live in [`evals/golden-set.jsonl`](evals/golden-set.jsonl); thresholds in [`evals/thresholds.json`](evals/thresholds.json). CI (`.github/workflows/ci.yml`) runs both on every push and pull request, plus a branch-coverage gate (fail under 95%).
 
@@ -631,7 +657,7 @@ Design decisions with alternatives and tradeoffs: [docs/az-305-mapping.md](docs/
 azure-ecosphere/
 ├── 🌍 README.md                    ← you are here
 ├── 📋 PLAN.md                      product plan, architecture, roadmap, launch plan
-├── 📝 CHANGELOG.md                 release notes (current: 1.2.0)
+├── 📝 CHANGELOG.md                 release notes (current: 1.3.0)
 ├── 🚦 docs/release-checklist.md    release gates: local checks + cloud gates before production
 ├── 🛡 SECURITY.md                   vulnerability reporting + built-in protections
 ├── ☁ azure.yaml                    azd project (Bicep + Container Apps)
@@ -652,7 +678,7 @@ azure-ecosphere/
 │   │   ├── store_cosmos.py         Azure Cosmos DB adapter (managed identity)
 │   │   └── console/                built React console served by the API (built by Vite, do not edit by hand)
 │   ├── console-ui/                 React 19 + Vite source for the console: demo, memory, audit, evals
-│   ├── tests/                      269 unit + API tests
+│   ├── tests/                      277 unit + API tests
 │   ├── Dockerfile                  container image for Azure Container Apps
 │   └── requirements*.txt           runtime, dev, Azure extras
 ├── memory/
@@ -721,7 +747,7 @@ azure-ecosphere/
 
 The table above lists what is built in this repo today. The next steps — from a verified Azure deployment to a governance control plane, multi-region drills, SDKs, and an assurance pack — are planned phase by phase, with HLD, LLD, and exit gates, in **[docs/architecture-roadmap.md](docs/architecture-roadmap.md)**.
 
-**Verified today:** 269 tests pass (99% branch coverage) · memory eval gate 6/6 pass · planner eval gate 12/12 pass · Bicep compiles with 0 errors (main template, policy baseline, Defender template, dev/stage/prod parameter files) · OpenAPI tool spec is valid YAML · the local console shows the knowledge step and citations in a browser (with a stub Search client, since Azure Search is not configured locally) · `samples/agent_client.py` runs a 10-step demo against the live API · MCP tools work over HTTP (see tests and [docs/mcp.md](docs/mcp.md)).
+**Verified today:** 277 tests pass (99% branch coverage) · memory eval gate 6/6 pass · planner eval gate 12/12 pass · Bicep compiles with 0 errors (main template, policy baseline, Defender template, dev/stage/prod parameter files) · OpenAPI tool spec is valid YAML · the local console shows the knowledge step and citations in a browser (with a stub Search client, since Azure Search is not configured locally) · `samples/agent_client.py` runs a 10-step demo against the live API · MCP tools work over HTTP (see tests and [docs/mcp.md](docs/mcp.md)).
 **Not verified yet:** a live `azd up` against an Azure subscription (no Azure credentials in the build environment), live Foundry model, embedding, and Search calls (covered with fake transports only), Cosmos DB vector search against a live account (the query is checked with a fake container), API Management policy evaluation, the policy and Defender assignments, the Front Door failover, the optional purge job run, the Foundry agent and Copilot portal steps, a restore drill, and the cost per 1,000 conversations. The default answer is deterministic and the extractor is rule-based so anyone can run the full flow offline.
 
 ---

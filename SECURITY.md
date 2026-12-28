@@ -14,11 +14,12 @@ We aim to reply within 3 business days and will credit reporters who want it.
 
 | Version | Supported |
 | --- | --- |
-| `1.2.x` | ✅ — current release, security and bug fixes |
+| `1.3.x` | ✅ — current release, security and bug fixes |
+| `1.2.x` | ✅ — security and bug fixes only |
 | `1.1.x` | ✅ — security and bug fixes only |
 | `1.0.x` | ✅ — security and bug fixes only |
 | `main` (latest) | ✅ — development |
-| Earlier commits | ❌ — fork or update to `1.2.x` |
+| Earlier commits | ❌ — fork or update to `1.3.x` |
 
 ## Built-in protections
 

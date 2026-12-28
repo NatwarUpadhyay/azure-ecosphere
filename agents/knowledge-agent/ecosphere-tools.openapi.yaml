@@ -7,7 +7,7 @@
 openapi: 3.0.0
 info:
   title: Ecosphere Memory API
-  version: "1.2.0"
+  version: "1.3.0"
   description: Governed long-term memory and knowledge retrieval for AI agents on Azure.
 servers:
   - url: "{apiUrl}"

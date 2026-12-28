@@ -137,7 +137,7 @@ const PROOF = [
   { label: "Architecture decisions", meta: "6 ADRs", href: REPO_URL + "/tree/main/docs/adr" },
   { label: "Architecture roadmap", meta: "HLD · LLD", href: REPO_URL + "/blob/main/docs/architecture-roadmap.md" },
   { label: "Eval golden set", meta: "6 scenarios", href: REPO_URL + "/tree/main/evals" },
-  { label: "Release notes", meta: "v1.0.0", href: REPO_URL + "/releases/tag/v1.0.0" },
+  { label: "Release notes", meta: "v1.3.0", href: REPO_URL + "/releases/tag/v1.3.0" },
 ];
 
 const STACK = [
@@ -178,7 +178,7 @@ const FAQS = [
   },
   {
     q: "Is it production ready?",
-    a: "The open-source 1.2.0 release is verified locally: 269 tests, 99% branch coverage, memory eval 6/6, planner eval 12/12, and the console checked in a browser. A live Azure deployment is not verified yet. The cloud gates — azd up, Foundry models, Cosmos vector search, failover, cost — are listed in docs/release-checklist.md for your subscription.",
+    a: "The open-source 1.3.0 release is verified locally: 277 tests, 99% branch coverage, memory eval 6/6, planner eval 12/12, and the console checked in a browser. ROI figures in the docs are illustrative assumptions, not measured results. A live Azure deployment is not verified yet. The cloud gates — azd up, Foundry models, Cosmos vector search, failover, cost — are listed in docs/release-checklist.md for your subscription.",
   },
   {
     q: "Can I call it from Claude, Cursor, VS Code, or Foundry?",
@@ -198,7 +198,7 @@ export default function Landing() {
           <div className="hero-copy">
             <span className="eyebrow eyebrow-release">
               <span className="release-dot" aria-hidden="true" />
-              v1.2.0 · Open source · MIT · Azure reference stack
+              v1.3.0 · Open source · MIT · Azure reference stack
             </span>
             <h1>
               Memory for <span className="hero-accent">Azure AI agents.</span>
@@ -237,7 +237,7 @@ export default function Landing() {
 
       <section className="stats-wrap" aria-label="Verified numbers">
         <div className="shell stats" data-reveal>
-          <Stat value={269} label="tests passing" note="99% branch coverage" />
+          <Stat value={277} label="tests passing" note="99% branch coverage" />
           <Stat value={18} suffix="/18" label="eval scenarios" note="memory 6 · planner 12" />
           <Stat value={12} label="Bicep modules" note="compile with 0 errors" />
           <Stat value={8} label="MCP tools" note="one HTTP endpoint" />

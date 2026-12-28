@@ -4,6 +4,63 @@ All notable changes to Ecosphere are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] — 2026-12-28
+
+Documentation release: every shipped feature and every planned feature is now
+catalogued against the vision, with an ROI model and a founder brief.
+
+**Release scope and honesty note.** Verified locally with no Azure account:
+277 tests at 99% branch coverage, a 6-scenario memory eval gate, a 12-scenario
+planner eval gate, a docs check, a gzip bundle-size budget, and the console
+checked in a real browser. The Azure stack compiles with zero Bicep errors. A
+live `azd up`, live Foundry/Search/Cosmos calls, failover, and cost per 1,000
+turns are **not verified yet** — see
+[docs/release-checklist.md](docs/release-checklist.md). The ROI figures in the
+new docs are illustrative input assumptions, not measured facts or a price
+list. There is no pricing, no paying customer, and no pilot ROI case study
+yet.
+
+### Added
+
+- **[docs/vision-and-goals.md](docs/vision-and-goals.md)** — vision, mission,
+  buyers, six pillars (P1–P6), principles, non-goals, 12-month goals with a
+  north-star metric (verified governed turns), and a change rule.
+- **[docs/features.md](docs/features.md)** — the master catalog: 41 shipped
+  features, each with pillar, code location, proof, status (verified locally
+  or live-Azure-pending), and ROI lever.
+- **[docs/roadmap.md](docs/roadmap.md)** — every upcoming and future feature
+  (R1–R20) with status (Now / Next / Later), pillar, problem, ROI lever, exit
+  gate and size, plus an explicit "Not planned" list.
+- **[docs/roi-model.md](docs/roi-model.md)** — dollars saved per client per
+  month: five value levers with formulas, two clearly labelled illustrative
+  scenarios (200 and 1,500 users), a sensitivity table, a negative-net
+  example, a 30-day pilot measurement plan, and the metrics big enterprises
+  ask for (ROI, payback, TCO, cost per 1,000 turns, cost per resolved ticket,
+  deflection rate).
+- **[docs/founder-brief.md](docs/founder-brief.md)** — one-page brief for
+  co-founders and sponsors: problem, why now, what is live, the honest gap,
+  the money story, buyers, business model options, competition and wedge,
+  90-day plan, and the ask.
+- **`scripts/roi_calculator.py`** — dependency-free ROI calculator with
+  `--json` output, the formulas printed on every run, clamped negative
+  inputs, and `n/a` when ROI or payback cannot be computed. Covered by
+  `src/api/tests/test_roi_calculator.py` (8 tests).
+- README: new "For founders and enterprise buyers" section with the
+  illustrative ROI table; LinkedIn post keyword bank now lists ROI terms and
+  where they are real in the repo.
+
+### Changed
+
+- 277 tests (was 269); version 1.3.0 in the API, package, console, OpenAPI
+  spec, and `azure.yaml`; refreshed console and share-card screenshots.
+
+### Known limits
+
+- ROI numbers are illustrative assumptions; the pilot plan replaces them with
+  measured data. Live cloud gates (R3) remain open.
+- Planned features in the roadmap (GPU modules, durable audit anchor, gateway
+  JWT, SDKs, and others) are not built yet. Do not claim them.
+
 ## [1.2.0] — 2026-12-28
 
 Adds the context packet preview (context engineering made visible), the
@@ -178,6 +235,7 @@ Before 1.0.0 the repo was built in local commits: walking skeleton, memory
 depth, enterprise harness, Copilot and improvement-loop wiring, and continuity
 options. See `git log` for the full history.
 
+[1.3.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.3.0
 [1.2.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.2.0
 [1.1.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.1.0
 [1.0.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.0.0
