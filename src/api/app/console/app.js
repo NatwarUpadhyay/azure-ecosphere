@@ -42,13 +42,32 @@ async function api(path, options = {}) {
 }
 
 /* ---------- Tabs ---------- */
-document.querySelectorAll(".tab").forEach((tab) => {
-  tab.addEventListener("click", () => {
-    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t === tab));
-    document.querySelectorAll(".panel").forEach((p) => {
-      p.classList.toggle("active", p.id === "panel-" + tab.dataset.tab);
-    });
-    if (tab.dataset.tab === "memory") { loadItems(); loadAudit(); }
+function selectTab(tab, focus = false) {
+  document.querySelectorAll(".tab").forEach((t) => {
+    const active = t === tab;
+    t.classList.toggle("active", active);
+    t.setAttribute("aria-selected", active ? "true" : "false");
+    if (active && focus) t.focus();
+  });
+  document.querySelectorAll(".panel").forEach((p) => {
+    p.classList.toggle("active", p.id === "panel-" + tab.dataset.tab);
+  });
+  if (tab.dataset.tab === "memory") { loadItems(); loadAudit(); }
+}
+
+const tabButtons = [...document.querySelectorAll(".tab")];
+tabButtons.forEach((tab) => {
+  tab.addEventListener("click", () => selectTab(tab));
+  tab.addEventListener("keydown", (event) => {
+    const index = tabButtons.indexOf(tab);
+    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      event.preventDefault();
+      const next = (index + (event.key === "ArrowRight" ? 1 : -1) + tabButtons.length) % tabButtons.length;
+      selectTab(tabButtons[next], true);
+    } else if (event.key === "Home" || event.key === "End") {
+      event.preventDefault();
+      selectTab(tabButtons[event.key === "Home" ? 0 : tabButtons.length - 1], true);
+    }
   });
 });
 
@@ -118,11 +137,11 @@ function turnCard(turn, message) {
         <span class="pill">session ${esc(turn.session_id)}</span>
         ${turn.remembered.length ? `<span class="pill pill-ok">+${turn.remembered.length} stored</span>` : ""}
         ${turn.recalled.length ? `<span class="pill pill-score">${turn.recalled.length} recalled</span>` : ""}
-        ${turn.citations && turn.citations.length ? `<span class="pill pill-type">📚 ${turn.citations.length} citation(s)</span>` : ""}
+        ${turn.citations && turn.citations.length ? `<span class="pill pill-type">${turn.citations.length} citation(s)</span>` : ""}
         ${turn.forgotten ? `<span class="pill pill-warn">${turn.forgotten} forgotten</span>` : ""}
         ${turn.rejected.length ? `<span class="pill pill-danger">refused (secret)</span>` : ""}
         ${turn.limited && turn.limited.length ? `<span class="pill pill-warn">item limit reached</span>` : ""}
-        ${turn.answer_source === "model" ? `<span class="pill pill-ok">✨ ${esc(turn.answer_model || "model")}</span>` : ""}
+        ${turn.answer_source === "model" ? `<span class="pill pill-ok">${esc(turn.answer_model || "model")}</span>` : ""}
         ${turn.answer_source === "model_fallback" ? `<span class="pill pill-warn">model failed · fallback</span>` : ""}
       </div>
       <div class="trace">${trace}</div>
@@ -185,13 +204,19 @@ $("chips").addEventListener("click", async (event) => {
   }
 });
 
+function setButtonLabel(button, text) {
+  const label = button.querySelector(".btn-label");
+  if (label) label.textContent = text;
+  else button.textContent = text;
+}
+
 let demoRunning = false;
 $("run-demo").addEventListener("click", async () => {
   if (demoRunning) return;
   demoRunning = true;
   const button = $("run-demo");
   button.disabled = true;
-  button.textContent = "⏳ Running…";
+  setButtonLabel(button, "Running…");
   try {
     const tenant = $("tenant").value.trim() || "contoso";
     const user = $("user").value.trim() || "u_482";
@@ -216,7 +241,7 @@ $("run-demo").addEventListener("click", async () => {
         if (empty) empty.remove();
         $("transcript").insertAdjacentHTML(
           "beforeend",
-          '<div class="session-break">— new session · no chat history, only stored memory —</div>'
+          '<div class="session-break">new session · no chat history, only stored memory</div>'
         );
         await sleep(200);
       }
@@ -231,7 +256,7 @@ $("run-demo").addEventListener("click", async () => {
   } finally {
     demoRunning = false;
     button.disabled = false;
-    button.textContent = "▶ Run full demo";
+    setButtonLabel(button, "Run full demo");
   }
 });
 
@@ -255,7 +280,7 @@ function itemCard(item) {
       <div class="mem-foot">
         <span>confidence ${Number(item.confidence).toFixed(2)}</span>
         <span>used ${item.use_count}&times;</span>
-        <button class="ghost danger small" data-forget="${esc(item.id)}">Forget</button>
+        <button class="btn ghost danger small" data-forget="${esc(item.id)}">Forget</button>
       </div>
     </article>`;
 }
@@ -404,17 +429,10 @@ $("refresh").addEventListener("click", () => {
 });
 
 /* ---------- Eval gate ---------- */
-const COMPETENCY_ICON = {
-  accurate_retrieval: "🎯",
-  selective_forgetting: "🧽",
-  stale_memory: "🕰",
-  procedural_reuse: "🧩",
-};
-
 $("run-evals").addEventListener("click", async () => {
   const button = $("run-evals");
   button.disabled = true;
-  button.textContent = "⏳ Running…";
+  setButtonLabel(button, "Running…");
   try {
     const data = await api("/v1/evals/run", { method: "POST" });
     const gateOk = data.gate === "pass";
@@ -425,10 +443,10 @@ $("run-evals").addEventListener("click", async () => {
       <div class="eval-tile"><span>Stale violations</span><strong>${data.stale_violations} <small>max ${data.stale_violations_max}</small></strong></div>`;
     $("eval-list").innerHTML = data.results.map((r) => `
       <div class="eval-row ${r.passed ? "pass" : "fail"}">
-        <span class="eval-mark">${r.passed ? "✅" : "❌"}</span>
+        <span class="eval-mark ${r.passed ? "ok" : "bad"}">${r.passed ? "Pass" : "Fail"}</span>
         <div>
           <strong>${esc(r.id)}</strong>
-          <span class="eval-comp">${COMPETENCY_ICON[r.competency] || "•"} ${esc(r.competency)}</span>
+          <span class="eval-comp">${esc(r.competency)}</span>
           ${r.problems.length ? `<span class="eval-problem">${esc(r.problems.join("; "))}</span>` : ""}
         </div>
       </div>`).join("");
@@ -437,7 +455,7 @@ $("run-evals").addEventListener("click", async () => {
     toast(error.message, "error");
   } finally {
     button.disabled = false;
-    button.textContent = "Run evals";
+    setButtonLabel(button, "Run evals");
   }
 });
 

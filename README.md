@@ -19,7 +19,7 @@
 
 </div>
 
-> **TL;DR** — Ecosphere is an **AI-as-a-Service (AIaaS) memory layer and cloud harness for Microsoft Foundry on Azure**. Copy this repo, run `azd up`, and your AI agents remember users across sessions, ground answers in company knowledge, and run inside enterprise controls: identity, private network, audit, evaluation, and cost limits. Try the full memory demo locally in 2 minutes with **zero Azure cost** — open the console, press **▶ Run full demo**, and watch the agent remember, recall in a new session, supersede a stale value, forget, and refuse a secret.
+> **TL;DR** — Ecosphere is an **AI-as-a-Service (AIaaS) memory layer and cloud harness for Microsoft Foundry on Azure**. Copy this repo, run `azd up`, and your AI agents remember users across sessions, ground answers in company knowledge, and run inside enterprise controls: identity, private network, audit, evaluation, and cost limits. Try the full memory demo locally in 2 minutes with **zero Azure cost** — open the console, press **Run full demo**, and watch the agent remember, recall in a new session, supersede a stale value, forget, and refuse a secret.
 
 ---
 
@@ -158,7 +158,7 @@ It sits beside **Microsoft Foundry Agent Service, Foundry IQ, Azure OpenAI, and 
 - 🧰 **Starter clients** — a small Python client ([`samples/agent_client.py`](samples/agent_client.py)) and a dependency-free TypeScript client ([`samples/typescript/ecosphere.ts`](samples/typescript/ecosphere.ts)) for agent developers.
 - 🔌 **MCP endpoint** — `POST /mcp` speaks the Model Context Protocol (JSON-RPC over HTTP, no extra dependency). Claude Desktop, Cursor, VS Code, and other MCP clients get seven tools: `remember`, `recall`, `forget`, `list_memories`, `chat_turn`, `query_knowledge`, and `review_memory`. Same headers, audit, secret refusal, and limits as REST. See [docs/mcp.md](docs/mcp.md).
 - ☁ **Infrastructure as code** — 12 Bicep modules (monitoring, identity, Key Vault, Storage, Cosmos DB with vector index and data-plane role, Foundry with chat and embedding deployments, Azure AI Search with data-reader role, Container Apps, RBAC, optional private network with Container Apps VNet integration, optional API Management gateway, optional Front Door) + `azd` project + subscription-scope policy baseline. Compiles with zero errors.
-- 🖥 **Memory console** — a zero-dependency web UI that shows the whole turn as a live flow (Message → Extract → Remember → Recall → Answer), a chat demo with a step trace per turn, stored memory, the audit trail, and a one-click **eval gate**.
+- 🖥 **Memory console** — a zero-dependency web UI that shows the whole turn as a live flow (Message → Extract → Remember → Recall → Knowledge → Answer), a chat demo with a step trace per turn, stored memory, the audit trail, and a one-click **eval gate**. It uses a globe logo that matches the Ecosphere hero image.
 - 📚 **Documents that explain the design** — architecture, AZ-305 mapping, memory design, adoption guide, MCP guide, private network guide, six ADRs, and a LinkedIn launch plan.
 - 🐳 **Container image** — `src/api/Dockerfile` for Azure Container Apps or any container host.
 
@@ -205,7 +205,7 @@ sequenceDiagram
 
 ## 🖥 See the console
 
-One page, three tabs, zero dependencies. The flow strip at the top shows each step of the last turn: message, extract, remember, recall, knowledge (optional), and answer. Press **▶ Run full demo** to script the whole story: remember → recall in a new session → supersede → recall → forget → recall is empty → procedure → refuse a secret.
+One page, three tabs, zero dependencies. The flow strip at the top shows each step of the last turn: message, extract, remember, recall, knowledge (optional), and answer. Press **Run full demo** to script the whole story: remember → recall in a new session → supersede → recall → forget → recall is empty → procedure → refuse a secret.
 
 Screenshots below are from version 0.6.0, in local mode with no Azure account (knowledge is off, so that step is dimmed).
 
@@ -235,12 +235,12 @@ pip install -r requirements-dev.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
-Open **http://localhost:8000** for the memory console, then either press **▶ Run full demo**, or walk the steps by hand:
+Open **http://localhost:8000** for the memory console, then either press **Run full demo**, or walk the steps by hand:
 
 | Step | What to do | What you see |
 | --- | --- | --- |
 | 1️⃣ | Type *"I prefer EUR currency and short answers."* → **Send** | The flow strip lights up: Extract finds a profile fact, Remember stores key `currency` with a 180-day TTL. |
-| 2️⃣ | Press **✕ New session**, then type *"Which currency should I use?"* → **Send** | Recall returns the EUR fact with a score — with **no chat history sent**. |
+| 2️⃣ | Press **New session**, then type *"Which currency should I use?"* → **Send** | Recall returns the EUR fact with a score — with **no chat history sent**. |
 | 3️⃣ | Type *"From now on I prefer USD currency."* → **Send** | The old EUR item is superseded; the next currency question returns USD only. |
 | 4️⃣ | Type *"Forget my currency preference"* → **Send** | Forgot 1 item. The next currency question finds nothing. The audit trail shows the delete. |
 | 5️⃣ | Type `password=hunter2` → **Send** | Remember refuses it and marks the step in amber. Nothing is stored; the refusal is audited. |
@@ -268,7 +268,7 @@ For a hiring manager, a reviewer, or a company that wants to see the work before
 | Minute | Do this | What you see | What it shows |
 | --- | --- | --- | --- |
 | 1 | Open [docs/assets/architecture-flow.svg](docs/assets/architecture-flow.svg) and [docs/architecture.md](docs/architecture.md). | The full path from channel to answer, with trust, monitoring, and improvement layers. | You can explain the system design in one minute. |
-| 2 | Run the local quick start above and open the console. | Press **▶ Run full demo** and watch remember, recall in a new session, supersede, forget, and secret refusal. | The core product works. No mocks in the demo path. |
+| 2 | Run the local quick start above and open the console. | Press **Run full demo** and watch remember, recall in a new session, supersede, forget, and secret refusal. | The core product works. No mocks in the demo path. |
 | 3 | Run `(cd src/api && pytest -q)` and `python evals/run_evals.py` from the repo root. | 109 tests pass; the eval gate prints 6/6 and exits non-zero on regression. | Quality is checked by code, not by claims. |
 | 4 | Read [docs/adr/](docs/adr/) and [docs/adoption-guide.md](docs/adoption-guide.md). | Six short decision records, plus paths for a founder, a product team, and an enterprise platform team. | The tradeoffs are written down, and adoption is planned. |
 | 5 | Read [Project status and roadmap](#-project-status-and-roadmap). | A clear line between what is verified and what still needs a live Azure subscription. | The claims match the evidence. |
