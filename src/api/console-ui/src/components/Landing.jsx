@@ -164,7 +164,7 @@ export default function Landing() {
 
       <section className="stats-wrap" aria-label="Verified numbers">
         <div className="shell stats" data-reveal>
-          <Stat value={214} label="tests passing" note="99% branch coverage" />
+          <Stat value={222} label="tests passing" note="99% branch coverage" />
           <Stat value={6} suffix="/6" label="eval gate" note="recall 1.00 · stale 0" />
           <Stat value={12} label="Bicep modules" note="compile with 0 errors" />
           <Stat value={7} label="MCP tools" note="one HTTP endpoint" />

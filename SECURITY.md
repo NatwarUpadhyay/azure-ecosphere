@@ -14,8 +14,9 @@ We aim to reply within 3 business days and will credit reporters who want it.
 
 | Version | Supported |
 | --- | --- |
-| `main` (latest) | ✅ |
-| Earlier commits | ❌ — fork or update to `main` |
+| `1.0.x` | ✅ — security and bug fixes |
+| `main` (latest) | ✅ — development |
+| Earlier commits | ❌ — fork or update to `1.0.x` |
 
 ## Built-in protections
 

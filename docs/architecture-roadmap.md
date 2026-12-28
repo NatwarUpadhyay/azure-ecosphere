@@ -20,13 +20,13 @@ Effort sizes (engineer-weeks) are rough estimates for one experienced engineer. 
 
 ---
 
-## 0. Baseline: the working prototype (v0.6.0)
+## 0. Baseline: the working prototype (v1.0.0)
 
 ### 0.1 What a visitor can check today
 
 | Evidence | Value | Where |
 | --- | --- | --- |
-| Unit + API tests | 214 pass; 99% branch coverage | `src/api/tests/` |
+| Unit + API tests | 222 pass; 99% branch coverage | `src/api/tests/` |
 | Eval gate | 6 / 6 scenarios, recall accuracy 1.00, stale-memory violations 0 | `evals/`, runs in CI |
 | API routes | 17 | `src/api/app/main.py` |
 | MCP tools | 7 over JSON-RPC (`POST /mcp`) | `src/api/app/mcp.py` |
@@ -206,7 +206,7 @@ React 19 + Vite source in `src/api/console-ui/`, bundle committed in `src/api/ap
 
 #### 0.3.9 Quality gates
 
-- 214 unit and API tests at 99% branch coverage: lifecycle, TTL, supersede, forget, secret refusal, tenant isolation, extraction, harness turns, audit, model seam and fallback, embeddings, vector search, knowledge, review, purge, export, usage, limits, metrics, MCP, console headers; plus HTTP validation edges, blank identity headers, MCP invalid payloads and notifications, client HTTP/credential/fallback paths, Cosmos adapter round-trips, telemetry scopes, eval runner failure modes, and edge branches across the service and harness.
+- 222 unit and API tests at 99% branch coverage (including release-consistency checks): lifecycle, TTL, supersede, forget, secret refusal, tenant isolation, extraction, harness turns, audit, model seam and fallback, embeddings, vector search, knowledge, review, purge, export, usage, limits, metrics, MCP, console headers; plus HTTP validation edges, blank identity headers, MCP invalid payloads and notifications, client HTTP/credential/fallback paths, Cosmos adapter round-trips, telemetry scopes, eval runner failure modes, and edge branches across the service and harness.
 - Eval gate: 6 golden scenarios with a deterministic clock; thresholds recall accuracy ≥ 0.9, stale violations = 0; exits non-zero on regression; runs in CI with the tests and a Bicep compile.
 
 #### 0.3.10 Configuration surface
@@ -660,10 +660,10 @@ flowchart LR
 
 ## 4. Why this is more than an MVP
 
-| Dimension | Typical AI MVP / demo | Ecosphere today (v0.6.0) | Target (end of roadmap) |
+| Dimension | Typical AI MVP / demo | Ecosphere today (v1.0.0) | Target (end of roadmap) |
 | --- | --- | --- | --- |
 | Memory model | Chat history or one vector table | 4 memory types, key slots, TTL, supersede, forget, consolidate, review, purge | + dedupe, contradiction rules, recall planner, explainable scores |
-| Quality | Manual testing | 214 tests (99% branch coverage) + 6-scenario eval gate in CI, thresholds that fail the build | 50+ scenarios, per-competency thresholds, shadow mode, benchmark report |
+| Quality | Manual testing | 222 tests (99% branch coverage) + 6-scenario eval gate in CI, thresholds that fail the build | 50+ scenarios, per-competency thresholds, shadow mode, benchmark report |
 | Security | API key in env | Managed identity, secret refusal, tenant isolation tests, CSP console, strict headers | + policy engine, tamper-evident audit, CMK, threat model, pen-test fixes |
 | Governance | None | Audit trail, export, limits, review, admin purge, retention policy file | + agent registry, team ACLs, per-tenant policy, Entra admin console, DSAR automation |
 | Operations | `docker run` | 12 Bicep modules + policy + Defender templates, CI, deploy workflow, runbook, load test script | + SLOs, alerts, failover drill, measured RTO/RPO and cost |
@@ -698,7 +698,7 @@ The goal of the post is simple: a stranger lands on the repo and within **60 sec
 | Second | What the visitor sees | What it proves |
 | --- | --- | --- |
 | 0–10 | Headline "Memory for Azure AI agents." + animated globe + two buttons | The job, the audience, and a working demo one click away |
-| 10–25 | Number strip: 214 tests, 6/6 eval gate, 12 Bicep modules, 7 MCP tools, 0 keys stored | Proof, not adjectives |
+| 10–25 | Number strip: 222 tests, 6/6 eval gate, 12 Bicep modules, 7 MCP tools, 0 keys stored | Proof, not adjectives |
 | 25–45 | "Why Ecosphere" cards + Azure stack row | It answers a real enterprise problem |
 | 45–60 | Live demo: press **Run full demo**, watch remember → recall in a new session → supersede → forget → refuse a secret | The product works in front of the visitor |
 | 60+ | Vision, README, this roadmap (HLD + LLD), ADRs | There is a plan and an architecture behind the demo |
@@ -717,7 +717,7 @@ The goal of the post is simple: a stranger lands on the repo and within **60 sec
 > → a pasted password is refused and audited
 >
 > What is behind the demo:
-> • 214 tests (99% branch coverage) and a 6-scenario eval gate in CI (stale-memory violations must stay at 0)
+> • 222 tests (99% branch coverage) and a 6-scenario eval gate in CI (stale-memory violations must stay at 0)
 > • 17 API routes, 7 MCP tools, 4 memory types with TTL and review
 > • 12 Bicep modules, managed identity, optional private network, API Management, Front Door
 > • A phase-wise architecture roadmap with HLD and LLD for the next 6 phases
@@ -738,7 +738,7 @@ The goal of the post is simple: a stranger lands on the repo and within **60 sec
 6. Target HLD: the plane diagram from section 1.
 7. Governance: secret refusal, audit, TTL, forget, export, policy engine.
 8. The roadmap: the six phases and their exit gates.
-9. Proof: 214 tests, 6/6 eval gate, 12 Bicep modules, demo in one click.
+9. Proof: 222 tests, 6/6 eval gate, 12 Bicep modules, demo in one click.
 10. "Copy it, run it in your tenant. What would you add?"
 
 **Post 3+ (build-in-public, one per phase):** each post leads with the exit gate that was met (a number, a drill result, a cost figure), shows one diagram or screenshot, and states what is still unproven. Honesty is the brand: "verified" and "not verified yet" live side by side in the README.
