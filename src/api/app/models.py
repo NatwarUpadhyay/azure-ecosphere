@@ -273,6 +273,12 @@ class VCCritiqueRequest(BaseModel):
     focus: str = Field(default="", max_length=200, description="Optional text; matching critics get a weight boost.")
 
 
+class ArchReviewRequest(BaseModel):
+    """Body for POST /v1/arch/review: run the 60 architecture reviewer agents."""
+
+    focus: str = Field(default="", max_length=200, description="Optional text; matching agents get a weight boost.")
+
+
 class FeatureRunRequest(BaseModel):
     """Body for POST /v1/vc/features/{feature_id}/run."""
 

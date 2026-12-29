@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "../App.jsx";
-import { TEAM_ROSTER, makeCritic, makeCritiqueResult, makeFeature, mockFetch } from "./fixtures.js";
+import { TEAM_ROSTER, makeArchReview, makeArchRoster, makeCritic, makeCritiqueResult, makeFeature, mockFetch } from "./fixtures.js";
 
 function appRoutes() {
   return [
@@ -14,6 +14,8 @@ function appRoutes() {
     ["GET", "/v1/vc/swarm", { roster: Array.from({ length: 50 }, (_, i) => makeCritic(i + 1)), critics: 50, features: 50 }],
     ["GET", "/v1/vc/features", { total: 50, features: Array.from({ length: 50 }, (_, i) => makeFeature(i + 1)) }],
     ["POST", "/v1/vc/critique", makeCritiqueResult()],
+    ["GET", "/v1/arch/swarm", makeArchRoster()],
+    ["POST", "/v1/arch/review", makeArchReview()],
     ["GET", "/v1/memory/audit/verify", { valid: true, events: 0, head: null }],
     [
       "POST",
@@ -33,7 +35,7 @@ function appRoutes() {
 }
 
 describe("App", () => {
-  it("renders seven tabs and switches between demo, team, and VC swarm", async () => {
+  it("renders eight tabs and switches between demo, team, VC swarm, and architecture", async () => {
     const user = userEvent.setup();
     mockFetch(appRoutes());
     render(<App />);
@@ -41,7 +43,7 @@ describe("App", () => {
     expect(screen.getByRole("heading", { level: 1, name: /Memory for Azure AI agents\./ })).toBeInTheDocument();
     await screen.findByText(/api ok · v1\.8\.0 · memory store · deterministic answers/);
     const tabs = Array.from(document.querySelectorAll('.demo .tabs [role="tab"]'));
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["Agent demo", "Agent team", "Memory & audit", "Cloud planner", "Context", "Eval gate", "VC swarm"]);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Agent demo", "Agent team", "Memory & audit", "Cloud planner", "Context", "Eval gate", "VC swarm", "Architecture"]);
 
     await user.click(screen.getByRole("tab", { name: "VC swarm" }));
     await waitFor(() => expect(document.querySelectorAll(".vc-feature")).toHaveLength(50));
@@ -57,8 +59,14 @@ describe("App", () => {
     expect(screen.getByText("Swarm verdict")).toBeInTheDocument();
     expect(document.querySelectorAll(".vc-feature")).toHaveLength(50);
 
+    await user.click(screen.getByRole("tab", { name: "Architecture" }));
+    await waitFor(() => expect(document.querySelectorAll(".arch-agent")).toHaveLength(60));
+    await user.click(screen.getByRole("button", { name: /Run 60 architects/i }));
+    await screen.findByText(/60 architecture agents \(21 high severity\)/);
+
     await user.click(screen.getByRole("tab", { name: "Agent demo" }));
     expect(screen.getByRole("tab", { name: "Agent demo" })).toHaveAttribute("aria-selected", "true");
+    expect(document.querySelectorAll(".arch-agent")).toHaveLength(60);
   });
 
   it("runs the eval gate and visits memory and audit from the tabs", async () => {

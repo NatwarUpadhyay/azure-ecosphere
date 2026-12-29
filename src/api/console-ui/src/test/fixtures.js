@@ -150,3 +150,91 @@ export const TEAM_ROSTER = [
   { id: "planner", name: "Planner agent", role: "Plan only", tools: ["build_plan"], credential: "planner:propose-only" },
   { id: "synthesizer", name: "Synthesizer agent", role: "Composes the answer", tools: ["compose_answer"], credential: "answer:compose" },
 ];
+
+export const ARCH_DISCIPLINES = [
+  "HLD and C4",
+  "LLD and code design",
+  "Agentic AI architecture",
+  "Memory and data",
+  "Context and retrieval",
+  "Evals and quality",
+  "Security and agent identity",
+  "Protocols and interoperability",
+  "Reliability and durable execution",
+  "Observability and FinOps",
+  "Azure and enterprise architecture",
+  "Developer experience and docs",
+];
+
+export function makeArchAgent(i, extra = {}) {
+  const id = `AR${String(i).padStart(2, "0")}`;
+  return {
+    id,
+    name: `Architect ${i}`,
+    role: `Role ${i}`,
+    discipline: ARCH_DISCIPLINES[Math.floor((i - 1) / 5) % ARCH_DISCIPLINES.length],
+    severity: i % 3 === 0 ? "high" : i % 3 === 1 ? "medium" : "low",
+    conviction: 0.8,
+    finding: `Architecture finding number ${i} points at a real gap in the design.`,
+    demands: [`A${String(((i - 1) % 30) + 1).padStart(2, "0")}`, `A${String((i % 30) + 1).padStart(2, "0")}`],
+    focus_match: false,
+    ...extra,
+  };
+}
+
+export function makeArchDemand(i, extra = {}) {
+  const id = `A${String(i).padStart(2, "0")}`;
+  return {
+    id,
+    title: `Architecture demand ${i}`,
+    area: i <= 5 ? "HLD" : i <= 15 ? "LLD" : i <= 20 ? "Agent concepts" : "Context",
+    pillar: i % 2 === 0 ? "P2" : "P4",
+    status: i <= 20 ? "shipped" : "proposed",
+    doc: i <= 20 ? "docs/architecture/hld.md" : "docs/architecture-next.md",
+    why: `Why architecture demand ${i} matters.`,
+    ...extra,
+  };
+}
+
+export function makeArchReview({ focus = "", match = false } = {}) {
+  const agents = Array.from({ length: 60 }, (_, index) => makeArchAgent(index + 1, index === 59 ? { focus_match: match } : {}));
+  const demands = Array.from({ length: 30 }, (_, index) =>
+    makeArchDemand(index + 1, {
+      rank: index + 1,
+      demand_score: Number((10 - index * 0.1).toFixed(2)),
+      demanded_by: [`AR${String((index % 60) + 1).padStart(2, "0")}`],
+      demand_count: 1,
+      high_demand: 1,
+    })
+  );
+  return {
+    run_id: "ars_test_run",
+    version: "test",
+    generated_at: "2026-12-29T00:00:00+00:00",
+    focus,
+    focus_matches: match ? 1 : 0,
+    verdict:
+      "60 architecture agents (21 high severity) across 12 disciplines reviewed vtest: 31 API path(s), 106 features, 14 ADRs, 341 tests, audit chain valid. Top demands: A01 Architecture demand 1 (10). Shipped demands point to real docs or code in this release; proposed demands are not built. Not verified: live Azure deploy, failover, measured cost, certifications, paying customers.",
+    agents_total: 60,
+    demands_total: 30,
+    by_severity: { high: 21, medium: 20, low: 19 },
+    by_discipline: Object.fromEntries(ARCH_DISCIPLINES.map((d) => [d, 5])),
+    snapshot: {},
+    agents,
+    demands,
+    top_demands: ["A01", "A02", "A03"],
+    caveat: "Advisory architecture review of local product state and repo files. Live Azure deploy, failover, measured cost, and customer use are not verified.",
+  };
+}
+
+export function makeArchRoster() {
+  return {
+    version: "test",
+    agents: 60,
+    demands: 30,
+    shipped_demands: 20,
+    proposed_demands: 10,
+    roster: Array.from({ length: 60 }, (_, i) => makeArchAgent(i + 1)),
+    demand_catalog: Array.from({ length: 30 }, (_, i) => makeArchDemand(i + 1)),
+  };
+}

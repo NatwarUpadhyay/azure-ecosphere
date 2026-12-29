@@ -28,6 +28,8 @@ Endpoints:
 - POST /v1/vc/critique      run all 50 critics and rank the 50 demanded features
 - GET  /v1/vc/features      the 50 runnable founder features (V01-V50)
 - POST /v1/vc/features/{id}/run  run one founder feature
+- GET  /v1/arch/swarm        the 60 architecture reviewer agents and the A01-A30 demand map
+- POST /v1/arch/review       run all 60 architecture agents and rank the demands
 - POST /v1/evals/run
 - POST /mcp                   Model Context Protocol (MCP) tools for AI tools
 
@@ -69,6 +71,7 @@ from .orchestrator import (
 from .planner import PlanRequestError
 from .models import (
     AgentRunRequest,
+    ArchReviewRequest,
     FeatureRunRequest,
     VCCritiqueRequest,
     ToolCheckRequest,
@@ -102,9 +105,11 @@ from .service import (
 from .store import InMemoryStore
 from .store_cosmos import CosmosMemoryStore
 from .telemetry import Limits, Telemetry
+from .arch_swarm import run_review as run_arch_review
+from .arch_swarm import swarm_roster as arch_swarm_roster
 from .vc_swarm import run_swarm, swarm_roster
 
-VERSION = "1.8.0"
+VERSION = "1.9.0"
 CONSOLE_DIR = Path(__file__).parent / "console"
 
 # Content Security Policy for the console. The React bundle is built with Vite
@@ -707,6 +712,20 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
             raise HTTPException(status_code=429, detail=str(exc)) from exc
         except InvalidMemoryRequest as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/v1/arch/swarm")
+    def arch_swarm() -> dict:
+        """Return the 60 architecture reviewer agents and the A01-A30 demand catalog."""
+        return arch_swarm_roster()
+
+    @app.post("/v1/arch/review")
+    def arch_review(
+        body: ArchReviewRequest,
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> dict:
+        """Run all 60 architecture agents on current product state and rank the demands."""
+        return run_arch_review(feature_context(tenant, user), focus=body.focus)
 
     @app.post("/v1/evals/run", response_model=EvalRunResponse)
     def evals_run() -> EvalRunResponse:

@@ -10,6 +10,7 @@ import PlannerPanel from "./components/PlannerPanel.jsx";
 import ContextPanel from "./components/ContextPanel.jsx";
 import TeamPanel from "./components/TeamPanel.jsx";
 import VCPanel from "./components/VCPanel.jsx";
+import ArchPanel from "./components/ArchPanel.jsx";
 import Toast from "./components/Toast.jsx";
 
 const TABS = [
@@ -20,6 +21,7 @@ const TABS = [
   { id: "context", label: "Context" },
   { id: "evals", label: "Eval gate" },
   { id: "vc", label: "VC swarm" },
+  { id: "arch", label: "Architecture" },
 ];
 
 const DEMO_SCRIPT = [
@@ -450,6 +452,9 @@ export default function App() {
         </div>
         <div hidden={tab !== "vc"}>
           {visitedTabs.vc && <VCPanel tenant={tenant} user={user} showToast={showToast} />}
+        </div>
+        <div hidden={tab !== "arch"}>
+          {visitedTabs.arch && <ArchPanel tenant={tenant} user={user} showToast={showToast} />}
         </div>
         </div>
       </section>

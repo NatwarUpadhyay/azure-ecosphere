@@ -410,7 +410,7 @@ def test_sales_growth_and_pitch_features_keep_gaps_visible():
     kit = run_feature(client, "V45")
     assert kit["metrics"]["steps"] == 5
     demo = run_feature(client, "V46")
-    assert demo["metrics"]["steps"] == 9 and demo["metrics"]["tabs"] == 7
+    assert demo["metrics"]["steps"] == 10 and demo["metrics"]["tabs"] == 8
     onboarding = run_feature(client, "V47")
     assert onboarding["metrics"]["total"] == 7
     audit = run_feature(client, "V48")
@@ -431,4 +431,4 @@ def test_vc_routes_are_in_openapi_and_health_version():
         assert path in paths
     health = client.get("/healthz").json()
     assert health["status"] == "ok"
-    assert health["version"] == "1.8.0"
+    assert health["version"] == "1.9.0"

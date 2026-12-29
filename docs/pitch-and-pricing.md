@@ -158,7 +158,7 @@ Use a measured fact and link evidence:
 
 > Built a governed memory and agent runtime for Azure AI agents with a
 > 7-step bounded loop, hash-chained audit, MCP tools, and an eval gate in CI
-> (330+ backend tests, Vitest frontend suite, 6/6 memory and 12/12 planner
+> (341 backend tests, 53 frontend tests, 6/6 memory and 12/12 planner
 > eval scenarios).
 
 Then link the file or pull request you touched. A recruiter can check it; an

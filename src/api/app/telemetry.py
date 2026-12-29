@@ -46,6 +46,8 @@ COUNTERS = (
     "tool_denials",
     "vc_swarm_runs",
     "vc_critic_reviews",
+    "arch_swarm_runs",
+    "arch_agent_reviews",
 )
 
 

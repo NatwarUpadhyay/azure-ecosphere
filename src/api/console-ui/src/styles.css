@@ -1895,3 +1895,13 @@ main:focus { outline: none; }
   .pitch-grid, .audience-grid, .pricing-grid, .loop-steps, .loop-notes, .fork-grid { grid-template-columns: 1fr; }
   .price-card { padding: 16px; }
 }
+
+/* Architecture swarm demand rows use the dark console surface. */
+.arch-panel .arch-demand {
+  background: rgba(15, 23, 42, 0.72);
+  border-color: rgba(148, 163, 184, 0.22);
+}
+.arch-panel .arch-demand .vc-demanded-by,
+.arch-panel .arch-demand .hint {
+  color: #94a3b8;
+}

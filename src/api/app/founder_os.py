@@ -34,9 +34,9 @@ CAVEAT = (
 # and docs/release-checklist.md keep the public counts in sync).
 PRODUCT_FACTS: dict[str, Any] = {
     "version": __version__,
-    "tests": 334,
-    "features": 103,
-    "adrs": 13,
+    "tests": 341,
+    "features": 106,
+    "adrs": 14,
     "evals": 18,
     "bicep_modules": 12,
     "mcp_tools": 8,
@@ -1208,12 +1208,13 @@ def f_v46(ctx: dict[str, Any], inputs: dict[str, Any]) -> dict[str, Any]:
         {"step": 7, "action": "Open Eval gate and run it.", "expected": "6/6 pass, stale violations 0"},
         {"step": 8, "action": "Open VC swarm and run 50 critics.", "expected": "50 criticisms, 50 ranked features"},
         {"step": 9, "action": "Run a feature such as V01 Evidence ledger.", "expected": "claims, evidence, and honest unverified rows"},
+        {"step": 10, "action": "Open Architecture and run 60 architects.", "expected": "60 findings, 30 ranked architecture demands with shipped and proposed marks"},
     ]
     return _result(
-        f"Demo script: {len(steps)} steps from local mode to VC swarm",
+        f"Demo script: {len(steps)} steps from local mode to architecture swarm",
         "Every step calls the real API. No recording and no mock.",
         items=steps,
-        metrics={"steps": len(steps), "tabs": 7},
+        metrics={"steps": len(steps), "tabs": 8},
     )
 
 

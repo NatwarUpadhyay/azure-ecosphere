@@ -4,6 +4,48 @@ All notable changes to Ecosphere are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.9.0] — 2026-12-29
+
+**Architecture swarm of 60 agents plus the HLD, LLD, and modern agent concepts pack.**
+
+- **Architecture swarm:** 60 reviewer agents `AR01`–`AR60` across 12 disciplines
+  (HLD/C4, LLD, agentic AI, memory/data, context/retrieval, evals,
+  security/identity, protocols, reliability, observability/FinOps,
+  Azure/enterprise, developer experience/docs). Each gives one finding and
+  votes on 30 architecture demands `A01`–`A30`: 20 shipped in v1.9.0 and 10
+  proposed. API: `GET /v1/arch/swarm`, `POST /v1/arch/review` with optional
+  `focus`; audit event `arch.swarm.run`; counters `arch_swarm_runs` and
+  `arch_agent_reviews`.
+- **Console:** eighth tab, **Architecture**, with a focus input, Run 60
+  architects, verdict, ranked demand list with shipped/proposed pills and doc
+  paths, and 60 agent cards. Keeps state on tab switch.
+- **Design docs:** `docs/architecture/hld.md` (C4 context, container, component
+  views; run lifecycle; deployment and trust boundaries; data flow; approval
+  sequence; quality attributes), `docs/architecture/lld.md` (ER model, turn
+  and recall flows, context assembly, orchestration, checkpoints, audit
+  chain, MCP, approvals, eval gate, swarm flow, error map, gaps), and
+  `docs/architecture/agent-concepts.md` (honest shipped/partial/proposed/not
+  here map for harness, ReAct, MCP, A2A, Entra Agent ID, OTel GenAI,
+  LLM-as-judge, memory types, context engineering, RAG, guardrails, HITL, and
+  durable execution).
+- **Docs and metadata:** `docs/architecture-swarm.md`, ADR 0014, features
+  F104–F106, roadmap R21, design-doc map in `docs/architecture.md`. Mermaid
+  diagrams rise from 10 to 32.
+- **Gates:** 341 backend tests (was 334) + 53 frontend tests in 8 files (was
+  49 in 7), 394 total; 106 features (was 103); 14 ADRs (was 13); 31 OpenAPI
+  paths (was 29); memory eval 6/6; planner eval 12/12; docs check (32 Mermaid
+  diagrams, 3 SVG assets); console bundle 97.8 kB JS / 10.0 kB CSS gzip,
+  inside the 110/15 kB budget.
+- **Honest status:** the swarm is a deterministic review engine, not 60 model
+  calls and not an external audit. Shipped demands name real files; proposed
+  demands are not built. Pricing is still proposed, and there are **zero
+  paying customers**.
+- **Not verified:** live `azd up`, live Foundry/Search/Cosmos calls, failover,
+  cost per 1,000 turns, certifications, paying customers, A2A or Entra Agent
+  ID behavior, OpenTelemetry export, live-model eval quality, and external
+  protocol compliance. Azure consumption is paid by the customer's own
+  subscription.
+
 ## [1.8.0] — 2026-12-29
 
 **Frontend test suite, investor pitch surface, pricing, buyers, agent loop, and student/ATS section.**
@@ -492,6 +534,7 @@ Before 1.0.0 the repo was built in local commits: walking skeleton, memory
 depth, enterprise harness, Copilot and improvement-loop wiring, and continuity
 options. See `git log` for the full history.
 
+[1.9.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.9.0
 [1.8.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.8.0
 [1.7.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.7.0
 [1.6.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.6.0
