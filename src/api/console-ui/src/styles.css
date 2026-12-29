@@ -1682,3 +1682,82 @@ main:focus { outline: none; }
 /* Context window is text blocks, not shell commands: no "$ " prompt gutter. */
 .context-rendered .qs-line::before { content: ""; }
 .context-rendered .qs-line.is-comment { color: var(--accent); }
+
+/* ==========================================================================
+   Agent team tab (v1.5.0)
+   ========================================================================== */
+.team-panel { margin-top: 4px; }
+.team-route-hint { align-self: center; margin: 0; }
+.team-roster {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.team-agent {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+  transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+}
+.team-agent.is-working { border-color: rgba(76, 154, 255, 0.55); background: var(--surface-2); }
+.team-agent.is-working .team-index { animation: team-pulse 900ms ease-in-out infinite; }
+.team-agent.is-revealed { border-color: var(--line-strong); }
+@keyframes team-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.team-agent-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.team-agent-head strong { font-size: 13.5px; font-weight: 650; flex: 1 1 auto; }
+.team-index {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent);
+  background: rgba(76, 154, 255, 0.12);
+  border: 1px solid rgba(76, 154, 255, 0.35);
+  flex: 0 0 auto;
+}
+.team-pill { white-space: nowrap; }
+.team-role { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.team-tools { display: flex; flex-wrap: wrap; gap: 5px; }
+.team-tools .pill { font-size: 10.5px; }
+.team-detail { margin: 0; font-size: 12px; line-height: 1.5; color: var(--text-2); min-height: 2.8em; overflow-wrap: anywhere; }
+.team-idle { color: var(--muted); }
+.team-answer {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.team-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.team-handoffs { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.team-handoffs li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
+.team-arrow { color: var(--accent); font-weight: 700; }
+.team-handoff-summary { color: var(--text-2); font-family: var(--font-mono); font-size: 11.5px; overflow-wrap: anywhere; }
+.team-plan-pills { margin-top: 10px; }
+@media (max-width: 900px) {
+  .team-roster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .team-roster { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .team-agent, .team-agent.is-working .team-index { transition: none; animation: none; }
+}

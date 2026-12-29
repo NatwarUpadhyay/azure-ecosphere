@@ -37,6 +37,8 @@ COUNTERS = (
     "plans_created",
     "plan_decisions",
     "context_previews",
+    "agent_runs",
+    "agent_handoffs",
 )
 
 

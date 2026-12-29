@@ -1,6 +1,6 @@
 # Feature catalog — every shipped capability with its proof
 
-This is the master list of shipped features at v1.4.0. Each row names the
+This is the master list of shipped features at v1.5.0. Each row names the
 pillar it serves ([vision-and-goals.md](vision-and-goals.md)), where the code
 lives, how it is proven, and what it saves or protects. Planned features are
 in [roadmap.md](roadmap.md).
@@ -83,12 +83,14 @@ Status legend (same as architecture-roadmap.md):
 
 | ID | Feature | What it does | Status | Proof |
 | --- | --- | --- | --- | --- |
-| F37 | Product page and console | React 19 + Vite: hero, proof numbers, before/after, features, quickstart, live demo, five tabs (demo, memory and audit, cloud planner, context, eval gate), FAQ, vision | ✅ | browser checks, bundle budget 85.9 kB JS / 8.4 kB CSS gzip |
+| F37 | Product page and console | React 19 + Vite: hero, proof numbers, before/after, features, quickstart, live demo, six tabs (demo, agent team, memory and audit, cloud planner, context, eval gate) that keep state when switching, working copy-quickstart button, FAQ, vision | ✅ | browser checks, bundle budget 88.5 kB JS / 8.8 kB CSS gzip |
 | F38 | Accessibility and motion | Skip link, keyboard tabs, reduced-motion support, scrollable phone nav, no overflow at 390 px | ✅ | browser checks, tests |
 | F39 | Clients and samples | Python client demo, TypeScript client, curl quickstart | ✅ | `samples/`, then quickstart |
 | F40 | Documentation set | 18 guides, nine ADRs, Mermaid diagrams, link and SVG check in CI | ✅ | `docs/`, `scripts/check_docs.py` |
 | F41 | Repository hygiene and CI | Tests with 95% coverage gate, two eval gates, docs check, Bicep compile, console build and size budget, issue and PR templates, Dependabot, CODEOWNERS, security policy | ✅ | `.github/workflows/ci.yml`, `tests/test_release.py` |
 | F42 | Agent-readable repo and one-command start | `AGENTS.md`, `CLAUDE.md`, Copilot instructions, `llms.txt`, two Agent Skills, MCP configs (Claude Desktop, Cursor, VS Code), `compose.yaml`, `Makefile` | ✅ files checked / Docker not run | `tests/test_discoverability.py`, `docs/growth-playbook.md` | Faster evaluation and integration; agents can recommend and connect the repo without guesswork |
+| F43 | Multi-agent team orchestrator | Six deterministic agents (policy, router, memory, context, planner, synthesizer) with explicit handoffs, hop cap 5, route selection, one `agents.run` audit event, counters, and `GET /v1/agents/team` + `POST /v1/agents/run` | ✅ local | `tests/test_orchestrator.py` (13 tests), `docs/multi-agent.md`, ADR 0010 | One governed path for memory, context, and planning work; clear trace for reviewers |
+| F44 | Snappy console | Agent team tab with trace replay and tabs that stay mounted (state kept, no refetch); hero quickstart button copies the command and confirms in place | ✅ browser | console checks, `TeamPanel.jsx`, `App.jsx` | Faster demo flow; less waiting, fewer lost inputs |
 
 ## Documented but not built yet
 

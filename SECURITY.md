@@ -14,13 +14,14 @@ We aim to reply within 3 business days and will credit reporters who want it.
 
 | Version | Supported |
 | --- | --- |
-| `1.4.x` | ✅ — current release, security and bug fixes |
+| `1.5.x` | ✅ — current release, security and bug fixes |
+| `1.4.x` | ✅ — security and bug fixes only |
 | `1.3.x` | ✅ — security and bug fixes only |
 | `1.2.x` | ✅ — security and bug fixes only |
 | `1.1.x` | ✅ — security and bug fixes only |
 | `1.0.x` | ✅ — security and bug fixes only |
 | `main` (latest) | ✅ — development |
-| Earlier commits | ❌ — fork or update to `1.4.x` |
+| Earlier commits | ❌ — fork or update to `1.5.x` |
 
 ## Built-in protections
 
@@ -48,6 +49,7 @@ We aim to reply within 3 business days and will credit reporters who want it.
   approve it.
 - **Context preview:** read-only (no model call, no memory write), audited as
   `memory.context.preview`, and secret-like messages return `422`.
+- **Multi-agent team:** the policy agent refuses secret-like content before any worker runs; the planner agent refuses injection phrases and creates no plan. No agent deploys. Each run is audited as `agents.run`.
 - **MCP configs in this repo carry placeholder headers only** (`contoso` /
   `u_482`). Never put a real user id, token, or key in a shared client config.
   In Azure, the gateway injects both headers from a validated token.

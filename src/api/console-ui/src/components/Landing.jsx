@@ -4,6 +4,29 @@ import Quickstart from "./Quickstart.jsx";
 
 const DOCS_URL = REPO_URL + "/blob/main/docs/architecture.md";
 const CHECKLIST_URL = REPO_URL + "/blob/main/docs/release-checklist.md";
+const QUICKSTART_CMD = "git clone https://github.com/NatwarUpadhyay/azure-ecosphere.git\ncd azure-ecosphere && make demo";
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    try {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      const ok = document.execCommand("copy");
+      area.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+}
 
 function FeatureIcon({ kind }) {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round" };
@@ -134,10 +157,10 @@ const FEATURES = [
 ];
 
 const PROOF = [
-  { label: "Architecture decisions", meta: "6 ADRs", href: REPO_URL + "/tree/main/docs/adr" },
+  { label: "Architecture decisions", meta: "10 ADRs", href: REPO_URL + "/tree/main/docs/adr" },
   { label: "Architecture roadmap", meta: "HLD · LLD", href: REPO_URL + "/blob/main/docs/architecture-roadmap.md" },
   { label: "Eval golden set", meta: "6 scenarios", href: REPO_URL + "/tree/main/evals" },
-  { label: "Release notes", meta: "v1.4.0", href: REPO_URL + "/releases/tag/v1.4.0" },
+  { label: "Release notes", meta: "v1.5.0", href: REPO_URL + "/releases/tag/v1.5.0" },
 ];
 
 const STACK = [
@@ -178,7 +201,11 @@ const FAQS = [
   },
   {
     q: "Is it production ready?",
-    a: "The open-source 1.4.0 release is verified locally: 285 tests, 99% branch coverage, memory eval 6/6, planner eval 12/12, and the console checked in a browser. ROI figures in the docs are illustrative assumptions, not measured results. A live Azure deployment is not verified yet. The cloud gates — azd up, Foundry models, Cosmos vector search, failover, cost — are listed in docs/release-checklist.md for your subscription.",
+    a: "The open-source 1.5.0 release is verified locally: 298 tests, 99% branch coverage, memory eval 6/6, planner eval 12/12, and the console checked in a browser. ROI figures in the docs are illustrative assumptions, not measured results. A live Azure deployment is not verified yet. The cloud gates — azd up, Foundry models, Cosmos vector search, failover, cost — are listed in docs/release-checklist.md for your subscription.",
+  },
+  {
+    q: "What does the multi-agent team do?",
+    a: "Six agents — policy, router, memory, context, planner, and synthesizer — handle one message in a bounded chain with a visible handoff after each step. The Agent team tab in the demo shows the whole trace. No agent deploys anything: the planner proposes a plan, and a second user approves it. In local mode every agent is deterministic, so you can test it with no model and no Azure account.",
   },
   {
     q: "Can I call it from Claude, Cursor, VS Code, or Foundry?",
@@ -191,6 +218,17 @@ const FAQS = [
 ];
 
 export default function Landing() {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  async function copyQuickstart() {
+    const ok = await copyText(QUICKSTART_CMD);
+    setCopied(ok ? true : false);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopied(false), 2400);
+  }
+
   return (
     <>
       <section className="hero" id="top">
@@ -198,7 +236,7 @@ export default function Landing() {
           <div className="hero-copy">
             <span className="eyebrow eyebrow-release">
               <span className="release-dot" aria-hidden="true" />
-              v1.4.0 · Open source · MIT · Azure reference stack
+              v1.5.0 · Open source · MIT · Azure reference stack
             </span>
             <h1>
               Memory for <span className="hero-accent">Azure AI agents.</span>
@@ -213,9 +251,9 @@ export default function Landing() {
                 Try the live demo
                 <ArrowRight />
               </a>
-              <a className="btn ghost lg" href="#quickstart">
-                Copy the quickstart
-              </a>
+              <button type="button" id="copy-quickstart" className="btn ghost lg" onClick={copyQuickstart}>
+                <span aria-live="polite">{copied ? "Copied — paste in a terminal" : "Copy the quickstart"}</span>
+              </button>
               <a className="btn ghost lg" href={REPO_URL} target="_blank" rel="noreferrer">
                 Read the code
               </a>
@@ -237,7 +275,7 @@ export default function Landing() {
 
       <section className="stats-wrap" aria-label="Verified numbers">
         <div className="shell stats" data-reveal>
-          <Stat value={285} label="tests passing" note="99% branch coverage" />
+          <Stat value={298} label="tests passing" note="99% branch coverage" />
           <Stat value={18} suffix="/18" label="eval scenarios" note="memory 6 · planner 12" />
           <Stat value={12} label="Bicep modules" note="compile with 0 errors" />
           <Stat value={8} label="MCP tools" note="one HTTP endpoint" />

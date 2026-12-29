@@ -10,6 +10,8 @@ Endpoints:
 - GET  /v1/memory/audit
 - GET  /v1/memory/audit/verify  verify the audit hash chain for this tenant and user
 - POST /v1/memory/context     context packet preview: what enters the model window (no model call)
+- GET  /v1/agents/team       multi-agent roster, handoff protocol, hop limit
+- POST /v1/agents/run        one message through the bounded multi-agent team
 - GET  /v1/memory/export      all memories and audit events for one user
 - POST /v1/memory/consolidate
 - POST /v1/memory/review      human approve/reject for a memory item
@@ -46,8 +48,10 @@ from .evals import run_golden_set
 from .harness import run_turn
 from .knowledge import build_knowledge_client
 from .mcp import handle_message
+from .orchestrator import run_team, team_roster
 from .planner import PlanRequestError
 from .models import (
+    AgentRunRequest,
     ConsolidateResponse,
     ContextRequest,
     EvalRunResponse,
@@ -79,7 +83,7 @@ from .store import InMemoryStore
 from .store_cosmos import CosmosMemoryStore
 from .telemetry import Limits, Telemetry
 
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 CONSOLE_DIR = Path(__file__).parent / "console"
 
 # Content Security Policy for the console. The React bundle is built with Vite
@@ -345,6 +349,33 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         except InvalidMemoryRequest as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/v1/agents/team")
+    def agents_team() -> dict:
+        """Return the multi-agent roster and handoff protocol."""
+        return team_roster()
+
+    @app.post("/v1/agents/run")
+    def agents_run(
+        body: AgentRunRequest,
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> dict:
+        """Run the bounded multi-agent team on one message. No agent deploys anything."""
+        try:
+            return run_team(
+                memory,
+                tenant_id=tenant,
+                user_id=user,
+                message=body.message,
+                model=model,
+                knowledge=app.state.knowledge,
+                budget_tokens=body.budget_tokens,
+            )
+        except InvalidMemoryRequest as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except SensitiveContentError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @app.post("/v1/cloud/plan")
     def cloud_plan(

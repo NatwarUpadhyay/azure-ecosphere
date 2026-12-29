@@ -1,20 +1,21 @@
-# Ecosphere — Release checklist (v1.4.0)
+# Ecosphere — Release checklist (v1.5.0)
 
 This is the go/no-go list for releasing Ecosphere. It separates two questions:
 
 1. **Is the open-source release ready?** (code, docs, tests, diagrams, package
-   version, changelog) — checked here for v1.4.0.
+   version, changelog) — checked here for v1.5.0.
 2. **Is your cloud deployment ready?** (live Azure, live Foundry/Search/Cosmos,
    failover, cost) — needs your Azure subscription; run the steps below before
    you call it production.
 
 ## 1. Open-source release gates (verified locally, run in CI)
 
-| Gate | Command | Result for v1.4.0 |
+| Gate | Command | Result for v1.5.0 |
 | --- | --- | --- |
-| Unit + API tests | `(cd src/api && coverage run --branch --source=app -m pytest -q && coverage report --skip-empty --fail-under=95)` | 285 passed, 99% branch coverage |
+| Unit + API tests | `(cd src/api && coverage run --branch --source=app -m pytest -q && coverage report --skip-empty --fail-under=95)` | 298 passed, 99% branch coverage |
 | Eval gate | `python evals/run_evals.py` | PASS — 6/6, recall accuracy 1.00, stale violations 0 |
 | Planner eval gate | `python evals/run_planner_evals.py` | PASS — 12/12 (compute, storage, region, policy flags, refusals) |
+| Multi-agent team | `pytest -q tests/test_orchestrator.py` and the Agent team tab | 13 tests pass: roster, routes (memory, plan, blocked), hop budget ≤ 5, handoffs, injection refusal, secret refusal, audit event and counters, per-user isolation, tight budget |
 | Context packet | `POST /v1/memory/context` via the Context tab or tests | budget bar, dropped item with reason, hash changes with budget, read-only + audited (covered by `tests/test_context_packet.py`; checked in the browser on v1.4.0) |
 | Docs check | `python scripts/check_docs.py` | 9 Mermaid diagrams, local links, 3 SVG assets — ok |
 | ROI calculator | `python -m pytest src/api/tests/test_roi_calculator.py -q` | 8 passed — formulas, clamps, cost side, zero-cost and negative-net cases |
@@ -22,9 +23,9 @@ This is the go/no-go list for releasing Ecosphere. It separates two questions:
 | Agent-readable assets | `pytest -q tests/test_discoverability.py` | 8 passed — llms.txt links resolve, AGENTS.md commands, skills, MCP config JSON, compose path, Makefile tabs |
 | One-command start | `docker compose up --build` (needs Docker) | not run in this environment; `compose.yaml` build path and Dockerfile checked by the test above |
 | Bicep compile | `bicep build infra/bicep/main.bicep --stdout > /dev/null` (plus policy, Defender, and `build-params` for dev/stage/prod) | 0 errors |
-| Version consistency | `pytest -q tests/test_release.py` | API, package, console, OpenAPI spec, and `azure.yaml` all report 1.4.0 |
+| Version consistency | `pytest -q tests/test_release.py` | API, package, console, OpenAPI spec, and `azure.yaml` all report 1.5.0 |
 | Console build and size budget | `cd src/api/console-ui && npm ci && npm run build && npm run budget` | JS 85.9 kB / 110 kB gzip, CSS 8.4 kB / 15 kB gzip |
-| Console in a browser | open `/`, run the full demo, memory and audit tab (verify chain), Cloud planner (build, approve, reject), Context (preview, tight budget, secret refusal, copy), eval gate | checked on v1.4.0 |
+| Console in a browser | open `/`, run the full demo, Agent team tab (memory, plan, secret, injection runs; handoff replay; copy), memory and audit tab (verify chain), Cloud planner (build, approve, reject), Context (preview, tight budget, secret refusal, copy), eval gate | checked on v1.4.0 |
 | Repo hygiene | CONTRIBUTING, CODE_OF_CONDUCT, issue and PR templates, CODEOWNERS, Dependabot, `.editorconfig`, docs index | present |
 | Secrets | no token or key in the tree; `.env` ignored | checked |
 

@@ -8,10 +8,12 @@ import MemoryPanel from "./components/MemoryPanel.jsx";
 import EvalsPanel from "./components/EvalsPanel.jsx";
 import PlannerPanel from "./components/PlannerPanel.jsx";
 import ContextPanel from "./components/ContextPanel.jsx";
+import TeamPanel from "./components/TeamPanel.jsx";
 import Toast from "./components/Toast.jsx";
 
 const TABS = [
   { id: "chat", label: "Agent demo" },
+  { id: "team", label: "Agent team" },
   { id: "memory", label: "Memory & audit" },
   { id: "planner", label: "Cloud planner" },
   { id: "context", label: "Context" },
@@ -35,6 +37,8 @@ export default function App() {
   const [user, setUser] = useState("u_482");
   const [health, setHealth] = useState({ ok: false, text: "checking…" });
   const [tab, setTab] = useState("chat");
+  // Tabs keep their state once visited: switching is instant and fetches nothing new.
+  const [visitedTabs, setVisitedTabs] = useState({ chat: true });
   const [flow, setFlow] = useState(initialFlow);
   const [transcript, setTranscript] = useState([]);
   const [items, setItems] = useState([]);
@@ -134,6 +138,7 @@ export default function App() {
   /* ---------- Tabs ---------- */
   function selectTab(next) {
     setTab(next);
+    setVisitedTabs((current) => (current[next] ? current : { ...current, [next]: true }));
     if (next === "memory") {
       loadItems();
       loadAudit();
@@ -398,34 +403,49 @@ export default function App() {
         </nav>
 
         <div className="shell">
-        {tab === "chat" && (
-          <ChatPanel
-            transcript={transcript}
-            onSend={handleSend}
-            onNewSession={handleNewSession}
-            onChip={handleSend}
-          />
-        )}
-        {tab === "memory" && (
-          <MemoryPanel
-            items={items}
-            events={events}
-            tenant={tenant}
-            user={user}
-            onRemember={remember}
-            onForget={forget}
-            onConsolidate={consolidate}
-            onForgetAll={forgetAll}
-            onRefresh={() => {
-              loadHealth();
-              loadItems();
-              loadAudit();
-            }}
-          />
-        )}
-        {tab === "planner" && <PlannerPanel tenant={tenant} user={user} showToast={showToast} />}
-        {tab === "context" && <ContextPanel tenant={tenant} user={user} showToast={showToast} />}
-        {tab === "evals" && <EvalsPanel result={evalResult} running={evalsRunning} onRun={runEvals} />}
+        <div hidden={tab !== "chat"}>
+          {visitedTabs.chat && (
+            <ChatPanel
+              transcript={transcript}
+              onSend={handleSend}
+              onNewSession={handleNewSession}
+              onChip={handleSend}
+            />
+          )}
+        </div>
+        <div hidden={tab !== "team"}>
+          {visitedTabs.team && (
+            <TeamPanel tenant={tenant} user={user} showToast={showToast} onOpenTab={selectTab} />
+          )}
+        </div>
+        <div hidden={tab !== "memory"}>
+          {visitedTabs.memory && (
+            <MemoryPanel
+              items={items}
+              events={events}
+              tenant={tenant}
+              user={user}
+              onRemember={remember}
+              onForget={forget}
+              onConsolidate={consolidate}
+              onForgetAll={forgetAll}
+              onRefresh={() => {
+                loadHealth();
+                loadItems();
+                loadAudit();
+              }}
+            />
+          )}
+        </div>
+        <div hidden={tab !== "planner"}>
+          {visitedTabs.planner && <PlannerPanel tenant={tenant} user={user} showToast={showToast} />}
+        </div>
+        <div hidden={tab !== "context"}>
+          {visitedTabs.context && <ContextPanel tenant={tenant} user={user} showToast={showToast} />}
+        </div>
+        <div hidden={tab !== "evals"}>
+          {visitedTabs.evals && <EvalsPanel result={evalResult} running={evalsRunning} onRun={runEvals} />}
+        </div>
         </div>
       </section>
 

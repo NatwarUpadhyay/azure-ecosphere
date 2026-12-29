@@ -238,6 +238,13 @@ class PlanRequest(BaseModel):
     request: str = Field(min_length=8, max_length=4000)
 
 
+class AgentRunRequest(BaseModel):
+    """Body for POST /v1/agents/run: one message for the multi-agent team."""
+
+    message: str = Field(min_length=1, max_length=4000)
+    budget_tokens: int | None = Field(default=None, ge=64, le=8192)
+
+
 class PlanApprovalRequest(BaseModel):
     """Body for POST /v1/cloud/plan/approve."""
 

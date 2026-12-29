@@ -11,7 +11,8 @@ License: MIT. Language: Python 3.12 (FastAPI, Pydantic v2), React 19 + Vite cons
 - **Context engineering you can see**: `POST /v1/memory/context` returns the exact blocks that enter the model window, a token budget, dropped items with reasons, and a deterministic SHA-256 hash.
 - **Audit that detects tampering**: every audit event chains `prev_hash` and `hash` per tenant and user; `GET /v1/memory/audit/verify` finds the first bad index.
 - **Plan, approve, execute**: a plain-English requirement becomes a deployment plan (compute, LRS/ZRS/GZRS storage, region, policies, Bicep parameters). It never deploys; a second user approves the plan hash.
-- **Proof, not claims**: 285 tests, 99% branch coverage, 6/6 memory and 12/12 planner golden scenarios in CI, bundle-size budget, docs link check.
+- **Proof, not claims**: 298 tests, 99% branch coverage, 6/6 memory and 12/12 planner golden scenarios in CI, bundle-size budget, docs link check.
+- **Multi-agent team**: `GET /v1/agents/team` and `POST /v1/agents/run` run one message through policy, router, memory, context, planner, and synthesizer agents in a bounded chain (max 5 handoffs, one audit event, no agent deploys). See https://raw.githubusercontent.com/NatwarUpadhyay/azure-ecosphere/main/docs/multi-agent.md
 - **Agent-ready repo**: `AGENTS.md`, `CLAUDE.md`, `llms.txt`, two Agent Skills, ready MCP configs for Claude Desktop, Cursor, and VS Code, and `docker compose up`.
 
 ## Quickstart
@@ -42,6 +43,8 @@ License: MIT. Language: Python 3.12 (FastAPI, Pydantic v2), React 19 + Vite cons
 - [Context engineering](https://raw.githubusercontent.com/NatwarUpadhyay/azure-ecosphere/main/docs/context-engineering.md)
 - [Agent harness, loop, guardrails](https://raw.githubusercontent.com/NatwarUpadhyay/azure-ecosphere/main/docs/agent-harness.md)
 - [MCP guide](https://raw.githubusercontent.com/NatwarUpadhyay/azure-ecosphere/main/docs/mcp.md)
+- [Multi-agent team](https://raw.githubusercontent.com/NatwarUpadhyay/azure-ecosphere/main/docs/multi-agent.md)
+- [Next 60 architecture changes](https://raw.githubusercontent.com/NatwarUpadhyay/azure-ecosphere/main/docs/architecture-next.md)
 - [Release checklist](https://raw.githubusercontent.com/NatwarUpadhyay/azure-ecosphere/main/docs/release-checklist.md): local gates and open cloud gates
 - [ADR folder](https://github.com/NatwarUpadhyay/azure-ecosphere/tree/main/docs/adr): nine decision records
 

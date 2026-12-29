@@ -5,7 +5,7 @@
 ## What is true in v1.0.0 (read before you post)
 
 - The repo is a **v1.0.0 open-source reference release** (MIT). Verified locally:
-  285 tests, 99% branch coverage, memory eval gate 6/6, planner eval gate
+  298 tests, 99% branch coverage, memory eval gate 6/6, planner eval gate
   12/12, 12 Bicep modules compile with 0 errors, and the console is checked in
   a browser.
 - A live `azd up`, live Foundry models and embeddings, Cosmos vector search,
@@ -34,7 +34,7 @@
    4. The memory model: profile, episode, procedure, session; TTL and supersede.
    5. The flow: message → extract → remember → recall → answer.
    6. Controls: secret refusal (422), audit trail, tenant isolation, export, forget.
-   7. Proof you can run: 285 tests, 99% branch coverage, eval gates 6/6 and 12/12, Bicep 0 errors.
+   7. Proof you can run: 298 tests, 99% branch coverage, eval gates 6/6 and 12/12, Bicep 0 errors.
    8. New here: "Open the console, press Run full demo." Then the repo link.
 7. **Repo link** in the first comment or in the post.
 
@@ -52,7 +52,7 @@
 >   drivers). It never deploys; a second user approves, in a hash-chained audit log.
 > - **Context packet preview:** see what enters the model window (context
 >   budget, dropped items, context hash).
-> - Memory API on FastAPI with 21 routes: remember, recall, supersede, forget,
+> - Memory API on FastAPI with 23 routes: remember, recall, supersede, forget,
 >   consolidate, export, audit, review, purge, plus a 7-tool MCP endpoint.
 > - Four memory types (session, profile, episode, procedure) with TTL and
 >   key-slot supersede, so a new preference replaces the old one.
@@ -62,7 +62,7 @@
 > - 12 Bicep modules, an `azd` project, and a live console built with React and
 >   Vite. No CDN, strict content security policy, no keys — managed identity.
 >
-> Provenance, stated plainly: **285 tests, 99% branch coverage, eval gates 6/6 and 12/12,
+> Provenance, stated plainly: **298 tests, 99% branch coverage, eval gates 6/6 and 12/12,
 > Bicep compiles with 0 errors, console checked in a browser.** A live Azure
 > deploy is **not verified yet** — the cloud gates are listed in the release
 > checklist for anyone who wants to run them in their subscription.

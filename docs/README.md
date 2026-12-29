@@ -8,7 +8,10 @@ this folder and who it is for.
 | Document | What it covers |
 | --- | --- |
 | [Vision and goals](vision-and-goals.md) | Vision, mission, six pillars, principles, 12-month goals, north-star metric. |
-| [Feature catalog](features.md) | Every shipped feature (F1–F42) with pillar, proof, status, and ROI lever. |
+| [Feature catalog](features.md) | Every shipped feature (F1–F44) with pillar, proof, status, and ROI lever. |
+| [Multi-agent team](multi-agent.md) | The six-agent orchestrator: roles, handoff protocol, routes, hop budget, API, console tab. |
+| [Next 60 architecture changes](architecture-next.md) | The multi-agent-first expansion of the roadmap with size and exit gate for each item. |
+| [ADR 0010](adr/0010-multi-agent-orchestrator.md) | Why a bounded deterministic orchestrator with explicit handoffs. |
 | [Roadmap](roadmap.md) | Every upcoming feature (R1–R20) with status, exit gate, and ROI lever; not-planned list. |
 | [ROI model](roi-model.md) | Dollars saved per client per month: levers, formulas, illustrative scenarios, 30-day pilot plan. |
 | [Founder brief](founder-brief.md) | Problem, why now, proof, honest gap, buyers, business model, 90-day plan, ask. |

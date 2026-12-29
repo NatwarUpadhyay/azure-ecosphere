@@ -4,6 +4,64 @@ All notable changes to Ecosphere are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] — 2026-12-29
+
+Multi-agent release: a bounded six-agent team for one message, a new console
+tab for it, and a snappier console. Also adds the 60-item next-architecture
+list.
+
+**Release scope and honesty note.** Verified locally with no Azure account:
+298 tests at 99% branch coverage, a 6-scenario memory eval gate, a 12-scenario
+planner eval gate, a docs check, a gzip bundle-size budget, and the console
+checked in a real browser. The Azure stack compiles with zero Bicep errors. A
+live `azd up`, live Foundry/Search/Cosmos calls, failover, and cost per 1,000
+turns are **not verified yet** — see
+[docs/release-checklist.md](docs/release-checklist.md). The agent team is
+deterministic in local mode: no model is called, so it is not a model-written
+multi-agent system. `compose.yaml` and the MCP client configs are checked as
+files and JSON, not run with Docker Desktop or Claude Desktop here. There is
+no pricing, no paying customer, and no pilot ROI case study yet.
+
+### Added
+
+- **Multi-agent orchestrator** (`src/api/app/orchestrator.py`): policy, router,
+  memory, context, planner, and synthesizer agents in a fixed chain. Every hop
+  writes a handoff record; hops are capped at 5 (`TEAM_MAX_HOPS`). No agent
+  deploys: the planner proposes and a second user approves.
+- **Agent API:** `GET /v1/agents/team` (roster, protocol, hop limit) and
+  `POST /v1/agents/run` (message in; route, answer, per-agent trace, handoffs,
+  plan, context budget, audit chain state out). One `agents.run` audit event
+  per run; counters `agent_runs` and `agent_handoffs`.
+- **Agent team console tab** (`TeamPanel.jsx`): roster cards with live
+  statuses, handoff replay, answer with copy, plan card with approval rule,
+  context budget bar, audit chain state, and buttons to open the matching tab.
+- **State-preserving console tabs:** visited panels stay mounted and hidden,
+  so switching tabs keeps the last result and fetches nothing new.
+- **Working hero quickstart button:** copies the two-line quickstart and
+  changes its label to "Copied — paste in a terminal".
+- **New docs:** [docs/multi-agent.md](docs/multi-agent.md),
+  [ADR 0010](docs/adr/0010-multi-agent-orchestrator.md), and
+  [docs/architecture-next.md](docs/architecture-next.md) — 60 next
+  architectural changes with pillar, size, and exit gate (N1–N5 shipped here).
+- 13 orchestrator tests (`tests/test_orchestrator.py`): roster, router
+  heuristic, all three routes, handoff budget, per-user isolation, audit and
+  counters, injection refusal, secret refusal, validation, tight budget.
+
+### Changed
+
+- 298 tests (was 285); 23 API routes (was 21); 10 ADRs (was 9); 44 features
+  (was 42). Version 1.5.0 in the API, package, console, OpenAPI spec, and
+  `azure.yaml`; refreshed console and share-card screenshots.
+
+### Known limits
+
+- The multi-agent team is deterministic and sequential. A model-backed
+  synthesizer, parallel workers, checkpointing, and streaming traces are
+  proposals in `docs/architecture-next.md` (N6–N8, N16).
+- The router is a keyword heuristic, not a classifier.
+- `compose.yaml` and MCP client configs were not executed with real Docker
+  Desktop, Claude Desktop, Cursor, or VS Code in this environment.
+
 ## [1.4.0] — 2026-12-28
 
 Discoverability release: the repo is now readable by AI coding agents, starts
@@ -286,6 +344,7 @@ Before 1.0.0 the repo was built in local commits: walking skeleton, memory
 depth, enterprise harness, Copilot and improvement-loop wiring, and continuity
 options. See `git log` for the full history.
 
+[1.5.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.5.0
 [1.4.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.4.0
 [1.3.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.3.0
 [1.2.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.2.0

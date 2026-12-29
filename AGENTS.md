@@ -15,7 +15,7 @@ Ecosphere memory, point them to `skills/ecosphere-memory/SKILL.md`,
 ```bash
 python -m venv .venv && .venv/bin/pip install -r src/api/requirements-dev.txt   # first time only
 make demo        # API + console at http://localhost:8000 (in-memory, no Azure needed)
-make test        # 285 tests with a 95% branch-coverage gate
+make test        # 298 tests with a 95% branch-coverage gate
 make evals       # memory eval gate (6/6) + planner eval gate (12/12)
 make docs        # Mermaid, local links, SVG check
 make console     # npm ci + build + gzip size budget (JS 110 kB, CSS 15 kB)
@@ -29,7 +29,8 @@ MCP endpoint: `POST http://localhost:8000/mcp` with headers
 
 | Path | What lives there |
 | --- | --- |
-| `src/api/app/main.py` | FastAPI routes (21) and security headers |
+| `src/api/app/main.py` | FastAPI routes (23) and security headers |
+| `src/api/app/orchestrator.py` | Six-agent team: policy, router, memory, context, planner, synthesizer; `GET /v1/agents/team`, `POST /v1/agents/run` |
 | `src/api/app/service.py` | Memory lifecycle: remember, recall (with `consume=False` preview), forget, consolidate, context preview, planner, approval |
 | `src/api/app/harness.py` | One bounded turn: receive → extract → remember → recall → knowledge → answer |
 | `src/api/app/context_packet.py` | Context packet: assembly order, token budget, drops, SHA-256 hash |
@@ -38,11 +39,11 @@ MCP endpoint: `POST http://localhost:8000/mcp` with headers
 | `src/api/app/mcp.py` | MCP JSON-RPC endpoint, eight tools |
 | `src/api/app/store.py`, `store_cosmos.py` | Store protocol; in-memory and Cosmos DB adapters |
 | `src/api/tests/` | Tests; `test_release.py` enforces version, changelog, checklist, CI content |
-| `src/api/console-ui/` | React 19 + Vite product page and console; built bundle committed in `src/api/app/console/` |
+| `src/api/console-ui/` | React 19 + Vite product page and console; built bundle committed in `src/api/app/console/`. Tabs stay mounted once visited; `components/TeamPanel.jsx` is the Agent team tab |
 | `evals/` | Golden sets and runners for memory and planner gates |
 | `infra/bicep/` | Azure reference stack, policy baseline, Defender, dev/stage/prod params |
 | `scripts/` | `check_docs.py`, `load_test.py`, `roi_calculator.py` |
-| `docs/` | Start at `docs/README.md`. Vision, features, roadmap, ROI, ADRs |
+| `docs/` | Start at `docs/README.md`. Vision, features, roadmap, ROI, ADRs, `multi-agent.md`, `architecture-next.md` (next 60 changes) |
 
 ## Ground rules (do not skip)
 
