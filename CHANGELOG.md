@@ -4,6 +4,37 @@ All notable changes to Ecosphere are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.8.0] — 2026-12-29
+
+**Frontend test suite, investor pitch surface, pricing, buyers, agent loop, and student/ATS section.**
+
+- **Frontend tests:** Vitest + Testing Library + jsdom suite with 49 tests in
+  7 files covering the landing page, pitch sections, all seven console panels,
+  the API client, and the app tab flow. Coverage thresholds are 70% for
+  statements, branches, functions, and lines; CI runs `npm run test:coverage`
+  before the build and size budget.
+- **Landing sections:** YC-style pitch (problem, why now, wedge, business
+  model, honest traction, ask), four customer segments, proposed pricing
+  ($0 Community, $5,000 paid pilot, $1,500/month Team, $40,000+/year
+  Enterprise), the shipped 7-step agent loop plus the multi-agent handoff loop
+  (tool-calling loop marked roadmap R14), and a student section with a fork
+  guide and ATS keywords mapped to real files.
+- **Docs:** [docs/pitch-and-pricing.md](docs/pitch-and-pricing.md) and
+  [ADR 0013](docs/adr/0013-frontend-tests-and-pitch-surface.md); features
+  F101–F103; roadmap R20. The existing VC swarm and 50 founder features are
+  unchanged.
+- **Gates:** 334 backend tests (was 333) + 49 frontend tests
+  (was 0), 383 total; 103 features (was 100); 13 ADRs (was 12); 30 API
+  routes; memory eval 6/6; planner eval 12/12; docs check; Bicep compile;
+  console bundle 96.9 kB JS / 10.0 kB CSS gzip, inside the 110/15 kB budget.
+- **Honest status:** pricing is a proposed 2026 model, not a validated market
+  price and not a quote. There are **zero paying customers** today. Azure
+  consumption is paid by the customer's own subscription.
+- **Not verified:** live `azd up`, live Foundry/Search/Cosmos calls, failover,
+  cost per 1,000 turns, certifications, paying customers, willingness to pay at
+  these prices, market size, and the effect of ATS keywords on any real hiring
+  pipeline. Critic personas are fictional.
+
 ## [1.7.0] — 2026-12-29
 
 **VC critic swarm and 50 founder features.**
@@ -461,6 +492,7 @@ Before 1.0.0 the repo was built in local commits: walking skeleton, memory
 depth, enterprise harness, Copilot and improvement-loop wiring, and continuity
 options. See `git log` for the full history.
 
+[1.8.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.8.0
 [1.7.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.7.0
 [1.6.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.6.0
 [1.5.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.5.0

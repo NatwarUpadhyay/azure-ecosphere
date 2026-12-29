@@ -11,4 +11,16 @@ export default defineConfig({
     emptyOutDir: true,
     sourcemap: false,
   },
+  test: {
+    environment: "jsdom",
+    setupFiles: "./src/test/setup.js",
+    include: ["src/**/*.test.{js,jsx}"],
+    coverage: {
+      provider: "v8",
+      reporter: ["text"],
+      include: ["src/**/*.{js,jsx}"],
+      exclude: ["src/main.jsx", "src/test/**", "src/**/*.test.{js,jsx}"],
+      thresholds: { statements: 70, branches: 70, functions: 70, lines: 70 },
+    },
+  },
 });

@@ -1,6 +1,6 @@
 # Feature catalog — every shipped capability with its proof
 
-This is the master list of shipped features at v1.7.0. Each row names the
+This is the master list of shipped features at v1.8.0. Each row names the
 pillar it serves ([vision-and-goals.md](vision-and-goals.md)), where the code
 lives, how it is proven, and what it saves or protects. Planned features are
 in [roadmap.md](roadmap.md).
@@ -83,10 +83,10 @@ Status legend (same as architecture-roadmap.md):
 
 | ID | Feature | What it does | Status | Proof |
 | --- | --- | --- | --- | --- |
-| F37 | Product page and console | React 19 + Vite: hero, proof numbers, before/after, features, quickstart, live demo, seven tabs (demo, agent team, memory and audit, cloud planner, context, eval gate, VC swarm) that keep state when switching, working copy-quickstart button, FAQ, vision | ✅ | browser checks, bundle budget 92.1 kB JS / 9.4 kB CSS gzip |
+| F37 | Product page and console | React 19 + Vite: hero, proof numbers, before/after, features, quickstart, live demo, seven tabs (demo, agent team, memory and audit, cloud planner, context, eval gate, VC swarm) that keep state when switching, working copy-quickstart button, FAQ, vision | ✅ | browser checks, bundle budget 96.9 kB JS / 10.0 kB CSS gzip |
 | F38 | Accessibility and motion | Skip link, keyboard tabs, reduced-motion support, scrollable phone nav, no overflow at 390 px | ✅ | browser checks, tests |
 | F39 | Clients and samples | Python client demo, TypeScript client, curl quickstart | ✅ | `samples/`, then quickstart |
-| F40 | Documentation set | 21 guides, 12 ADRs, Mermaid diagrams, link and SVG check in CI | ✅ | `docs/`, `scripts/check_docs.py` |
+| F40 | Documentation set | 22 guides, 13 ADRs, Mermaid diagrams, link and SVG check in CI | ✅ | `docs/`, `scripts/check_docs.py` |
 | F41 | Repository hygiene and CI | Tests with 95% coverage gate, two eval gates, docs check, Bicep compile, console build and size budget, issue and PR templates, Dependabot, CODEOWNERS, security policy | ✅ | `.github/workflows/ci.yml`, `tests/test_release.py` |
 | F42 | Agent-readable repo and one-command start | `AGENTS.md`, `CLAUDE.md`, Copilot instructions, `llms.txt`, two Agent Skills, MCP configs (Claude Desktop, Cursor, VS Code), `compose.yaml`, `Makefile` | ✅ files checked / Docker not run | `tests/test_discoverability.py`, `docs/growth-playbook.md` | Faster evaluation and integration; agents can recommend and connect the repo without guesswork |
 | F43 | Multi-agent team orchestrator | Six deterministic-by-default agents (policy, router, memory, context, planner, synthesizer) with explicit handoffs, hop cap 5, route selection, one `agents.run` audit event, counters, and `GET /v1/agents/team` + `POST /v1/agents/run` | ✅ local | `tests/test_orchestrator.py` (13 tests), `tests/test_agent_runtime.py`, `docs/multi-agent.md`, ADR 0010 | One governed path for memory, context, and planning work; clear trace for reviewers |
@@ -157,6 +157,10 @@ catalog mapping: `F<50+n>` = `V<n>`. Full details and the demand map are in
 | F98 | V48 Accessibility audit | Static checks plus the open screen-reader audit gap | ✅ local — `POST /v1/vc/features/V48/run` | Accessibility gaps visible before a buyer finds them |
 | F99 | V49 Mobile QA checklist | Phone checks from CSS and browser plus the open touch-target gap | ✅ local — `POST /v1/vc/features/V49/run` | Phone readiness tracked, not assumed |
 | F100 | V50 Pitch deck outline | Twelve slides including a proof slide and an honest gap slide | ✅ local — `POST /v1/vc/features/V50/run` | A closing story that survives diligence |
+
+| F101 | Pitch, customers, and proposed pricing on the site | New landing sections: YC-style pitch (problem, why now, wedge, model, honest traction, ask), four customer segments with buyer/pain/outcome, four pricing tiers ($0 Community, $5,000 pilot, $1,500/mo Team, $40,000+/yr Enterprise) with honest framing, and how the numbers are set | ✅ browser + frontend tests | `PitchSections.jsx`, `src/test/PitchSections.test.jsx`, [pitch-and-pricing.md](pitch-and-pricing.md) | Makes the business model and buyer visible to founders and investors without fake traction |
+| F102 | Agent loop and student/ATS surface | Landing shows the shipped 7-step harness loop and multi-agent handoff loop, marks the tool-calling loop as roadmap R14, gives a three-step fork guide, and lists ATS keywords mapped to real files | ✅ browser + frontend tests | `PitchSections.jsx`, [pitch-and-pricing.md](pitch-and-pricing.md) | Helps students fork and describe the work honestly in applications |
+| F103 | Frontend test suite and CI coverage gate | Vitest + Testing Library + jsdom: 49 tests across all 7 panels and the API client, coverage thresholds 70% (statements, branches, functions, lines), CI runs `npm run test:coverage` before build and budget | ✅ local + CI | `src/api/console-ui/src/test/`, `vite.config.js`, `.github/workflows/ci.yml`, ADR 0013 | Catches console regressions before release without a manual browser pass |
 
 ## Documented but not built yet
 

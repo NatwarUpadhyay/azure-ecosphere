@@ -1,33 +1,35 @@
-# Ecosphere — Release checklist (v1.7.0)
+# Ecosphere — Release checklist (v1.8.0)
 
 This is the go/no-go list for releasing Ecosphere. It separates two questions:
 
 1. **Is the open-source release ready?** (code, docs, tests, diagrams, package
-   version, changelog) — checked here for v1.7.0.
+   version, changelog) — checked here for v1.8.0.
 2. **Is your cloud deployment ready?** (live Azure, live Foundry/Search/Cosmos,
    failover, cost) — needs your Azure subscription; run the steps below before
    you call it production.
 
 ## 1. Open-source release gates (verified locally, run in CI)
 
-| Gate | Command | Result for v1.7.0 |
+| Gate | Command | Result for v1.8.0 |
 | --- | --- | --- |
-| Unit + API tests | `(cd src/api && coverage run --branch --source=app -m pytest -q && coverage report --skip-empty --fail-under=95)` | 333 passed, 98% branch coverage |
+| Unit + API tests | `(cd src/api && coverage run --branch --source=app -m pytest -q && coverage report --skip-empty --fail-under=95)` | 334 passed, 98% branch coverage |
 | Eval gate | `python evals/run_evals.py` | PASS — 6/6, recall accuracy 1.00, stale violations 0 |
 | Planner eval gate | `python evals/run_planner_evals.py` | PASS — 12/12 (compute, storage, region, policy flags, refusals) |
 | Multi-agent team | `pytest -q tests/test_orchestrator.py` and the Agent team tab | 13 tests pass: roster, routes (memory, plan, blocked), hop budget ≤ 5, handoffs, injection refusal, secret refusal, audit event and counters, per-user isolation, tight budget |
 | Agent runtime (N6–N10) | `pytest -q tests/test_agent_runtime.py` and the Agent team tab | 18 tests pass: model synthesis with a fake model, fallback to `warn`, blocked-route skip, parallel fan-out timing and order, file checkpoint crash-and-resume, HTTP runs list/resume, helper depth 1 and recursion refusal, tool allow-list denial, unknown agent/tool, tool-check endpoint |
+| Frontend unit tests | `cd src/api/console-ui && npm run test:coverage` | 49 passed in 7 files; Vitest + Testing Library + jsdom; 70% thresholds for statements, branches, functions, lines; all 7 panels, landing, pitch sections, API client, app tabs |
+| Pitch and pricing surface | `pytest -q tests/test_release.py` and the landing page | pitch, customers, pricing tiers, 7-step agent loop, tool loop marked R14, fork guide and ATS keywords; pricing page states it is unvalidated with zero paying customers |
 | VC swarm and founder features | `pytest -q tests/test_vc_swarm.py` and the VC swarm tab | 17 tests pass: 50 critics cover all 50 features, ranked critique, focus boost, audit `vc.swarm.run` and counters, isolation, all 50 feature runs, bad-input fallback, 404 unknown feature, pricing/quotes/ROI math, residency guard, redaction, memory scans, portability export/import, approval queue, policy lint, eval gate, trace export, rate-limit simulation, OpenAPI/version |
 | Context packet | `POST /v1/memory/context` via the Context tab or tests | budget bar, dropped item with reason, hash changes with budget, read-only + audited (covered by `tests/test_context_packet.py`) |
-| Docs check | `python scripts/check_docs.py` | 10 Mermaid diagrams, 218 local links, 3 SVG assets — ok |
+| Docs check | `python scripts/check_docs.py` | 10 Mermaid diagrams, 233 local links, 3 SVG assets — ok |
 | ROI calculator | `python -m pytest src/api/tests/test_roi_calculator.py -q` | 8 passed — formulas, clamps, cost side, zero-cost and negative-net cases |
-| Docs coverage | `docs/features.md`, `docs/roadmap.md`, `docs/vision-and-goals.md`, `docs/roi-model.md`, `docs/founder-brief.md` | every shipped feature has a row (F1–F100); every roadmap item has an ID and exit gate; N6–N10 and R17 marked shipped |
+| Docs coverage | `docs/features.md`, `docs/roadmap.md`, `docs/vision-and-goals.md`, `docs/roi-model.md`, `docs/founder-brief.md` | every shipped feature has a row (F1–F103); every roadmap item has an ID and exit gate; N6–N10 and R17–R20 marked shipped |
 | Agent-readable assets | `pytest -q tests/test_discoverability.py` | 8 passed — llms.txt links resolve, AGENTS.md commands, skills, MCP config JSON, compose path, Makefile tabs |
 | One-command start | `docker compose up --build` (needs Docker) | not run in this environment; `compose.yaml` build path and Dockerfile checked by the test above |
 | Bicep compile | `bicep build infra/bicep/main.bicep --stdout > /dev/null` (plus policy, Defender, and `build-params` for dev/stage/prod) | 0 errors |
-| Version consistency | `pytest -q tests/test_release.py` | API, package, console, OpenAPI spec, and `azure.yaml` all report 1.7.0 |
-| Console build and size budget | `cd src/api/console-ui && npm ci && npm run build && npm run budget` | JS 91.8 kB / 110 kB gzip, CSS 9.4 kB / 15 kB gzip |
-| Console in a browser | open `/`, VC swarm tab: run 50 critics, check verdict and ranked 50 features, run a feature and read its result, click a critic demand chip; Agent team tab: run plan with helper, check answer-source and parallel pills, load saved run from checkpoints, test allowed and denied tool calls, copy answer; other tabs keep state | checked in a real browser on v1.7.0 |
+| Version consistency | `pytest -q tests/test_release.py` | API, package, console, OpenAPI spec, and `azure.yaml` all report 1.8.0 |
+| Console build and size budget | `cd src/api/console-ui && npm ci && npm run build && npm run budget` | JS 96.9 kB / 110 kB gzip, CSS 10.0 kB / 15 kB gzip |
+| Console in a browser | open `/`, check the Pitch, Customers, Pricing, Agent loop, and For students sections; then the VC swarm tab: run 50 critics, check verdict and ranked 50 features, run a feature and read its result, click a critic demand chip; Agent team tab: run plan with helper, check answer-source and parallel pills, load saved run from checkpoints, test allowed and denied tool calls, copy answer; other tabs keep state | checked in a real browser on v1.8.0 |
 | Repo hygiene | CONTRIBUTING, CODE_OF_CONDUCT, issue and PR templates, CODEOWNERS, Dependabot, `.editorconfig`, docs index | present |
 | Secrets | no token or key in the tree; `.env` ignored | checked |
 
@@ -38,7 +40,7 @@ pull request.
 
 ## 2. Cloud deployment gates (yours to run before production)
 
-These are **not verified** in the v1.7.0 release because no Azure credentials
+These are **not verified** in the v1.8.0 release because no Azure credentials
 were available. Run them in your subscription and record the results.
 
 - [ ] `azd auth login`, `azd env new ecosphere-dev`, `azd up` succeeds.

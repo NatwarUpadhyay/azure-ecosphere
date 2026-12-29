@@ -4,11 +4,12 @@ import Logo from "../Logo.jsx";
 export const REPO_URL = "https://github.com/NatwarUpadhyay/azure-ecosphere";
 
 const SECTIONS = [
-  { id: "why", href: "#why", label: "Why" },
-  { id: "quickstart", href: "#quickstart", label: "Quickstart" },
-  { id: "demo", href: "#demo", label: "Live demo" },
+  { id: "pitch", href: "#pitch", label: "Pitch" },
+  { id: "customers", href: "#customers", label: "Customers" },
+  { id: "pricing", href: "#pricing", label: "Pricing" },
+  { id: "loop", href: "#loop", label: "Agent loop" },
+  { id: "fork", href: "#fork", label: "For students" },
   { id: "faq", href: "#faq", label: "FAQ" },
-  { id: "vision", href: "#vision", label: "Vision" },
 ];
 
 export default function Topbar() {

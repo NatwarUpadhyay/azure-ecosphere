@@ -1,4 +1,4 @@
-"""VC swarm and founder feature tests (v1.7.0: 50 critics, 50 features)."""
+"""VC swarm and founder feature tests (v1.8.0: 50 critics, 50 features)."""
 
 from __future__ import annotations
 
@@ -431,4 +431,4 @@ def test_vc_routes_are_in_openapi_and_health_version():
         assert path in paths
     health = client.get("/healthz").json()
     assert health["status"] == "ok"
-    assert health["version"] == "1.7.0"
+    assert health["version"] == "1.8.0"

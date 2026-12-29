@@ -72,7 +72,7 @@ Full catalog with files: [features.md](features.md).
   R2).
 - The audit chain is internal until anchored in WORM storage or Confidential
   Ledger (roadmap R5).
-- There is no pricing, no paying customer, and no published pilot ROI yet.
+- There are zero paying customers and no published pilot ROI yet. Proposed 2026 list pricing exists in [pitch-and-pricing.md](pitch-and-pricing.md); it is unvalidated.
 
 This is a strong, test-covered reference product looking for design partners
 and a go-to-market motion. It is not a live revenue business. Stating that

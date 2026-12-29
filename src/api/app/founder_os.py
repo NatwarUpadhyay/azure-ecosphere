@@ -34,9 +34,9 @@ CAVEAT = (
 # and docs/release-checklist.md keep the public counts in sync).
 PRODUCT_FACTS: dict[str, Any] = {
     "version": __version__,
-    "tests": 333,
-    "features": 100,
-    "adrs": 12,
+    "tests": 334,
+    "features": 103,
+    "adrs": 13,
     "evals": 18,
     "bicep_modules": 12,
     "mcp_tools": 8,

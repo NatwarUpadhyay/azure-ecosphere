@@ -56,9 +56,14 @@ jobs:
           node-version: "20"
           cache: npm
           cache-dependency-path: src/api/console-ui/package-lock.json
+      - name: Console install
+        working-directory: src/api/console-ui
+        run: npm ci
+      - name: Console unit tests
+        working-directory: src/api/console-ui
+        run: npm run test:coverage
       - name: Console build and size budget
         working-directory: src/api/console-ui
         run: |
-          npm ci
           npm run build
           npm run budget

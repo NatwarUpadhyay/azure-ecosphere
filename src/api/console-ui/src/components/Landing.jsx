@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { REPO_URL } from "./Topbar.jsx";
 import Quickstart from "./Quickstart.jsx";
+import { Pitch, Customers, Pricing, LoopSection, ForkSection } from "./PitchSections.jsx";
 
 const DOCS_URL = REPO_URL + "/blob/main/docs/architecture.md";
 const CHECKLIST_URL = REPO_URL + "/blob/main/docs/release-checklist.md";
@@ -157,10 +158,10 @@ const FEATURES = [
 ];
 
 const PROOF = [
-  { label: "Architecture decisions", meta: "12 ADRs", href: REPO_URL + "/tree/main/docs/adr" },
+  { label: "Architecture decisions", meta: "13 ADRs", href: REPO_URL + "/tree/main/docs/adr" },
   { label: "Architecture roadmap", meta: "HLD · LLD", href: REPO_URL + "/blob/main/docs/architecture-roadmap.md" },
   { label: "Eval golden set", meta: "6 scenarios", href: REPO_URL + "/tree/main/evals" },
-  { label: "Release notes", meta: "v1.7.0", href: REPO_URL + "/releases/tag/v1.7.0" },
+  { label: "Release notes", meta: "v1.8.0", href: REPO_URL + "/releases/tag/v1.8.0" },
 ];
 
 const STACK = [
@@ -201,7 +202,7 @@ const FAQS = [
   },
   {
     q: "Is it production ready?",
-    a: "The open-source 1.7.0 release is verified locally: 333 tests, 98% branch coverage, memory eval 6/6, planner eval 12/12, and the console checked in a browser. ROI figures in the docs are illustrative assumptions, not measured results. A live Azure deployment is not verified yet. The cloud gates — azd up, Foundry models, Cosmos vector search, failover, cost — are listed in docs/release-checklist.md for your subscription.",
+    a: "The open-source 1.8.0 release is verified locally: 334 backend tests and 49 frontend tests, 98% branch coverage, memory eval 6/6, planner eval 12/12, and the console checked in a browser. ROI figures in the docs are illustrative assumptions, not measured results. A live Azure deployment is not verified yet. The cloud gates — azd up, Foundry models, Cosmos vector search, failover, cost — are listed in docs/release-checklist.md for your subscription.",
   },
   {
     q: "What does the multi-agent team do?",
@@ -210,6 +211,10 @@ const FAQS = [
   {
     q: "What is the VC swarm?",
     a: "A seventh console tab runs 50 venture-capital critic personas (C01–C50). Each gives one criticism and demands two features; the swarm ranks all 50 demanded features by weighted demand, and every row has a Run button that calls the real API. It is a deterministic criticism engine on live local state, not 50 model calls and not real investor feedback. The 50 features are evidence, pricing models, security and compliance maps, reliability runbooks, agent governance checks, memory quality scans, developer snippets, sales drafts, launch assets, and UI checklists. Money and ROI outputs are clearly labeled assumptions; live Azure, cost, certifications, and customer traction are still not verified.",
+  },
+  {
+    q: "How is it priced, and who pays?",
+    a: "The MIT core is free. Proposed 2026 list prices (not yet validated; there are zero paying customers today): a $5,000 paid 30-day pilot, $1,500/month Team for up to 500 users, and $40,000+/year Enterprise from 1,500 users. Azure consumption is billed by the customer's own subscription. The buyers are AI-native startups, regulated enterprises, system integrators, and students who fork the repo. See the Pricing section and docs/pitch-and-pricing.md for the full model.",
   },
   {
     q: "Can I call it from Claude, Cursor, VS Code, or Foundry?",
@@ -240,7 +245,7 @@ export default function Landing() {
           <div className="hero-copy">
             <span className="eyebrow eyebrow-release">
               <span className="release-dot" aria-hidden="true" />
-              v1.7.0 · Open source · MIT · Azure reference stack
+              v1.8.0 · Open source · MIT · Azure reference stack
             </span>
             <h1>
               Memory for <span className="hero-accent">Azure AI agents.</span>
@@ -279,7 +284,7 @@ export default function Landing() {
 
       <section className="stats-wrap" aria-label="Verified numbers">
         <div className="shell stats" data-reveal>
-          <Stat value={333} label="tests passing" note="98% branch coverage" />
+          <Stat value={383} label="tests passing" note="334 backend · 49 frontend" />
           <Stat value={18} suffix="/18" label="eval scenarios" note="memory 6 · planner 12" />
           <Stat value={12} label="Bicep modules" note="compile with 0 errors" />
           <Stat value={8} label="MCP tools" note="one HTTP endpoint" />
@@ -387,6 +392,12 @@ export default function Landing() {
           </div>
         </div>
       </section>
+
+      <Pitch />
+      <Customers />
+      <Pricing />
+      <LoopSection />
+      <ForkSection />
 
       <Quickstart />
     </>

@@ -109,6 +109,29 @@ def test_docs_check_script_passes():
     assert "docs check ok" in result.stdout
 
 
+def test_frontend_tests_and_pitch_surface_are_wired():
+    package = json.loads(read("src/api/console-ui/package.json"))
+    assert package["scripts"]["test"] == "vitest run"
+    assert package["scripts"]["test:coverage"] == "vitest run --coverage"
+    for dep in ("vitest", "jsdom", "@testing-library/react", "@testing-library/jest-dom", "@testing-library/user-event"):
+        assert dep in package["devDependencies"], dep
+    config = read("src/api/console-ui/vite.config.js")
+    assert 'environment: "jsdom"' in config
+    assert "setupFiles" in config
+    assert "thresholds" in config
+    workflow = yaml.safe_load(read(".github/workflows/ci.yml"))
+    steps = {step.get("name"): step for step in workflow["jobs"]["test"]["steps"]}
+    assert "Console unit tests" in steps
+    assert "npm run test:coverage" in steps["Console unit tests"]["run"]
+    assert "Console build and size budget" in steps
+    docs = read("docs/pitch-and-pricing.md")
+    for marker in ("$5,000", "$1,500", "$40,000", "zero paying customers", "applicant tracking system (ATS)", "agent loop", "MCP"):
+        assert marker.lower() in docs.lower(), marker
+    site = read("src/api/console-ui/src/components/PitchSections.jsx")
+    for marker in ("Paid pilot", "$5,000", "$1,500", "$40,000", "ATS_KEYWORDS", "Multi-step tool loop is planned", "applicant tracking system"):
+        assert marker in site, marker
+
+
 def test_ci_workflow_runs_release_gates():
     workflow = yaml.safe_load(read(".github/workflows/ci.yml"))
     steps = {step.get("name"): step for step in workflow["jobs"]["test"]["steps"]}
