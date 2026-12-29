@@ -10,8 +10,11 @@ Endpoints:
 - GET  /v1/memory/audit
 - GET  /v1/memory/audit/verify  verify the audit hash chain for this tenant and user
 - POST /v1/memory/context     context packet preview: what enters the model window (no model call)
-- GET  /v1/agents/team       multi-agent roster, handoff protocol, hop limit
+- GET  /v1/agents/team       multi-agent roster, handoff protocol, hop limit, tool policy
 - POST /v1/agents/run        one message through the bounded multi-agent team
+- GET  /v1/agents/runs       recent agent run checkpoints for this user
+- POST /v1/agents/runs/{id}/resume  resume a saved run or return its saved result
+- POST /v1/agents/tools/check  check one agent-to-tool call against its allow-list
 - GET  /v1/memory/export      all memories and audit events for one user
 - POST /v1/memory/consolidate
 - POST /v1/memory/review      human approve/reject for a memory item
@@ -42,16 +45,26 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Res
 from fastapi.staticfiles import StaticFiles
 
 from .answer import build_model_client
+from .checkpoints import CheckpointNotFound, build_checkpoint_store
 from .config import Settings
 from .embeddings import build_embedding_client
 from .evals import run_golden_set
 from .harness import run_turn
 from .knowledge import build_knowledge_client
 from .mcp import handle_message
-from .orchestrator import run_team, team_roster
+from .orchestrator import (
+    SubAgentDepthError,
+    ToolNotAllowedError,
+    check_agent_tool,
+    list_runs,
+    resume_team,
+    run_team,
+    team_roster,
+)
 from .planner import PlanRequestError
 from .models import (
     AgentRunRequest,
+    ToolCheckRequest,
     ConsolidateResponse,
     ContextRequest,
     EvalRunResponse,
@@ -83,7 +96,7 @@ from .store import InMemoryStore
 from .store_cosmos import CosmosMemoryStore
 from .telemetry import Limits, Telemetry
 
-VERSION = "1.5.0"
+VERSION = "1.6.0"
 CONSOLE_DIR = Path(__file__).parent / "console"
 
 # Content Security Policy for the console. The React bundle is built with Vite
@@ -142,6 +155,7 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
     else:
         memory = service
     telemetry = memory.telemetry
+    checkpoints = build_checkpoint_store(settings.checkpoint_dir)
 
     app = FastAPI(
         title="Ecosphere Memory API",
@@ -150,6 +164,7 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
     )
     app.state.service = memory
     app.state.settings = settings
+    app.state.checkpoints = checkpoints
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
@@ -197,6 +212,7 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
             "answer_mode": answer_mode,
             "embedding_mode": embedding_mode,
             "knowledge": "on" if knowledge is not None else "off",
+            "checkpoints": "file" if settings.checkpoint_dir else "memory",
             "mcp": "/mcp",
             "limits": {
                 "daily_turn_limit": telemetry.limits.daily_turn_limit,
@@ -368,14 +384,68 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
                 tenant_id=tenant,
                 user_id=user,
                 message=body.message,
-                model=model,
+                model=app.state.model,
                 knowledge=app.state.knowledge,
                 budget_tokens=body.budget_tokens,
+                helper_depth=body.helper_depth,
+                checkpoints=checkpoints,
             )
-        except InvalidMemoryRequest as exc:
+        except (InvalidMemoryRequest, SubAgentDepthError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except SensitiveContentError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @app.get("/v1/agents/runs")
+    def agents_runs(
+        limit: int = Query(default=10, ge=1, le=50),
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> dict:
+        """List recent run checkpoints for this tenant and user (newest first)."""
+        return {
+            "runs": list_runs(checkpoints, tenant_id=tenant, user_id=user, limit=limit),
+            "checkpoint_store": "file" if settings.checkpoint_dir else "memory",
+        }
+
+    @app.post("/v1/agents/runs/{run_id}/resume")
+    def agents_resume(
+        run_id: str,
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> dict:
+        """Resume an interrupted run from its last hop, or return a completed run."""
+        try:
+            return resume_team(
+                memory,
+                checkpoints,
+                tenant_id=tenant,
+                user_id=user,
+                run_id=run_id,
+                model=app.state.model,
+                knowledge=app.state.knowledge,
+            )
+        except CheckpointNotFound as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except SubAgentDepthError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/v1/agents/tools/check")
+    def agents_tool_check(
+        body: ToolCheckRequest,
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> dict:
+        """Report whether an agent may call a tool. A denied call is audited."""
+        try:
+            return check_agent_tool(
+                memory,
+                tenant_id=tenant,
+                user_id=user,
+                agent=body.agent,
+                tool=body.tool,
+            )
+        except (InvalidMemoryRequest, ToolNotAllowedError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.post("/v1/cloud/plan")
     def cloud_plan(

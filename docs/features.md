@@ -1,6 +1,6 @@
 # Feature catalog — every shipped capability with its proof
 
-This is the master list of shipped features at v1.5.0. Each row names the
+This is the master list of shipped features at v1.6.0. Each row names the
 pillar it serves ([vision-and-goals.md](vision-and-goals.md)), where the code
 lives, how it is proven, and what it saves or protects. Planned features are
 in [roadmap.md](roadmap.md).
@@ -83,20 +83,27 @@ Status legend (same as architecture-roadmap.md):
 
 | ID | Feature | What it does | Status | Proof |
 | --- | --- | --- | --- | --- |
-| F37 | Product page and console | React 19 + Vite: hero, proof numbers, before/after, features, quickstart, live demo, six tabs (demo, agent team, memory and audit, cloud planner, context, eval gate) that keep state when switching, working copy-quickstart button, FAQ, vision | ✅ | browser checks, bundle budget 88.5 kB JS / 8.8 kB CSS gzip |
+| F37 | Product page and console | React 19 + Vite: hero, proof numbers, before/after, features, quickstart, live demo, six tabs (demo, agent team, memory and audit, cloud planner, context, eval gate) that keep state when switching, working copy-quickstart button, FAQ, vision | ✅ | browser checks, bundle budget 89.8 kB JS / 9.0 kB CSS gzip |
 | F38 | Accessibility and motion | Skip link, keyboard tabs, reduced-motion support, scrollable phone nav, no overflow at 390 px | ✅ | browser checks, tests |
 | F39 | Clients and samples | Python client demo, TypeScript client, curl quickstart | ✅ | `samples/`, then quickstart |
-| F40 | Documentation set | 18 guides, nine ADRs, Mermaid diagrams, link and SVG check in CI | ✅ | `docs/`, `scripts/check_docs.py` |
+| F40 | Documentation set | 19 guides, 11 ADRs, Mermaid diagrams, link and SVG check in CI | ✅ | `docs/`, `scripts/check_docs.py` |
 | F41 | Repository hygiene and CI | Tests with 95% coverage gate, two eval gates, docs check, Bicep compile, console build and size budget, issue and PR templates, Dependabot, CODEOWNERS, security policy | ✅ | `.github/workflows/ci.yml`, `tests/test_release.py` |
 | F42 | Agent-readable repo and one-command start | `AGENTS.md`, `CLAUDE.md`, Copilot instructions, `llms.txt`, two Agent Skills, MCP configs (Claude Desktop, Cursor, VS Code), `compose.yaml`, `Makefile` | ✅ files checked / Docker not run | `tests/test_discoverability.py`, `docs/growth-playbook.md` | Faster evaluation and integration; agents can recommend and connect the repo without guesswork |
-| F43 | Multi-agent team orchestrator | Six deterministic agents (policy, router, memory, context, planner, synthesizer) with explicit handoffs, hop cap 5, route selection, one `agents.run` audit event, counters, and `GET /v1/agents/team` + `POST /v1/agents/run` | ✅ local | `tests/test_orchestrator.py` (13 tests), `docs/multi-agent.md`, ADR 0010 | One governed path for memory, context, and planning work; clear trace for reviewers |
-| F44 | Snappy console | Agent team tab with trace replay and tabs that stay mounted (state kept, no refetch); hero quickstart button copies the command and confirms in place | ✅ browser | console checks, `TeamPanel.jsx`, `App.jsx` | Faster demo flow; less waiting, fewer lost inputs |
+| F43 | Multi-agent team orchestrator | Six deterministic-by-default agents (policy, router, memory, context, planner, synthesizer) with explicit handoffs, hop cap 5, route selection, one `agents.run` audit event, counters, and `GET /v1/agents/team` + `POST /v1/agents/run` | ✅ local | `tests/test_orchestrator.py` (13 tests), `tests/test_agent_runtime.py`, `docs/multi-agent.md`, ADR 0010 | One governed path for memory, context, and planning work; clear trace for reviewers |
+| F44 | Snappy console | Six tabs that stay mounted (state kept, no refetch); hero quickstart button copies the command and confirms in place; Agent team tab has helper toggle, checkpoint list, tool guard buttons, copy answer, and tab links | ✅ browser | console checks, `TeamPanel.jsx`, `App.jsx` | Faster demo flow; less waiting, fewer lost inputs |
+| F45 | Optional model synthesizer (N6) | When a Foundry model is configured, the synthesizer agent writes the final answer from the worker handoffs and marks `answer_source: model`; without a model output is unchanged; a failure falls back to the deterministic draft, marks `model_fallback`, and sets the step `warn`; blocked runs never call the model | 🟡 fake model / ✅ fallback | `tests/test_agent_runtime.py`, `_synthesis_messages` | Better final answers when wanted; no outage or vendor lock-in when the model is absent |
+| F46 | Parallel fan-out (N7) | On a plan route, context and planner workers run in a two-thread pool; trace keeps fixed context-then-planner order, hops stay 5, audit log is locked for concurrent writes | ✅ local | timing + order test in `tests/test_agent_runtime.py`, `fanout` field | Lower wall time for plan runs without changing the trace contract |
+| F47 | Run checkpoints and resume (N8) | Every hop saves JSON state; `GET /v1/agents/runs` lists runs; `POST /v1/agents/runs/{id}/resume` continues an interrupted run with the same handoffs or returns a completed result; in-memory default, `ECOSPHERE_CHECKPOINT_DIR` for files | ✅ local | crash-and-resume test with a file store, HTTP tests, `app/checkpoints.py`, console checkpoint buttons | Long team runs survive a restart; no repeated memory writes on resume |
+| F48 | Depth-1 helper sub-agent (N9) | `helper_depth: 1` lets the memory worker spawn one read-only recall helper; depth 2+ is refused with a clear 400; helpers do not count as handoffs | ✅ local | `tests/test_agent_runtime.py`, helper card in the Agent team tab | One bounded helper for extra lookup without unbounded recursion or cost |
+| F49 | Per-agent tool allow-lists and credential scopes (N10) | Every worker calls tools through `AgentToolbox`; a call outside the allow-list raises, writes `agents.tool_denied`, and increments `tool_denials`; `POST /v1/agents/tools/check` probes one call; each agent shows its credential scope | ✅ local | denied-call and HTTP tests, Agent team tool guard buttons | Blocks a read-only or planning worker from calling tools outside its role |
 
 ## Documented but not built yet
 
 GPU and Azure ML modules, provisioned throughput, multi-region writes, a
 durable audit anchor, gateway JWT validation, model-graded evals, a real
 tokenizer, SDKs, and a turn that returns the context packet are **planned**,
-not shipped. Each has an ID, an exit gate, and a place on
+not shipped. Checkpoints (F47) are local memory or files, not a distributed
+workflow store; the model synthesizer (F45) is tested with a fake model, not a
+live Foundry deployment. Each has an ID, an exit gate, and a place on
 [roadmap.md](roadmap.md). If a feature is not in the tables above, do not
 claim it on a slide or in a post.

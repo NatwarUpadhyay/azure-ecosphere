@@ -4,6 +4,84 @@ All notable changes to Ecosphere are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.6.0] — 2026-12-29
+
+Agent runtime hardening release: implements items N6–N10 from
+`docs/architecture-next.md` — an optional model synthesizer, parallel fan-out
+for the context and planner workers, per-hop checkpoints with resume, a
+depth-1 helper sub-agent, and per-agent tool allow-lists with credential
+scopes. Adds working console controls for each one.
+
+**Release scope and honesty note.** Verified locally with no Azure account:
+316 tests at 99% branch coverage, a 6-scenario memory eval gate, a 12-scenario
+planner eval gate, a docs check, a gzip bundle-size budget, and the Agent team
+tab checked in a real browser (helper run, checkpoint load, allowed and denied
+tool probes). The Azure stack compiles with zero Bicep errors. A live `azd up`,
+live Foundry/Search/Cosmos calls, failover, and cost per 1,000 turns are **not
+verified yet** — see [docs/release-checklist.md](docs/release-checklist.md).
+The model synthesizer is tested with a fake model, not a live Foundry
+deployment. Parallel timing is measured in local threads, not on Azure.
+Checkpoints are local memory or files, not a distributed workflow store.
+Credential scopes are labels on one local process, not per-agent Entra
+identities. There is no pricing, no paying customer, and no pilot ROI case
+study yet.
+
+### Added
+
+- **Optional model synthesizer (N6):** the synthesizer agent writes the final
+  answer from the worker handoffs when a Foundry model is configured and
+  marks `answer_source: model`. Without a model the local output stays
+  deterministic. A model failure falls back to the draft, marks
+  `answer_source: model_fallback`, and sets the synthesizer step `warn`.
+  Blocked runs and planner refusals never call the model. Counters:
+  `agent_model_answers`, `agent_model_fallbacks`.
+- **Parallel fan-out (N7):** on a plan route, the context and planner workers
+  run in a two-thread pool. The trace keeps context before planner and hops
+  stay at 5. The audit log is now thread-safe. The response reports `fanout`.
+- **Run checkpoints and resume (N8):** each hop saves a JSON checkpoint
+  (`src/api/app/checkpoints.py`). `GET /v1/agents/runs` lists recent runs and
+  `POST /v1/agents/runs/{run_id}/resume` continues an interrupted run with the
+  same handoff summaries or returns a completed result. In-memory by default;
+  `ECOSPHERE_CHECKPOINT_DIR` writes one file per run for restart survival.
+  `agents.run` is recorded once per run id. Counter: `agent_resumes`.
+- **Depth-1 helper (N9):** `helper_depth: 1` lets the memory agent spawn one
+  read-only `memory.helper` (`recall_preview`). Depth 2+ is refused with a
+  clear 400 detail; helpers do not count as handoffs. Counter: `subagent_calls`.
+- **Per-agent tool allow-lists and credential scopes (N10):** every worker
+  calls tools through `AgentToolbox`; a call outside the allow-list raises,
+  writes `agents.tool_denied`, and increments `tool_denials`.
+  `POST /v1/agents/tools/check` probes one call (a denied probe is audited).
+  `GET /v1/agents/team` exposes each agent's tools, credential scope, helper
+  definition, and `max_depth`.
+- **Agent team console controls:** helper checkbox, answer-source / parallel /
+  resumed pills, helper card, checkpoint list with `Load run` / `Resume run`,
+  and `Test allowed call` / `Test denied call` buttons with the credential
+  scope shown.
+- **Docs:** [ADR 0011](docs/adr/0011-agent-runtime-hardening.md); expanded
+  [docs/multi-agent.md](docs/multi-agent.md); new feature rows F45–F49;
+  N6–N10 marked shipped in `docs/architecture-next.md`.
+- **18 runtime tests** (`src/api/tests/test_agent_runtime.py`): model answer,
+  fallback, blocked skip, HTTP model config, parallel timing and order,
+  checkpoint round-trip, crash-and-resume with a fresh file store, HTTP list
+  and resume, helper depth, recursion refusal, allow-list denial, unknown
+  agent/tool, and the tool-check endpoint.
+
+### Changed
+
+- 316 tests (was 298); 26 API routes (was 23); 11 ADRs (was 10); 49 features
+  (was 44). Version 1.6.0 in the API, package, console, OpenAPI spec, and
+  `azure.yaml`; refreshed console and share-card screenshots.
+- Console bundle: 89.8 kB JS / 9.0 kB CSS gzip, inside the CI size budget.
+
+### Known limits
+
+- Live Foundry synthesis, Azure latency for fan-out, distributed checkpoint
+  storage, and per-agent cloud identities are not verified. The next items in
+  `docs/architecture-next.md` include streaming traces (N16), the handoff eval
+  set (N14), per-agent retry (N15), and MCP `run_agent_team` (N13).
+- `compose.yaml` and MCP client configs were not executed with real Docker
+  Desktop, Claude Desktop, Cursor, or VS Code in this environment.
+
 ## [1.5.0] — 2026-12-29
 
 Multi-agent release: a bounded six-agent team for one message, a new console
@@ -344,6 +422,7 @@ Before 1.0.0 the repo was built in local commits: walking skeleton, memory
 depth, enterprise harness, Copilot and improvement-loop wiring, and continuity
 options. See `git log` for the full history.
 
+[1.6.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.6.0
 [1.5.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.5.0
 [1.4.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.4.0
 [1.3.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.3.0

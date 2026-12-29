@@ -6,7 +6,7 @@ can be checked. Shipped features are in [features.md](features.md). Phase-wise
 architecture design for the larger platform work lives in
 [architecture-roadmap.md](architecture-roadmap.md); this page is the single
 list of what comes next. The 60-item multi-agent-first expansion lives in
-[architecture-next.md](architecture-next.md) (N1–N5 shipped in v1.5.0).
+[architecture-next.md](architecture-next.md) (N1–N10 shipped in v1.6.0).
 
 Status: **Now** = next release cycle; **Next** = within two cycles;
 **Later** = designed, no date; **Not planned** = explicitly out of scope.
@@ -39,8 +39,8 @@ Status: **Now** = next release cycle; **Next** = within two cycles;
 | ID | Feature | Pillar | Problem it solves | What ships | ROI lever | Exit gate |
 | --- | --- | --- | --- | --- | --- | --- |
 | R14 | Multi-step tool loop with step limits | P2 | The turn calls a model once; real agents need several tool calls | Bounded loop: max steps, budget per run, error policy, pause for human approval on write tools, full trace | Automates multi-step work without runaway cost | Step-limit and budget tests; injection scenario still refused |
-| R15 | Sub-agents and handoff | P2 | Long tasks need specialisation and state between steps | **Partial in v1.5.0:** bounded six-agent deterministic team with recorded handoffs (docs/multi-agent.md). Model-backed workers still open (see architecture-next N6) | Better completion on long tasks | Handoff eval shows no lost context |
-| R16 | Durable long-running agents | P2, P5 | Jobs that outlast a session need saved state | Checkpointed runs, resume, retry policy, audit per step | Fewer restarts and manual follow-ups | Crash-and-resume test passes |
+| R15 | Sub-agents and handoff | P2 | Long tasks need specialisation and state between steps | **Partial in v1.6.0:** bounded six-agent team with recorded handoffs, optional model synthesizer, parallel context/planner fan-out, one depth-1 helper, and per-agent tool allow-lists (docs/multi-agent.md; architecture-next N6, N7, N9, N10). Full handoff eval set, retry, and streaming traces still open (N13–N16) | Better completion on long tasks | Handoff eval shows no lost context |
+| R16 | Durable long-running agents | P2, P5 | Jobs that outlast a session need saved state | **Partial in v1.6.0:** per-hop local checkpoints (memory or file) and resume with the same handoffs (architecture-next N8). A distributed durable workflow store, retry policy, and audit per step are still open | Fewer restarts and manual follow-ups | Crash-and-resume test passes |
 | R17 | Multi-region writes for Cosmos DB | P6 | Active-active needs conflict handling | Conflict policy, planner option, chaos test | Higher availability | Conflict test; planner marks the trade-off |
 | R18 | Savings dashboard | P6 | ROI inputs are collected by hand | A view that reads `/v1/usage`, tokens, and cost inputs to show cost per 1,000 turns and trend | Live ROI for the buyer | Numbers match the calculator and invoices |
 | R19 | Managed control plane (hosted option) | P6 | Some teams want no operations | Multi-tenant hosted API with the same container, per-tenant audit anchor, billing by metered turns | New revenue line | Tenant isolation and billing tests |

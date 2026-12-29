@@ -243,6 +243,19 @@ class AgentRunRequest(BaseModel):
 
     message: str = Field(min_length=1, max_length=4000)
     budget_tokens: int | None = Field(default=None, ge=64, le=8192)
+    helper_depth: int = Field(
+        default=0,
+        ge=0,
+        le=4,
+        description="0 = no helper; 1 = the memory worker may spawn one read-only helper; 2+ is refused.",
+    )
+
+
+class ToolCheckRequest(BaseModel):
+    """Body for POST /v1/agents/tools/check: may this agent call this tool?"""
+
+    agent: str = Field(min_length=1, max_length=40)
+    tool: str = Field(min_length=1, max_length=60)
 
 
 class PlanApprovalRequest(BaseModel):

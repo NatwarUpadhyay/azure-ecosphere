@@ -1761,3 +1761,59 @@ main:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) {
   .team-agent, .team-agent.is-working .team-index { transition: none; animation: none; }
 }
+
+/* ==========================================================================
+   Agent team runtime hardening (v1.6.0): helper, checkpoints, tool guard
+   ========================================================================== */
+.team-helper-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 10px 0 2px;
+  font-size: 12.5px;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.team-helper-row input { margin-top: 3px; accent-color: var(--accent); width: 16px; height: 16px; flex: 0 0 auto; }
+.team-cred {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--muted);
+  border: 1px dashed var(--line-strong);
+  border-radius: 999px;
+  padding: 2px 7px;
+  white-space: nowrap;
+}
+.team-runtime {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.team-runtime .card { margin: 0; min-width: 0; }
+.team-run-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.team-run-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font-size: 12px;
+}
+.team-run-list code { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-2); overflow-wrap: anywhere; }
+.team-run-meta { color: var(--muted); font-size: 11.5px; flex: 1 1 auto; }
+.team-resume { flex: 0 0 auto; }
+.team-tool-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 12.5px; }
+.team-tool-line code { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-2); overflow-wrap: anywhere; }
+.team-tool-result { margin-top: 10px; padding: 10px 12px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface-2); }
+.team-tool-result.is-denied { border-color: rgba(255, 120, 120, 0.45); }
+.team-tool-result.is-ok { border-color: rgba(52, 211, 153, 0.45); }
+.team-subagent { border-color: rgba(76, 154, 255, 0.35); }
+@media (max-width: 760px) {
+  .team-runtime { grid-template-columns: minmax(0, 1fr); }
+  .team-runtime .btn, .team-resume { min-height: 44px; }
+  .team-helper-row input { width: 20px; height: 20px; }
+}

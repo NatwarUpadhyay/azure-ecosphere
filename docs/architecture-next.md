@@ -2,9 +2,9 @@
 
 This is the 60-item expansion of [roadmap.md](roadmap.md). It lists the next
 architectural changes in order of leverage, with the pillar, size, and an exit
-gate that can be checked. Items N1–N5 shipped in v1.5.0. Everything else is a
-proposal: no date, no promise. When an item ships, it moves to
-[features.md](features.md) with its proof.
+gate that can be checked. Items N1–N10 shipped in v1.6.0 (N1–N5 in v1.5.0).
+Everything else is a proposal: no date, no promise. When an item ships, it moves
+to [features.md](features.md) with its proof.
 
 Sizes: **S** = days, **M** = one to two weeks, **L** = a month or more.
 Pillars: P1 grounded memory, P2 context engineering and harness, P3 guardrails
@@ -20,11 +20,11 @@ enterprise controls, P6 Azure-native plan-first ops.
 | N3 | Agent Team console tab with replay of the trace and handoff lines | P2 | S | Tab sends a real request, shows all six agents, plan, context, and chain state | ✅ v1.5.0 |
 | N4 | State-preserving console tabs (visited panels stay mounted, hidden) | P2 | S | Switching tabs keeps local state and makes no extra fetch | ✅ v1.5.0 |
 | N5 | Multi-agent tests: routes, hop budget, isolation, injection, secrets, audit | P4 | S | 15 tests pass; coverage stays ≥ 95% | ✅ v1.5.0 |
-| N6 | Model-backed synthesizer agent (optional, falls back to deterministic) | P2, P4 | M | With a model configured, the answer is model-written and marked `answer_source: model`; without it, identical local output; failure falls back and marks the step `warn` | proposed |
-| N7 | Parallel fan-out for independent workers (context + planner at the same time) | P2 | M | Wall time for a plan run drops; trace still shows both steps; hop count unchanged | proposed |
-| N8 | Run checkpoints: save each hop, resume after a crash | P2, P5 | L | Kill-and-resume test finishes the run and replays the same handoff summaries | proposed |
-| N9 | Sub-agent recursion with a depth limit (worker spawns one helper) | P2 | M | Depth 1 only; a recursive request is refused with a clear detail; hop budget still holds | proposed |
-| N10 | Per-agent scoped credentials and tool allow-lists | P3 | M | A worker cannot call a tool outside its allow-list; test proves a denied call | proposed |
+| N6 | Model-backed synthesizer agent (optional, falls back to deterministic) | P2, P4 | M | With a model configured, the answer is model-written and marked `answer_source: model`; without it, identical local output; failure falls back and marks the step `warn` | ✅ v1.6.0 |
+| N7 | Parallel fan-out for independent workers (context + planner at the same time) | P2 | M | Wall time for a plan run drops; trace still shows both steps; hop count unchanged | ✅ v1.6.0 |
+| N8 | Run checkpoints: save each hop, resume after a crash | P2, P5 | L | Kill-and-resume test finishes the run and replays the same handoff summaries | ✅ v1.6.0 |
+| N9 | Sub-agent recursion with a depth limit (worker spawns one helper) | P2 | M | Depth 1 only; a recursive request is refused with a clear detail; hop budget still holds | ✅ v1.6.0 |
+| N10 | Per-agent scoped credentials and tool allow-lists | P3 | M | A worker cannot call a tool outside its allow-list; test proves a denied call | ✅ v1.6.0 |
 | N11 | Agent registry in config (YAML) with versioned rosters | P2, P6 | S | Roster loads from config, version is in the trace and `/v1/agents/team` | proposed |
 | N12 | Human approval step inside the team (pause for a second user on write tools) | P3 | M | A plan run returns `awaiting_approval`; approval resumes with a recorded receipt | proposed |
 | N13 | Multi-agent MCP tool (`run_agent_team`) alongside the eight tools | P2 | S | MCP tool list shows nine tools; one call returns the trace | proposed |

@@ -39,6 +39,11 @@ COUNTERS = (
     "context_previews",
     "agent_runs",
     "agent_handoffs",
+    "agent_model_answers",
+    "agent_model_fallbacks",
+    "agent_resumes",
+    "subagent_calls",
+    "tool_denials",
 )
 
 

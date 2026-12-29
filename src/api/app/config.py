@@ -45,6 +45,9 @@ class Settings:
       means the admin purge endpoint is disabled (503).
     - ECOSPHERE_PURGE_RETENTION_DAYS: default retention window for hard purge
       of deleted, superseded, and expired items. Default 30.
+    - ECOSPHERE_CHECKPOINT_DIR: directory for agent run checkpoints (one JSON
+      file per run). Empty means in-memory checkpoints (default local mode);
+      a directory keeps checkpoints across API restarts.
     """
 
     store: str = "memory"
@@ -69,6 +72,7 @@ class Settings:
     knowledge_token_scope: str = "https://search.azure.com/.default"
     admin_token: str = ""
     purge_retention_days: int = 30
+    checkpoint_dir: str = ""
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -103,6 +107,7 @@ class Settings:
             ).strip(),
             admin_token=os.getenv("ECOSPHERE_ADMIN_TOKEN", "").strip(),
             purge_retention_days=_int_env("ECOSPHERE_PURGE_RETENTION_DAYS", 30),
+            checkpoint_dir=os.getenv("ECOSPHERE_CHECKPOINT_DIR", "").strip(),
         )
 
 

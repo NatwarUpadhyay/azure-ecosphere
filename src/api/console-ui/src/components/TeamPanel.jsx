@@ -10,12 +10,12 @@ const EXAMPLES = [
 ];
 
 const FALLBACK_ROSTER = [
-  { id: "policy", name: "Policy agent", role: "Guardrail check before any work", tools: ["secret_guard", "injection_guard"] },
-  { id: "router", name: "Router agent", role: "Classifies the request and picks the workers", tools: ["intent_router"] },
-  { id: "memory", name: "Memory agent", role: "Extracts, stores, supersedes, recalls, and forgets memory", tools: ["remember", "recall", "forget"] },
-  { id: "context", name: "Context agent", role: "Builds the token-budgeted context packet (read-only)", tools: ["context_packet"] },
-  { id: "planner", name: "Planner agent", role: "Turns a deployment requirement into a plan. Never deploys", tools: ["build_plan"] },
-  { id: "synthesizer", name: "Synthesizer agent", role: "Joins worker output into one answer with the trace", tools: ["compose_answer"] },
+  { id: "policy", name: "Policy agent", role: "Guardrail check before any work", tools: ["secret_guard"], credential: "policy:guardrail" },
+  { id: "router", name: "Router agent", role: "Classifies the request and picks the workers", tools: ["intent_router"], credential: "router:classify-only" },
+  { id: "memory", name: "Memory agent", role: "Extracts, stores, supersedes, recalls, and forgets memory", tools: ["run_turn"], credential: "memory:read-write" },
+  { id: "context", name: "Context agent", role: "Builds the token-budgeted context packet (read-only)", tools: ["preview_context"], credential: "memory:read-only" },
+  { id: "planner", name: "Planner agent", role: "Turns a deployment requirement into a plan. Never deploys", tools: ["build_plan"], credential: "planner:propose-only" },
+  { id: "synthesizer", name: "Synthesizer agent", role: "Joins worker output into one answer with the trace", tools: ["compose_answer"], credential: "answer:compose" },
 ];
 
 const STATUS_LABEL = { ok: "ok", skip: "skipped", warn: "warn", blocked: "blocked", working: "working" };
@@ -57,8 +57,22 @@ export default function TeamPanel({ tenant, user, showToast, onOpenTab }) {
   const [revealed, setRevealed] = useState(0);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [helper, setHelper] = useState(false);
+  const [runs, setRuns] = useState([]);
+  const [loadingRun, setLoadingRun] = useState("");
+  const [toolCheck, setToolCheck] = useState(null);
+  const [toolBusy, setToolBusy] = useState(false);
   const copyTimer = useRef(null);
   const timers = useRef([]);
+
+  async function loadRuns() {
+    try {
+      const data = await api("/v1/agents/runs?limit=5", { tenant, user });
+      setRuns(Array.isArray(data.runs) ? data.runs : []);
+    } catch {
+      // Checkpoint list is optional: the run form still works without it.
+    }
+  }
 
   useEffect(() => {
     let alive = true;
@@ -69,9 +83,11 @@ export default function TeamPanel({ tenant, user, showToast, onOpenTab }) {
         if (data.max_hops) setMaxHops(data.max_hops);
       })
       .catch(() => {});
+    loadRuns();
     return () => {
       alive = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tenant, user]);
 
   useEffect(
@@ -110,13 +126,57 @@ export default function TeamPanel({ tenant, user, showToast, onOpenTab }) {
     setError("");
     setResult(null);
     try {
-      const data = await api("/v1/agents/run", { tenant, user, method: "POST", body: { message: value } });
+      const data = await api("/v1/agents/run", {
+        tenant,
+        user,
+        method: "POST",
+        body: { message: value, helper_depth: helper ? 1 : 0 },
+      });
       setResult(data);
       showToast(`Team finished: route ${data.route} · ${data.hops} handoff(s)`, data.route === "blocked" ? "error" : "ok");
+      loadRuns();
     } catch (err) {
       setError(err.message);
     } finally {
       setRunning(false);
+    }
+  }
+
+  async function resumeRun(runId) {
+    if (!runId || loadingRun || running) return;
+    setLoadingRun(runId);
+    setError("");
+    try {
+      const data = await api(`/v1/agents/runs/${runId}/resume`, { tenant, user, method: "POST" });
+      setResult(data);
+      showToast(`Loaded ${runId} from its checkpoint`, data.route === "blocked" ? "error" : "ok");
+      loadRuns();
+    } catch (err) {
+      setError(err.message);
+      showToast(err.message, "error");
+    } finally {
+      setLoadingRun("");
+    }
+  }
+
+  async function checkTool(agent, tool) {
+    if (toolBusy) return;
+    setToolBusy(true);
+    setError("");
+    try {
+      const data = await api("/v1/agents/tools/check", {
+        tenant,
+        user,
+        method: "POST",
+        body: { agent, tool },
+      });
+      setToolCheck(data);
+      showToast(data.allowed ? "Tool allowed" : "Tool denied and audited", data.allowed ? "ok" : "error");
+    } catch (err) {
+      setError(err.message);
+      showToast(err.message, "error");
+    } finally {
+      setToolBusy(false);
     }
   }
 
@@ -194,6 +254,18 @@ export default function TeamPanel({ tenant, user, showToast, onOpenTab }) {
             />
           </label>
           <div className="planner-approval-row plan-approval-buttons-row">
+            <label className="team-helper-row" htmlFor="team-helper">
+              <input
+                id="team-helper"
+                type="checkbox"
+                checked={helper}
+                onChange={(event) => setHelper(event.target.checked)}
+                disabled={running}
+              />
+              <span>
+                <strong>One helper</strong> — let the memory agent spawn one read-only helper (depth 1).
+              </span>
+            </label>
             <span className="hint team-route-hint">
               Route is chosen by the router agent: <code>memory</code>, <code>plan</code>, or <code>blocked</code>.
             </span>
@@ -245,6 +317,7 @@ export default function TeamPanel({ tenant, user, showToast, onOpenTab }) {
                     {tool}
                   </span>
                 ))}
+                {agent.credential && <span className="team-cred" title="Credential scope for this agent">{agent.credential}</span>}
               </div>
               <p className="team-detail">{step ? step.detail : <span className="team-idle">Waiting for a message.</span>}</p>
             </article>
@@ -272,6 +345,29 @@ export default function TeamPanel({ tenant, user, showToast, onOpenTab }) {
                   <span className="pill">
                     {result.hops}/{result.max_hops} hops
                   </span>
+                  <span
+                    className={
+                      "pill " +
+                      (result.answer_source === "model"
+                        ? "pill-ok"
+                        : result.answer_source === "model_fallback"
+                          ? "pill-warn"
+                          : "")
+                    }
+                    title={result.answer_model ? `Model: ${result.answer_model}` : "No model call"}
+                  >
+                    {result.answer_source === "model"
+                      ? `model · ${result.answer_model || "configured"}`
+                      : result.answer_source === "model_fallback"
+                        ? "model fallback"
+                        : "deterministic"}
+                  </span>
+                  {result.fanout && result.fanout.mode === "parallel" && (
+                    <span className="pill pill-ok" title="Context and planner workers ran at the same time">
+                      parallel fan-out
+                    </span>
+                  )}
+                  {result.resumed && <span className="pill pill-warn">resumed</span>}
                   <span className="pill">{result.duration_ms} ms</span>
                   <span className={"pill " + (result.audit_chain_valid ? "pill-ok" : "pill-danger")}>
                     chain {result.audit_chain_valid ? "valid" : "broken"}
@@ -385,11 +481,105 @@ export default function TeamPanel({ tenant, user, showToast, onOpenTab }) {
               </div>
             )}
 
+            {revealed >= result.agents.length && result.subagents && result.subagents.length > 0 && (
+              <div className="card team-subagent" data-reveal>
+                <span className="plan-area">Helper sub-agent · depth {result.subagents[0].depth}/{result.max_depth}</span>
+                <h3>
+                  {result.subagents[0].name} ({result.subagents[0].agent})
+                </h3>
+                {result.subagents.map((sub, index) => (
+                  <div key={index}>
+                    <p className="plan-why">{sub.detail}</p>
+                    <div className="plan-pills team-plan-pills">
+                      <span className="pill pill-type">parent {sub.parent}</span>
+                      <span className="pill pill-type">tool {sub.tool}</span>
+                      <span className="pill" title="Credential scope">
+                        {sub.credential}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
             <p className="plan-caveat">
               {result.not_verified} Run id {result.run_id}; audit chain head {String(result.audit_chain_head).slice(0, 12)}…
             </p>
           </>
         )}
+      </div>
+
+      <div className="team-runtime">
+        <div className="card team-checkpoints" data-reveal>
+          <span className="plan-area">Run checkpoints</span>
+          <h3>{runs.length === 0 ? "No saved runs yet" : `${runs.length} saved run(s)`}</h3>
+          <p className="hint">
+            Every hop saves the run state. Resume continues from the last saved hop and keeps the same handoff
+            summaries. Local mode keeps checkpoints in memory; set <code>ECOSPHERE_CHECKPOINT_DIR</code> to keep them
+            across restarts.
+          </p>
+          {runs.length > 0 && (
+            <ul className="team-run-list">
+              {runs.map((run) => (
+                <li key={run.run_id}>
+                  <span className={"pill " + (run.status === "complete" ? "pill-ok" : "pill-warn")}>{run.status}</span>
+                  <code>{run.run_id}</code>
+                  <span className="team-run-meta">
+                    {run.route || "pending"} · {run.hops} hop(s) · {run.agents_saved} step(s)
+                  </span>
+                  <button
+                    type="button"
+                    id={"team-run-" + run.run_id}
+                    className="btn ghost small team-resume"
+                    onClick={() => resumeRun(run.run_id)}
+                    disabled={loadingRun === run.run_id || running}
+                  >
+                    {loadingRun === run.run_id ? "Loading…" : run.status === "complete" ? "Load run" : "Resume run"}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="card team-toolbox" data-reveal>
+          <span className="plan-area">Tool allow-lists</span>
+          <h3>Each agent gets only its own tools and credential scope.</h3>
+          <p className="hint">
+            A call outside the allow-list is refused and written to the audit chain as <code>agents.tool_denied</code>.
+          </p>
+          <div className="team-actions">
+            <button
+              type="button"
+              id="team-tool-allow"
+              className="btn ghost small"
+              onClick={() => checkTool("context", "preview_context")}
+              disabled={toolBusy}
+            >
+              Test allowed call
+            </button>
+            <button
+              type="button"
+              id="team-tool-deny"
+              className="btn ghost danger small"
+              onClick={() => checkTool("context", "build_plan")}
+              disabled={toolBusy}
+            >
+              Test denied call
+            </button>
+          </div>
+          {toolCheck && (
+            <div className={"team-tool-result " + (toolCheck.allowed ? "is-ok" : "is-denied")} role="status">
+              <p className="team-tool-line">
+                <span className={"pill " + (toolCheck.allowed ? "pill-ok" : "pill-danger")}>
+                  {toolCheck.allowed ? "allowed" : "denied"}
+                </span>
+                <code>{toolCheck.agent}</code> → <code>{toolCheck.tool}</code> · scope <code>{toolCheck.credential}</code>
+              </p>
+              <p className="hint">{toolCheck.detail}</p>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
