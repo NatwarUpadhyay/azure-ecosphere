@@ -44,6 +44,8 @@ COUNTERS = (
     "agent_resumes",
     "subagent_calls",
     "tool_denials",
+    "vc_swarm_runs",
+    "vc_critic_reviews",
 )
 
 

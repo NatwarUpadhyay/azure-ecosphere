@@ -1817,3 +1817,35 @@ main:focus { outline: none; }
   .team-runtime .btn, .team-resume { min-height: 44px; }
   .team-helper-row input { width: 20px; height: 20px; }
 }
+
+/* --- v1.7.0: VC swarm (50 critics, 50 runnable features) ------------------ */
+.vc-panel { display: grid; gap: 18px; }
+.vc-focus-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; }
+.vc-focus-row input { min-height: 44px; }
+.vc-stats { margin-top: 10px; }
+.vc-feature-result { border-left: 3px solid var(--accent, #2563eb); }
+.vc-result-items { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 0.9rem; }
+.vc-verdict-text { margin: 6px 0 0; line-height: 1.55; }
+.vc-section-head { margin-top: 8px; }
+.vc-feature-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.vc-feature { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 12px 14px; border: 1px solid var(--line, #e2e8f0); border-radius: 12px; background: var(--panel, #fff); }
+.vc-rank { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font-weight: 700; font-size: 0.85rem; background: rgba(37, 99, 235, 0.12); color: var(--accent, #2563eb); }
+.vc-feature-body { min-width: 0; display: grid; gap: 4px; }
+.vc-feature-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.vc-demanded-by { margin: 0; font-size: 0.82rem; opacity: 0.78; }
+.vc-run-feature { min-height: 44px; min-width: 72px; justify-content: center; }
+.vc-critic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.vc-critic { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--line, #e2e8f0); border-radius: 12px; background: var(--panel, #fff); align-content: start; }
+.vc-critic.is-focus { border-color: var(--accent, #2563eb); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14); }
+.vc-critic-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.vc-critic-fund { margin: 0; font-size: 0.82rem; opacity: 0.78; }
+.vc-criticism { margin: 0; font-size: 0.92rem; line-height: 1.5; }
+.vc-demands { display: flex; flex-wrap: wrap; gap: 6px; }
+.vc-demand-chip { min-height: 36px; }
+.vc-artifact { max-height: 320px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+@media (max-width: 760px) {
+  .vc-focus-row { grid-template-columns: 1fr; }
+  .vc-feature { grid-template-columns: 32px minmax(0, 1fr); }
+  .vc-feature .vc-run-feature { grid-column: 2; justify-self: start; min-height: 44px; }
+  .vc-critic-grid { grid-template-columns: 1fr; }
+}

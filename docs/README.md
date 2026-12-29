@@ -8,8 +8,10 @@ this folder and who it is for.
 | Document | What it covers |
 | --- | --- |
 | [Vision and goals](vision-and-goals.md) | Vision, mission, six pillars, principles, 12-month goals, north-star metric. |
-| [Feature catalog](features.md) | Every shipped feature (F1–F49) with pillar, proof, status, and ROI lever. |
+| [Feature catalog](features.md) | Every shipped feature (F1–F100) with pillar, proof, status, and ROI lever. |
 | [Multi-agent team](multi-agent.md) | The six-agent orchestrator: roles, handoff protocol, routes, hop budget, API, console tab, model synthesizer, parallel fan-out, checkpoints, helper depth, and tool allow-lists. |
+| [VC swarm](vc-swarm.md) | 50 VC critic personas, weighted demand ranking, focus boost, API, audit event, and the VC swarm console tab. |
+| [Founder features](founder-features.md) | The 50 runnable features demanded by the critics (V01–V50, catalog F51–F100). |
 | [Next 60 architecture changes](architecture-next.md) | The multi-agent-first expansion of the roadmap with size and exit gate for each item. |
 | [ADR 0010](adr/0010-multi-agent-orchestrator.md) | Why a bounded deterministic orchestrator with explicit handoffs. |
 | [ADR 0011](adr/0011-agent-runtime-hardening.md) | Model synthesizer, parallel workers, hop checkpoints, helper depth, and tool allow-lists. |
@@ -26,7 +28,7 @@ this folder and who it is for.
 | Document | What it covers |
 | --- | --- |
 | [Memory design](memory-design.md) | Memory types, TTL, supersede, consolidation, forget, and the research behind them. |
-| [ADR folder](adr/) | Eleven architecture decision records (Bicep + azd, local-first store, rule-based extractor, model answer seam, quotas, MCP, intent-to-cloud planner, hash-chained audit, context packet preview, multi-agent orchestrator, hardened agent runtime). |
+| [ADR folder](adr/) | Twelve architecture decision records (Bicep + azd, local-first store, rule-based extractor, model answer seam, quotas, MCP, intent-to-cloud planner, hash-chained audit, context packet preview, multi-agent orchestrator, hardened agent runtime, VC swarm and founder features). |
 | [MCP guide](mcp.md) | The eight MCP tools and how to call them from MCP clients. |
 | [Cloud planner](cloud-planner.md) | Plain-English requirement to a deployment plan: rules, catalog, approval, limits. |
 | [Cost model](cost-model.md) | Cost drivers, the formula, and how to measure cost per 1,000 turns. |

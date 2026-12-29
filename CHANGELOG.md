@@ -4,6 +4,45 @@ All notable changes to Ecosphere are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.7.0] — 2026-12-29
+
+**VC critic swarm and 50 founder features.**
+
+- **50 VC critic agents (C01–C50):** each critic has a lens, fund archetype,
+  severity, conviction, one sharp criticism, and two feature demands. Every
+  one of the 50 features is demanded by at least one critic. `POST /v1/vc/critique`
+  runs all 50 on live local state, ranks features by weighted demand
+  (severity weight × conviction, focus boost 1.5×), writes one `vc.swarm.run`
+  audit event, and counts `vc_swarm_runs` / `vc_critic_reviews`.
+- **50 runnable founder features (V01–V50, catalog F51–F100):** evidence
+  ledger, claim linter, traction snapshot, pillar scorecard, objection matrix,
+  pricing/unit-economics/quote/ROI models, cost guard audit, security
+  questionnaire, residency guard, redaction, threat model, compliance map,
+  SLO view, incident runbook, backup plan, rate-limit simulator, dependency
+  health, agent policy linter, tool audit, approval queue, eval trend, trace
+  export, memory quality/duplicates/contradictions/retention/portability,
+  quickstart, capability map, SDK snippets, curl collection, error catalog,
+  pilot plan, buyer brief, security review pack, procurement checklist,
+  positioning, launch checklist, content calendar, integration directory,
+  partner kit, demo script, onboarding checklist, accessibility audit, mobile
+  QA checklist, and pitch deck outline. Each runs via
+  `POST /v1/vc/features/{id}/run` with honest defaults and a caveat.
+- **Console:** seventh tab **VC swarm** with focus field, Run 50 critics,
+  verdict, 50 ranked features with inline Run results, and 50 critic cards;
+  strict CSP preserved, stacked phone layout.
+- **Docs:** [docs/vc-swarm.md](docs/vc-swarm.md),
+  [docs/founder-features.md](docs/founder-features.md),
+  [ADR 0012](docs/adr/0012-vc-swarm-and-founder-features.md), features F50–F100,
+  roadmap R17.
+- **Gates:** 333 tests (was 316); 30 API routes (was 26); 12 ADRs (was 11);
+  100 features (was 49); memory eval gate 6/6 and planner eval gate 12/12
+  unchanged; docs check, Bicep compile, and console budget pass. Console
+  bundle: 92.1 kB JS / 9.4 kB CSS gzip, inside the 110/15 kB budget.
+- **Not verified:** live `azd up`, live Foundry/Search/Cosmos calls, failover,
+  cost per 1,000 turns, certifications, paying customers, market size, and
+  whether real investors agree with the 50 critics. Critic personas are
+  fictional. Money and ROI outputs are assumption-driven models.
+
 ## [1.6.0] — 2026-12-29
 
 Agent runtime hardening release: implements items N6–N10 from
@@ -422,6 +461,7 @@ Before 1.0.0 the repo was built in local commits: walking skeleton, memory
 depth, enterprise harness, Copilot and improvement-loop wiring, and continuity
 options. See `git log` for the full history.
 
+[1.7.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.7.0
 [1.6.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.6.0
 [1.5.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.5.0
 [1.4.0]: https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v1.4.0

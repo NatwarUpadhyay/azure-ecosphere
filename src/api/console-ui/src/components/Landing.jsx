@@ -157,10 +157,10 @@ const FEATURES = [
 ];
 
 const PROOF = [
-  { label: "Architecture decisions", meta: "11 ADRs", href: REPO_URL + "/tree/main/docs/adr" },
+  { label: "Architecture decisions", meta: "12 ADRs", href: REPO_URL + "/tree/main/docs/adr" },
   { label: "Architecture roadmap", meta: "HLD · LLD", href: REPO_URL + "/blob/main/docs/architecture-roadmap.md" },
   { label: "Eval golden set", meta: "6 scenarios", href: REPO_URL + "/tree/main/evals" },
-  { label: "Release notes", meta: "v1.6.0", href: REPO_URL + "/releases/tag/v1.6.0" },
+  { label: "Release notes", meta: "v1.7.0", href: REPO_URL + "/releases/tag/v1.7.0" },
 ];
 
 const STACK = [
@@ -201,11 +201,15 @@ const FAQS = [
   },
   {
     q: "Is it production ready?",
-    a: "The open-source 1.6.0 release is verified locally: 316 tests, 99% branch coverage, memory eval 6/6, planner eval 12/12, and the console checked in a browser. ROI figures in the docs are illustrative assumptions, not measured results. A live Azure deployment is not verified yet. The cloud gates — azd up, Foundry models, Cosmos vector search, failover, cost — are listed in docs/release-checklist.md for your subscription.",
+    a: "The open-source 1.7.0 release is verified locally: 333 tests, 98% branch coverage, memory eval 6/6, planner eval 12/12, and the console checked in a browser. ROI figures in the docs are illustrative assumptions, not measured results. A live Azure deployment is not verified yet. The cloud gates — azd up, Foundry models, Cosmos vector search, failover, cost — are listed in docs/release-checklist.md for your subscription.",
   },
   {
     q: "What does the multi-agent team do?",
     a: "Six agents — policy, router, memory, context, planner, and synthesizer — handle one message in a bounded chain with a visible handoff after each step. The Agent team tab in the demo shows the whole trace. No agent deploys anything: the planner proposes a plan, and a second user approves it. By default every agent is deterministic, so you can test it with no model and no Azure account. v1.6.0 adds an optional Foundry model synthesizer that falls back to the deterministic answer, parallel context and planner workers, per-hop run checkpoints with resume, one depth-1 helper, and per-agent tool allow-lists.",
+  },
+  {
+    q: "What is the VC swarm?",
+    a: "A seventh console tab runs 50 venture-capital critic personas (C01–C50). Each gives one criticism and demands two features; the swarm ranks all 50 demanded features by weighted demand, and every row has a Run button that calls the real API. It is a deterministic criticism engine on live local state, not 50 model calls and not real investor feedback. The 50 features are evidence, pricing models, security and compliance maps, reliability runbooks, agent governance checks, memory quality scans, developer snippets, sales drafts, launch assets, and UI checklists. Money and ROI outputs are clearly labeled assumptions; live Azure, cost, certifications, and customer traction are still not verified.",
   },
   {
     q: "Can I call it from Claude, Cursor, VS Code, or Foundry?",
@@ -236,7 +240,7 @@ export default function Landing() {
           <div className="hero-copy">
             <span className="eyebrow eyebrow-release">
               <span className="release-dot" aria-hidden="true" />
-              v1.6.0 · Open source · MIT · Azure reference stack
+              v1.7.0 · Open source · MIT · Azure reference stack
             </span>
             <h1>
               Memory for <span className="hero-accent">Azure AI agents.</span>
@@ -275,7 +279,7 @@ export default function Landing() {
 
       <section className="stats-wrap" aria-label="Verified numbers">
         <div className="shell stats" data-reveal>
-          <Stat value={316} label="tests passing" note="99% branch coverage" />
+          <Stat value={333} label="tests passing" note="98% branch coverage" />
           <Stat value={18} suffix="/18" label="eval scenarios" note="memory 6 · planner 12" />
           <Stat value={12} label="Bicep modules" note="compile with 0 errors" />
           <Stat value={8} label="MCP tools" note="one HTTP endpoint" />

@@ -24,6 +24,10 @@ Endpoints:
 - GET  /metrics               Prometheus text metrics
 - POST /v1/cloud/plan        plain-English requirement to a deployment plan (no deploy)
 - POST /v1/cloud/plan/approve  record an approval or rejection (second user, audited)
+- GET  /v1/vc/swarm         the 50 VC critic agents and their demand map
+- POST /v1/vc/critique      run all 50 critics and rank the 50 demanded features
+- GET  /v1/vc/features      the 50 runnable founder features (V01-V50)
+- POST /v1/vc/features/{id}/run  run one founder feature
 - POST /v1/evals/run
 - POST /mcp                   Model Context Protocol (MCP) tools for AI tools
 
@@ -49,6 +53,7 @@ from .checkpoints import CheckpointNotFound, build_checkpoint_store
 from .config import Settings
 from .embeddings import build_embedding_client
 from .evals import run_golden_set
+from .founder_os import FeatureNotFound, feature_catalog, run_feature
 from .harness import run_turn
 from .knowledge import build_knowledge_client
 from .mcp import handle_message
@@ -64,6 +69,8 @@ from .orchestrator import (
 from .planner import PlanRequestError
 from .models import (
     AgentRunRequest,
+    FeatureRunRequest,
+    VCCritiqueRequest,
     ToolCheckRequest,
     ConsolidateResponse,
     ContextRequest,
@@ -95,8 +102,9 @@ from .service import (
 from .store import InMemoryStore
 from .store_cosmos import CosmosMemoryStore
 from .telemetry import Limits, Telemetry
+from .vc_swarm import run_swarm, swarm_roster
 
-VERSION = "1.6.0"
+VERSION = "1.7.0"
 CONSOLE_DIR = Path(__file__).parent / "console"
 
 # Content Security Policy for the console. The React bundle is built with Vite
@@ -642,6 +650,63 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
         if body is None:
             return Response(status_code=status)
         return JSONResponse(status_code=status, content=body)
+
+    def feature_context(tenant: str, user: str) -> dict:
+        """Local product state passed to the VC swarm and every founder feature."""
+        return {
+            "service": memory,
+            "tenant_id": tenant,
+            "user_id": user,
+            "settings": settings,
+            "model": app.state.model,
+            "knowledge": app.state.knowledge,
+            "checkpoints": checkpoints,
+            "evals_dir": EVALS_DIR,
+            "version": VERSION,
+            "routes": sorted(app.openapi().get("paths", {}).keys()),
+        }
+
+    @app.get("/v1/vc/swarm")
+    def vc_swarm() -> dict:
+        """Return the 50 VC critic agents and the feature demand map."""
+        return swarm_roster()
+
+    @app.post("/v1/vc/critique")
+    def vc_critique(
+        body: VCCritiqueRequest,
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> dict:
+        """Run all 50 critics on current product state and rank the 50 demanded features."""
+        return run_swarm(feature_context(tenant, user), focus=body.focus)
+
+    @app.get("/v1/vc/features")
+    def vc_features() -> dict:
+        """Return the 50 runnable founder features."""
+        return {
+            "version": VERSION,
+            "features": feature_catalog(),
+            "total": len(feature_catalog()),
+        }
+
+    @app.post("/v1/vc/features/{feature_id}/run")
+    def vc_feature_run(
+        feature_id: str,
+        body: FeatureRunRequest,
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> dict:
+        """Run one founder feature and return its structured result."""
+        try:
+            return run_feature(feature_id, feature_context(tenant, user), body.inputs)
+        except FeatureNotFound as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except SensitiveContentError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except QuotaExceededError as exc:
+            raise HTTPException(status_code=429, detail=str(exc)) from exc
+        except InvalidMemoryRequest as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.post("/v1/evals/run", response_model=EvalRunResponse)
     def evals_run() -> EvalRunResponse:

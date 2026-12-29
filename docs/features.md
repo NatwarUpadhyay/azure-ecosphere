@@ -1,6 +1,6 @@
 # Feature catalog — every shipped capability with its proof
 
-This is the master list of shipped features at v1.6.0. Each row names the
+This is the master list of shipped features at v1.7.0. Each row names the
 pillar it serves ([vision-and-goals.md](vision-and-goals.md)), where the code
 lives, how it is proven, and what it saves or protects. Planned features are
 in [roadmap.md](roadmap.md).
@@ -83,19 +83,80 @@ Status legend (same as architecture-roadmap.md):
 
 | ID | Feature | What it does | Status | Proof |
 | --- | --- | --- | --- | --- |
-| F37 | Product page and console | React 19 + Vite: hero, proof numbers, before/after, features, quickstart, live demo, six tabs (demo, agent team, memory and audit, cloud planner, context, eval gate) that keep state when switching, working copy-quickstart button, FAQ, vision | ✅ | browser checks, bundle budget 89.8 kB JS / 9.0 kB CSS gzip |
+| F37 | Product page and console | React 19 + Vite: hero, proof numbers, before/after, features, quickstart, live demo, seven tabs (demo, agent team, memory and audit, cloud planner, context, eval gate, VC swarm) that keep state when switching, working copy-quickstart button, FAQ, vision | ✅ | browser checks, bundle budget 92.1 kB JS / 9.4 kB CSS gzip |
 | F38 | Accessibility and motion | Skip link, keyboard tabs, reduced-motion support, scrollable phone nav, no overflow at 390 px | ✅ | browser checks, tests |
 | F39 | Clients and samples | Python client demo, TypeScript client, curl quickstart | ✅ | `samples/`, then quickstart |
-| F40 | Documentation set | 19 guides, 11 ADRs, Mermaid diagrams, link and SVG check in CI | ✅ | `docs/`, `scripts/check_docs.py` |
+| F40 | Documentation set | 21 guides, 12 ADRs, Mermaid diagrams, link and SVG check in CI | ✅ | `docs/`, `scripts/check_docs.py` |
 | F41 | Repository hygiene and CI | Tests with 95% coverage gate, two eval gates, docs check, Bicep compile, console build and size budget, issue and PR templates, Dependabot, CODEOWNERS, security policy | ✅ | `.github/workflows/ci.yml`, `tests/test_release.py` |
 | F42 | Agent-readable repo and one-command start | `AGENTS.md`, `CLAUDE.md`, Copilot instructions, `llms.txt`, two Agent Skills, MCP configs (Claude Desktop, Cursor, VS Code), `compose.yaml`, `Makefile` | ✅ files checked / Docker not run | `tests/test_discoverability.py`, `docs/growth-playbook.md` | Faster evaluation and integration; agents can recommend and connect the repo without guesswork |
 | F43 | Multi-agent team orchestrator | Six deterministic-by-default agents (policy, router, memory, context, planner, synthesizer) with explicit handoffs, hop cap 5, route selection, one `agents.run` audit event, counters, and `GET /v1/agents/team` + `POST /v1/agents/run` | ✅ local | `tests/test_orchestrator.py` (13 tests), `tests/test_agent_runtime.py`, `docs/multi-agent.md`, ADR 0010 | One governed path for memory, context, and planning work; clear trace for reviewers |
-| F44 | Snappy console | Six tabs that stay mounted (state kept, no refetch); hero quickstart button copies the command and confirms in place; Agent team tab has helper toggle, checkpoint list, tool guard buttons, copy answer, and tab links | ✅ browser | console checks, `TeamPanel.jsx`, `App.jsx` | Faster demo flow; less waiting, fewer lost inputs |
+| F44 | Snappy console | Seven tabs that stay mounted (state kept, no refetch); hero quickstart button copies the command and confirms in place; Agent team tab has helper toggle, checkpoint list, tool guard buttons, copy answer, and tab links | ✅ browser | console checks, `TeamPanel.jsx`, `App.jsx` | Faster demo flow; less waiting, fewer lost inputs |
 | F45 | Optional model synthesizer (N6) | When a Foundry model is configured, the synthesizer agent writes the final answer from the worker handoffs and marks `answer_source: model`; without a model output is unchanged; a failure falls back to the deterministic draft, marks `model_fallback`, and sets the step `warn`; blocked runs never call the model | 🟡 fake model / ✅ fallback | `tests/test_agent_runtime.py`, `_synthesis_messages` | Better final answers when wanted; no outage or vendor lock-in when the model is absent |
 | F46 | Parallel fan-out (N7) | On a plan route, context and planner workers run in a two-thread pool; trace keeps fixed context-then-planner order, hops stay 5, audit log is locked for concurrent writes | ✅ local | timing + order test in `tests/test_agent_runtime.py`, `fanout` field | Lower wall time for plan runs without changing the trace contract |
 | F47 | Run checkpoints and resume (N8) | Every hop saves JSON state; `GET /v1/agents/runs` lists runs; `POST /v1/agents/runs/{id}/resume` continues an interrupted run with the same handoffs or returns a completed result; in-memory default, `ECOSPHERE_CHECKPOINT_DIR` for files | ✅ local | crash-and-resume test with a file store, HTTP tests, `app/checkpoints.py`, console checkpoint buttons | Long team runs survive a restart; no repeated memory writes on resume |
 | F48 | Depth-1 helper sub-agent (N9) | `helper_depth: 1` lets the memory worker spawn one read-only recall helper; depth 2+ is refused with a clear 400; helpers do not count as handoffs | ✅ local | `tests/test_agent_runtime.py`, helper card in the Agent team tab | One bounded helper for extra lookup without unbounded recursion or cost |
 | F49 | Per-agent tool allow-lists and credential scopes (N10) | Every worker calls tools through `AgentToolbox`; a call outside the allow-list raises, writes `agents.tool_denied`, and increments `tool_denials`; `POST /v1/agents/tools/check` probes one call; each agent shows its credential scope | ✅ local | denied-call and HTTP tests, Agent team tool guard buttons | Blocks a read-only or planning worker from calling tools outside its role |
+| F50 | VC critic swarm | 50 deterministic VC critic agents (C01–C50), each with a lens, fund, severity, conviction, one criticism, and two feature demands; ranks the 50 demanded features by weighted demand; a focus text boosts matching critics | ✅ local | `GET /v1/vc/swarm`, `POST /v1/vc/critique`, `tests/test_vc_swarm.py`, [vc-swarm.md](vc-swarm.md), ADR 0012 | One button turns live product state into a ranked, critic-backed backlog |
+
+## Founder OS features demanded by the swarm (F51–F100)
+
+Fifty runnable features (`V01`–`V50`). Each row has an endpoint, tests, and a
+catalog mapping: `F<50+n>` = `V<n>`. Full details and the demand map are in
+[founder-features.md](founder-features.md) and [vc-swarm.md](vc-swarm.md).
+
+| ID | Feature | What it does | Proof | ROI lever |
+| --- | --- | --- | --- | --- |
+| F50 | VC critic swarm | 50 deterministic VC critic agents (C01–C50), each with lens, fund, severity, conviction, one criticism, and two feature demands; ranks the 50 demanded features by weighted demand; focus boosts matching critics | ✅ local — `GET /v1/vc/swarm, POST /v1/vc/critique, tests/test_vc_swarm.py, docs/vc-swarm.md, ADR 0012` | One button turns live product state into a ranked, critic-backed backlog |
+| F51 | V01 Evidence ledger | Claims mapped to repo evidence with verified/counted/not-verified status | ✅ local — `POST /v1/vc/features/V01/run` | Stops a pitch from claiming what the repo cannot show |
+| F52 | V02 Claim linter | Flags risky phrases (production-ready, SOC 2, 99.9%, live Azure, customer counts) and rewrites safely | ✅ local — `POST /v1/vc/features/V02/run` | One overclaim can kill a diligence call |
+| F53 | V03 Traction snapshot | Live local turns, items, audit events next to paying customers: not verified | ✅ local — `POST /v1/vc/features/V03/run` | Shows usage honestly before real traction exists |
+| F54 | V04 Pillar benchmark scorecard | Scores P1–P6 out of 10 with the main gap per pillar | ✅ local — `POST /v1/vc/features/V04/run` | Turns self-review into six fundable milestones |
+| F55 | V05 Investor objection matrix | Five hard objections with honest answers and evidence | ✅ local — `POST /v1/vc/features/V05/run` | Answer the objection before the VC raises it |
+| F56 | V06 Pricing calculator | Revenue, variable cost, fixed cost, gross profit and margin from explicit inputs | ✅ local — `POST /v1/vc/features/V06/run` | Makes pricing a model a founder can change, not a guess |
+| F57 | V07 Unit economics view | Cost per 1,000 turns formula with live turn count and assumptions | ✅ local — `POST /v1/vc/features/V07/run` | Shows the cost driver before an invoice does |
+| F58 | V08 Packaging scenario compare | Pilot, department, enterprise shapes side by side | ✅ local — `POST /v1/vc/features/V08/run` | Finds the land-and-expand shape with headroom |
+| F59 | V09 Quote builder | Copy-ready quote with seats, term, discount; not a binding offer | ✅ local — `POST /v1/vc/features/V09/run` | Sales can respond the same day with assumptions visible |
+| F60 | V10 Cost guard audit | Checks turn limit, item cap, quota counter, admin token | ✅ local — `POST /v1/vc/features/V10/run` | Prevents runaway demo spend |
+| F61 | V11 Security questionnaire | Eight buyer questions with answers, evidence, and gaps | ✅ local — `POST /v1/vc/features/V11/run` | Shortens the security review loop |
+| F62 | V12 Data residency guard | Allows EU or US regions only; refuses or corrects regions outside the area | ✅ local — `POST /v1/vc/features/V12/run` | Stops a plan that breaks a residency promise |
+| F63 | V13 Redaction scanner | Counts and masks emails, phones, card-like numbers; returns redacted text | ✅ local — `POST /v1/vc/features/V13/run` | Keeps PII out of prompts and memory demos |
+| F64 | V14 Threat model | Six threats mapped to controls and open gaps | ✅ local — `POST /v1/vc/features/V14/run` | Gives a security reviewer a map, not a slogan |
+| F65 | V15 Compliance control map | GDPR, ISO 27001, and SOC 2 readiness with no certification claim | ✅ local — `POST /v1/vc/features/V15/run` | Makes readiness gaps explicit before procurement asks |
+| F66 | V16 SLO status view | Local health indicators across audit chain, store, model, knowledge, checkpoints, quota | ✅ local — `POST /v1/vc/features/V16/run` | One view for an operator at 3 a.m. |
+| F67 | V17 Incident runbook generator | Six phases from detect to learn with owners | ✅ local — `POST /v1/vc/features/V17/run` | Shorter, calmer incidents |
+| F68 | V18 Backup and restore plan | RPO 5 min / RTO 1 hour targets and the open drill gap | ✅ local — `POST /v1/vc/features/V18/run` | Surfaces the restore drill a buyer will ask for |
+| F69 | V19 Rate-limit simulator | Shows allowed or 429 for used/limit pairs and remaining turns | ✅ local — `POST /v1/vc/features/V19/run` | Sets a quota that fits the buyer before launch |
+| F70 | V20 Dependency health | Optional services, active mode, and fallback for each | ✅ local — `POST /v1/vc/features/V20/run` | Shows what degrades gracefully and what does not |
+| F71 | V21 Agent policy linter | Checks six agents for role, tool allow-list, credential scope, depth cap | ✅ local — `POST /v1/vc/features/V21/run` | Stops tool and role drift as agents change |
+| F72 | V22 Tool audit report | Counts agent runs and denied tool calls from the audit chain | ✅ local — `POST /v1/vc/features/V22/run` | Proves a worker cannot call tools outside its role |
+| F73 | V23 Plan approval queue | Pending and decided plan hashes from cloud.plan.* events | ✅ local — `POST /v1/vc/features/V23/run` | Keeps second-user approvals visible |
+| F74 | V24 Eval trend runner | Runs the memory golden set and returns gate, accuracy, scenario results | ✅ local — `POST /v1/vc/features/V24/run` | Quality is a button a buyer can press |
+| F75 | V25 Agent trace export | Saved checkpoints plus recent agents.run audit events | ✅ local — `POST /v1/vc/features/V25/run` | A run can be replayed and reviewed later |
+| F76 | V26 Memory quality score | 0–100 score from confidence, keys, review state, entities, use | ✅ local — `POST /v1/vc/features/V26/run` | Turns memory hygiene into a watched number |
+| F77 | V27 Duplicate memory scanner | Same type+key pairs and high token-overlap candidates | ✅ local — `POST /v1/vc/features/V27/run` | Less wasted context, fewer confused recalls |
+| F78 | V28 Contradiction scanner | Same-key conflicts and shared-word opposing terms for human review | ✅ local — `POST /v1/vc/features/V28/run` | Catches conflicting facts before an answer does |
+| F79 | V29 Retention simulator | Active items expiring within N days, by type | ✅ local — `POST /v1/vc/features/V29/run` | Previews a retention policy change safely |
+| F80 | V30 Portability envelope | Versioned export JSON with SHA-256 checksum; optional additive import with audit | ✅ local — `POST /v1/vc/features/V30/run` | Answers lock-in with a testable export path |
+| F81 | V31 Quickstart generator | Five real curl calls including the VC swarm and a feature run | ✅ local — `POST /v1/vc/features/V31/run` | Cuts time to a first working call |
+| F82 | V32 API capability map | Groups live OpenAPI paths by area | ✅ local — `POST /v1/vc/features/V32/run` | A buyer sees the surface without reading code |
+| F83 | V33 SDK snippet generator | Python and TypeScript remember/recall snippets | ✅ local — `POST /v1/vc/features/V33/run` | Starter code in the two top languages |
+| F84 | V34 Curl collection | Seven commands in one bash script with tenant and user headers | ✅ local — `POST /v1/vc/features/V34/run` | One script proves the core flow |
+| F85 | V35 Error catalog | Eight status codes with meaning and next action | ✅ local — `POST /v1/vc/features/V35/run` | Users recover without a support ticket |
+| F86 | V36 Pilot plan generator | 30-day default plan with weekly milestones and one success metric | ✅ local — `POST /v1/vc/features/V36/run` | A pilot with a dated readout, not a feature tour |
+| F87 | V37 Buyer brief generator | CTO, CISO, CFO, or VP AI one-pager with pain, proof, next step, and unverified list | ✅ local — `POST /v1/vc/features/V37/run` | Every buyer hears the proof that matters to them |
+| F88 | V38 Security review pack | Present artifacts and real gaps: SBOM, pen test, SOC 2 / ISO report | ✅ local — `POST /v1/vc/features/V38/run` | An honest review package shortens diligence |
+| F89 | V39 Procurement checklist | DPA, subprocessors, SLA, pricing sheet, restore drill, and more | ✅ local — `POST /v1/vc/features/V39/run` | Names the paperwork that stalls deals |
+| F90 | V40 ROI brief | Time saved minus license cost, payback, and 12-month ROI from assumptions | ✅ local — `POST /v1/vc/features/V40/run` | A CFO-ready model with assumptions on the page |
+| F91 | V41 Positioning statement | For / category / unlike / proof paragraph for a segment | ✅ local — `POST /v1/vc/features/V41/run` | One sentence partners can repeat |
+| F92 | V42 Launch checklist | Eleven launch assets checked as files, with missing items named | ✅ local — `POST /v1/vc/features/V42/run` | Launch only on assets that exist |
+| F93 | V43 Content calendar | 14 days of topics, each tied to a repo artifact | ✅ local — `POST /v1/vc/features/V43/run` | Evidence-led posts without inventing results |
+| F94 | V44 Integration directory | Six clients with config path and honest proof status | ✅ local — `POST /v1/vc/features/V44/run` | Partners see what is ready and what is not |
+| F95 | V45 Partner delivery kit | Five-step engagement path with a reusable artifact | ✅ local — `POST /v1/vc/features/V45/run` | Integrators can repeat a pilot without the founder |
+| F96 | V46 Demo script | Nine-step path across all seven console tabs | ✅ local — `POST /v1/vc/features/V46/run` | A repeatable proof path for every demo |
+| F97 | V47 Onboarding checklist | Seven checks with done state and the next setting | ✅ local — `POST /v1/vc/features/V47/run` | A new operator knows what is on and what is next |
+| F98 | V48 Accessibility audit | Static checks plus the open screen-reader audit gap | ✅ local — `POST /v1/vc/features/V48/run` | Accessibility gaps visible before a buyer finds them |
+| F99 | V49 Mobile QA checklist | Phone checks from CSS and browser plus the open touch-target gap | ✅ local — `POST /v1/vc/features/V49/run` | Phone readiness tracked, not assumed |
+| F100 | V50 Pitch deck outline | Twelve slides including a proof slide and an honest gap slide | ✅ local — `POST /v1/vc/features/V50/run` | A closing story that survives diligence |
 
 ## Documented but not built yet
 

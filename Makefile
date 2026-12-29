@@ -9,7 +9,7 @@ help:
 	@echo "Ecosphere targets:"
 	@echo "  make install   create .venv and install API + dev dependencies"
 	@echo "  make demo      run the API + console at http://localhost:$(PORT) (in-memory, no Azure)"
-	@echo "  make test      316 tests with a 95% branch-coverage gate"
+	@echo "  make test      333 tests with a 95% branch-coverage gate"
 	@echo "  make evals     memory eval gate (6/6) + planner eval gate (12/12)"
 	@echo "  make docs      Mermaid, local links, and SVG asset check"
 	@echo "  make console   npm ci + build + gzip size budget (JS 110 kB, CSS 15 kB)"

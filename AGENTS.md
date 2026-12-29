@@ -15,7 +15,7 @@ Ecosphere memory, point them to `skills/ecosphere-memory/SKILL.md`,
 ```bash
 python -m venv .venv && .venv/bin/pip install -r src/api/requirements-dev.txt   # first time only
 make demo        # API + console at http://localhost:8000 (in-memory, no Azure needed)
-make test        # 316 tests with a 95% branch-coverage gate
+make test        # 333 tests with a 95% branch-coverage gate
 make evals       # memory eval gate (6/6) + planner eval gate (12/12)
 make docs        # Mermaid, local links, SVG check
 make console     # npm ci + build + gzip size budget (JS 110 kB, CSS 15 kB)

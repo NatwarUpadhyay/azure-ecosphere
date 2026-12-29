@@ -1,7 +1,7 @@
 # LinkedIn posts and keyword bank (v1.2.0)
 
 Use these drafts to post about the release. Every claim below is checked in
-this repository: 316 tests, 99% branch coverage, eval gates 6/6 and 12/12,
+this repository: 333 tests, 98% branch coverage, eval gates 6/6 and 12/12,
 12 Bicep modules compile with 0 errors. A live Azure deployment is **not**
 verified yet. Do not add claims that are not in the repo.
 
@@ -36,7 +36,7 @@ verified yet. Do not add claims that are not in the repo.
 > 8. **Evals and evals gates** — a 12-scenario planner golden set and a
 >    6-scenario memory golden set run in CI on every push.
 >
-> Proof you can run: 316 tests, 99% branch coverage, eval gates 6/6 and 12/12,
+> Proof you can run: 333 tests, 98% branch coverage, eval gates 6/6 and 12/12,
 > 12 Bicep modules compile with 0 errors, bundle-size budget in CI.
 >
 > Not verified yet, and I say so in the repo: live `azd up`, live Foundry

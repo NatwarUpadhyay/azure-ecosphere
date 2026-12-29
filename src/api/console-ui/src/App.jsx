@@ -9,6 +9,7 @@ import EvalsPanel from "./components/EvalsPanel.jsx";
 import PlannerPanel from "./components/PlannerPanel.jsx";
 import ContextPanel from "./components/ContextPanel.jsx";
 import TeamPanel from "./components/TeamPanel.jsx";
+import VCPanel from "./components/VCPanel.jsx";
 import Toast from "./components/Toast.jsx";
 
 const TABS = [
@@ -18,6 +19,7 @@ const TABS = [
   { id: "planner", label: "Cloud planner" },
   { id: "context", label: "Context" },
   { id: "evals", label: "Eval gate" },
+  { id: "vc", label: "VC swarm" },
 ];
 
 const DEMO_SCRIPT = [
@@ -445,6 +447,9 @@ export default function App() {
         </div>
         <div hidden={tab !== "evals"}>
           {visitedTabs.evals && <EvalsPanel result={evalResult} running={evalsRunning} onRun={runEvals} />}
+        </div>
+        <div hidden={tab !== "vc"}>
+          {visitedTabs.vc && <VCPanel tenant={tenant} user={user} showToast={showToast} />}
         </div>
         </div>
       </section>

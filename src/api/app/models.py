@@ -267,4 +267,16 @@ class PlanApprovalRequest(BaseModel):
     reason: str = Field(default="", max_length=500)
 
 
+class VCCritiqueRequest(BaseModel):
+    """Body for POST /v1/vc/critique: run the 50 VC critic agents."""
+
+    focus: str = Field(default="", max_length=200, description="Optional text; matching critics get a weight boost.")
+
+
+class FeatureRunRequest(BaseModel):
+    """Body for POST /v1/vc/features/{feature_id}/run."""
+
+    inputs: dict = Field(default_factory=dict, description="Feature inputs. Every feature has honest defaults.")
+
+
 TurnResponse.model_rebuild()
