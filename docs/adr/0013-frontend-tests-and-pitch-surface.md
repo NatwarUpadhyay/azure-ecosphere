@@ -30,6 +30,8 @@ truthful resume keywords, including how to describe the agent loop.
      API client (49 tests in 7 files).
    - CI runs `npm ci`, then `npm run test:coverage`, then the existing build
      and size budget. `package.json` gains `test` and `test:coverage` scripts.
+     CI uses Node 22 because jsdom 31 depends on undici 8, which needs Node
+     22.19 or newer.
 2. **Add a business surface to the landing page** in
    `src/api/console-ui/src/components/PitchSections.jsx`:
    - **Pitch**: problem, why now, wedge, business model, honest traction, ask.
