@@ -9,6 +9,8 @@ this folder and who it is for.
 | --- | --- |
 | [Vision and goals](vision-and-goals.md) | Vision, mission, six pillars, principles, 12-month goals, north-star metric. |
 | [Feature catalog](features.md) | Every shipped feature (F1–F112) with pillar, proof, status, and ROI lever. |
+| [Portfolio architecture](portfolio-architecture.md) | One high-level Mermaid diagram for each of the six public repos, plus the portfolio map. |
+| [Portfolio swarm](portfolio-swarm.md) | 50 agents, 50 feature proposals across six repos, status ledger, and the gate script. |
 | [Multi-agent team](multi-agent.md) | The six-agent orchestrator: roles, handoff protocol, routes, hop budget, API, console tab, model synthesizer, parallel fan-out, checkpoints, helper depth, and tool allow-lists. |
 | [Pitch, customers, and pricing](pitch-and-pricing.md) | Pitch narrative, four buyer segments, proposed 2026 pricing, price tests, agent-loop vocabulary, fork guide, and ATS keywords. |
 | [Architecture swarm](architecture-swarm.md) | 60 architecture reviewer agents, 30 demands A01–A30 (25 shipped, 5 proposed), ranking, API, and the Architecture console tab. |

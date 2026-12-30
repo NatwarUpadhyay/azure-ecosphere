@@ -27,9 +27,13 @@ jobs:
       - name: Planner eval gate
         run: python evals/run_planner_evals.py
       - name: Sample client and script syntax
-        run: python -m py_compile samples/agent_client.py scripts/load_test.py scripts/check_docs.py
+        run: python -m py_compile samples/agent_client.py scripts/load_test.py scripts/check_docs.py scripts/portfolio_swarm.py scripts/check_portfolio.py
       - name: Docs diagrams, links, and SVG assets
         run: python scripts/check_docs.py
+      - name: Portfolio swarm and gate
+        run: |
+          python scripts/portfolio_swarm.py --json > /dev/null
+          python scripts/check_portfolio.py
       - name: OpenAPI tool spec is valid YAML
         run: |
           python - <<'PY'

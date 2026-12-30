@@ -7,6 +7,8 @@ missing file, or a docs SVG does not parse.
 
 from __future__ import annotations
 
+import argparse
+import json
 import re
 import sys
 import urllib.parse
@@ -89,11 +91,18 @@ def check_svgs() -> tuple[int, list[str]]:
     return checked, errors
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Check Mermaid diagrams, local links, and SVG assets.")
+    parser.add_argument("--json", action="store_true", help="print the result as JSON")
+    args = parser.parse_args(argv)
     diagrams, mermaid_errors = check_mermaid()
     links, link_errors = check_links()
     svgs, svg_errors = check_svgs()
     errors = mermaid_errors + link_errors + svg_errors
+    if args.json:
+        print(json.dumps({"ok": not errors, "diagrams": diagrams, "links": links,
+                          "svgs": svgs, "errors": errors}, indent=2))
+        return 0 if not errors else 1
     for error in errors:
         print(f"FAIL {error}", file=sys.stderr)
     if errors:

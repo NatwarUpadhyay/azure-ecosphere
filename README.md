@@ -355,6 +355,8 @@ Guides: [context engineering](docs/context-engineering.md), [agent harness, loop
 | Read this | Why |
 | --- | --- |
 | [Feature catalog](docs/features.md) | Every shipped capability with pillar, code, proof, and ROI lever. 112 features, each marked verified locally or live-Azure-pending. |
+| [Portfolio architecture](docs/portfolio-architecture.md) | One high-level Mermaid diagram for each of the six public repos, plus the portfolio map. |
+| [Portfolio swarm](docs/portfolio-swarm.md) | 50 agents, 50 feature proposals across six repos, honest done/planned status, and the gate script. |
 | [Multi-agent design](docs/multi-agent.md) | The six-agent team: roles, handoff protocol, routes, hop budget, safety rules, API. |
 | [Pitch, customers, and pricing](docs/pitch-and-pricing.md) | YC-style pitch, four buyer segments, proposed pricing, price tests, agent-loop vocabulary, fork guide, and ATS keywords. |
 | [VC swarm](docs/vc-swarm.md) | The 50 VC critic agents, ranking rule, API, audit event, and console tab. |
@@ -493,7 +495,7 @@ python evals/run_evals.py         # 6 research-based memory scenarios, run from 
 | Bicep compile | ✅ **0 errors** (Bicep CLI 0.50.24) for `main.bicep`, `infra/policy/baseline.bicep`, `infra/security/defender.bicep`, and the dev/stage/prod parameter files (`build-params`). CI runs the same checks. |
 | MCP client check | ✅ official MCP Python SDK client against the live API: initialize, list tools, remember, recall, `chat_turn`, secret refusal (`isError`), list, forget |
 | Live API + console check | ✅ version 2.0.0 health and OpenAPI schema checked against a local server; the Agent ops tab was checked in a real browser at desktop width (stream trace, replay, webhook, identity, A2A, and OTel states); earlier tabs were checked in a browser on versions 1.7.0–1.9.0 |
-| Docs diagrams and links | ✅ `python scripts/check_docs.py`: 41 Mermaid diagrams well-formed, 300 local links resolve, 3 SVG assets parse. CI runs the same check. |
+| Docs diagrams and links | ✅ `python scripts/check_docs.py`: 48 Mermaid diagrams well-formed, 310 local links resolve, 3 SVG assets parse. CI runs the same check. |
 
 The eval gate runs the real `MemoryService` with a deterministic clock. Scenarios live in [`evals/golden-set.jsonl`](evals/golden-set.jsonl); thresholds in [`evals/thresholds.json`](evals/thresholds.json). CI (`.github/workflows/ci.yml`) runs both on every push and pull request, plus a branch-coverage gate (fail under 95%).
 
