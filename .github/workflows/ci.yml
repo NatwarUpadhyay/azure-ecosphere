@@ -55,7 +55,7 @@ jobs:
           az bicep build-params --file infra/bicep/params/dev.bicepparam --stdout > /dev/null
           az bicep build-params --file infra/bicep/params/stage.bicepparam --stdout > /dev/null
           az bicep build-params --file infra/bicep/params/prod.bicepparam --stdout > /dev/null
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
