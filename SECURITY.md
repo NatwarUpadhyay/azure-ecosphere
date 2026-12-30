@@ -14,7 +14,10 @@ We aim to reply within 3 business days and will credit reporters who want it.
 
 | Version | Supported |
 | --- | --- |
-| `1.7.x` | ✅ — current release, security and bug fixes |
+| `2.0.x` | ✅ — current release, security and bug fixes |
+| `1.9.x` | ✅ — security and bug fixes only |
+| `1.8.x` | ✅ — security and bug fixes only |
+| `1.7.x` | ✅ — security and bug fixes only |
 | `1.5.x` | ✅ — security and bug fixes only |
 | `1.4.x` | ✅ — security and bug fixes only |
 | `1.3.x` | ✅ — security and bug fixes only |
@@ -22,7 +25,7 @@ We aim to reply within 3 business days and will credit reporters who want it.
 | `1.1.x` | ✅ — security and bug fixes only |
 | `1.0.x` | ✅ — security and bug fixes only |
 | `main` (latest) | ✅ — development |
-| Earlier commits | ❌ — fork or update to `1.7.x` |
+| Earlier commits | ❌ — fork or update to `2.0.x` |
 
 ## Built-in protections
 

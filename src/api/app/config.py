@@ -48,6 +48,18 @@ class Settings:
     - ECOSPHERE_CHECKPOINT_DIR: directory for agent run checkpoints (one JSON
       file per run). Empty means in-memory checkpoints (default local mode);
       a directory keeps checkpoints across API restarts.
+    - ECOSPHERE_OTEL_ENDPOINT: optional OTLP/HTTP base URL. When set,
+      POST /v1/observability/export sends JSON to <endpoint>/v1/traces.
+    - ECOSPHERE_OTEL_SERVICE_NAME: service.name resource attribute. Default
+      "ecosphere".
+    - ECOSPHERE_PUBLIC_URL: public base URL used in the A2A agent card.
+      Default "http://127.0.0.1:8000".
+    - ECOSPHERE_AGENT_TOKEN_SECRET: optional HMAC secret for local agent
+      tokens. Empty means a random secret per process.
+    - ECOSPHERE_AGENT_TOKEN_TTL_SECONDS: default local agent token lifetime.
+      Default 900, clamped to 1-3600.
+    - ECOSPHERE_ENTRA_TENANT_ID and ECOSPHERE_ENTRA_BLUEPRINT_APP_ID: optional
+      labels in the agent identity manifest. No Microsoft Graph call is made.
     """
 
     store: str = "memory"
@@ -73,6 +85,13 @@ class Settings:
     admin_token: str = ""
     purge_retention_days: int = 30
     checkpoint_dir: str = ""
+    otel_endpoint: str = ""
+    otel_service_name: str = "ecosphere"
+    public_url: str = "http://127.0.0.1:8000"
+    agent_token_secret: str = ""
+    agent_token_ttl_seconds: int = 900
+    entra_tenant_id: str = ""
+    entra_blueprint_app_id: str = ""
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -108,6 +127,13 @@ class Settings:
             admin_token=os.getenv("ECOSPHERE_ADMIN_TOKEN", "").strip(),
             purge_retention_days=_int_env("ECOSPHERE_PURGE_RETENTION_DAYS", 30),
             checkpoint_dir=os.getenv("ECOSPHERE_CHECKPOINT_DIR", "").strip(),
+            otel_endpoint=os.getenv("ECOSPHERE_OTEL_ENDPOINT", "").strip(),
+            otel_service_name=os.getenv("ECOSPHERE_OTEL_SERVICE_NAME", "ecosphere").strip() or "ecosphere",
+            public_url=os.getenv("ECOSPHERE_PUBLIC_URL", "http://127.0.0.1:8000").strip().rstrip("/") or "http://127.0.0.1:8000",
+            agent_token_secret=os.getenv("ECOSPHERE_AGENT_TOKEN_SECRET", "").strip(),
+            agent_token_ttl_seconds=min(3600, max(1, _int_env("ECOSPHERE_AGENT_TOKEN_TTL_SECONDS", 900))),
+            entra_tenant_id=os.getenv("ECOSPHERE_ENTRA_TENANT_ID", "").strip(),
+            entra_blueprint_app_id=os.getenv("ECOSPHERE_ENTRA_BLUEPRINT_APP_ID", "").strip(),
         )
 
 

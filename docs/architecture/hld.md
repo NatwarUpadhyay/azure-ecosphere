@@ -1,6 +1,6 @@
 # High-level design (HLD)
 
-This page is the high-level design of Ecosphere at v1.9.0. It shows the
+This page is the high-level design of Ecosphere at v2.0.0. It shows the
 system as C4-style views: who uses it, what runs, which modules own each job,
 how it deploys, and where the trust boundaries sit. For call-level detail, go
 to the [low-level design](lld.md). For how current AI agent ideas map to the
@@ -57,7 +57,9 @@ flowchart LR
     api -->|"no model configured"| det
     api --> files
     ext["MCP clients<br/>Claude, IDE agents"] -->|"POST /mcp, eight tools"| api
-    a2a["External agents over A2A"] -.->|"proposed, not shipped"| api
+    a2a["External agents over A2A"] -->|"GET agent card, POST /a2a"| api
+    hooks["Webhook receivers"] -.->|"signed event delivery"| api
+    otel["OTel collector or backend"] -.->|"proposed live export; local OTLP JSON only"| api
 ```
 
 What this view says:
@@ -67,18 +69,21 @@ What this view says:
 - The console is static files from the same origin. There is no CDN and no
   third-party request (strict CSP).
 - Azure boxes come from Bicep templates. Local mode needs none of them.
-- There is no A2A endpoint, and no agent can deploy infrastructure.
+- The A2A-shaped card and JSON-RPC endpoint run in the same app. External A2A
+  conformance is not verified.
+- No agent can deploy infrastructure. Live Entra Agent ID, a real webhook
+  receiver, and a live OTel collector are not verified.
 
 ## 2. C4 level 2: containers and runtime units
 
 ```mermaid
 flowchart TB
     subgraph browser["Browser"]
-        spa["Console SPA<br/>Landing, 8 tabs, 60-agent Architecture tab"]
+        spa["Console SPA<br/>Landing, 9 tabs, Architecture and Agent ops tabs"]
     end
 
     subgraph app["Ecosphere API container (Python)"]
-        routes["main.py<br/>31 HTTP paths incl. /mcp"]
+        routes["main.py<br/>42 HTTP paths incl. /mcp and /a2a"]
         harness["harness.py<br/>one turn, six steps"]
         orch["orchestrator.py<br/>six-agent team, hops <= 5"]
         svc["service.py<br/>remember, recall, supersede, forget"]
@@ -87,6 +92,9 @@ flowchart TB
         evals["evals.py<br/>golden-set gate"]
         swarms["vc_swarm.py + arch_swarm.py<br/>critics and architecture reviewers"]
         mcp["mcp.py<br/>eight JSON-RPC tools"]
+        ops["idempotency.py + webhooks.py<br/>replay guard, signed delivery"]
+        a2a["a2a.py + agent_identity.py<br/>agent card, local agent tokens"]
+        otel["otel.py<br/>OTLP GenAI JSON traces"]
         audit["audit.py + audit_chain.py<br/>SHA-256 hash chain"]
         check["checkpoints.py<br/>hop snapshots"]
     end
@@ -105,6 +113,9 @@ flowchart TB
     routes --> evals --> files
     routes --> swarms
     routes --> mcp --> svc
+    routes --> ops
+    routes --> a2a
+    routes --> otel
     routes --> audit
     orch --> svc
     orch --> ctx
@@ -124,8 +135,11 @@ flowchart TB
 
 Notes:
 
-- The console has **eight tabs**: Agent demo, Agent team, Memory & audit,
-  Cloud planner, Context, Eval gate, VC swarm, and Architecture.
+- The console has **nine tabs**: Agent demo, Agent team, Memory & audit,
+  Cloud planner, Context, Eval gate, VC swarm, Architecture, and Agent ops.
+- The idempotency middleware wraps mutating `/v1` routes. SSE streaming and
+  A2A messages call the same bounded team and record the same audit and trace
+  side effects as `/v1/agents/run`.
 - `service.py` is the only writer of memory items. Every module that reads or
   writes memory goes through it, so secret refusal, TTL, quota, and audit stay
   in one place.
@@ -336,8 +350,11 @@ Trust rules:
   Cosmos, Search, Foundry, or Key Vault; they use private endpoints.
 - **No deployment path:** no component can run `azd` or change Azure
   resources. A human runs the approved plan.
-- **Not shipped:** per-agent Entra Agent ID tokens, A2A endpoint, OTLP export,
-  and a WORM audit anchor. They are proposals, not claims.
+- **Local-only in v2.0.0:** locally signed per-agent tokens, an A2A-shaped
+  endpoint, and OTLP JSON export run in the API, but live Entra Agent ID,
+  external A2A conformance, and a live collector are not verified.
+- **Not shipped:** a WORM audit anchor, a shared multi-replica idempotency
+  store, and a webhook retry queue.
 
 ## 7. Data flow and data classes
 
@@ -368,7 +385,8 @@ Data classes:
 | Checkpoints | Route, completed hops, handoffs, partial result | Memory or JSON files | Per-user ownership, bounded count |
 | Plans and approvals | Requirement, choices, region, cost, approver | Store plus audit | Second-user approval, hash receipt, never auto-runs |
 | Review runs | Findings, demands, scores, focus | Response plus one audit event | Deterministic, isolated per tenant and user |
-| Secrets | Admin purge token | Environment or Key Vault | Never in memory items, never in logs |
+| Secrets | Admin purge token, webhook signing secret | Environment, Key Vault, or the in-memory webhook registry (shown once) | Never in memory items, never in logs, never in a webhook list response |
+| Identity and replay | Local agent tokens, idempotency keys and cached responses | Process memory | Per-tenant ids, scoped short-lived tokens, 24-hour replay window |
 
 ## 8. Plan approval sequence
 
@@ -407,7 +425,8 @@ sequenceDiagram
 | Tenant isolation | Tenant and user ids on every row and audit scope | Isolation tests across API and swarms | Header trust needs the gateway |
 | Memory safety | Secret refusal, TTL, supersede, forget, export | Service and API tests, golden-set eval 6/6 | No semantic dedupe or contradiction pass yet |
 | Trust evidence | Hash-chained audit, verify endpoint, approval receipts | Audit tests, tamper test | Chain is per store; no WORM anchor |
-| UI confidence | 8 tabs, state kept on tab switch, 70% coverage gate | Vitest suite + browser checks | No full WCAG audit |
+| UI confidence | 9 tabs, state kept on tab switch, 70% coverage gate | Vitest suite + browser checks | No full WCAG audit |
+| Interoperability and ops | SSE trace, idempotent replay, signed webhooks, local agent tokens, A2A-shaped endpoint, OTLP JSON | `tests/test_platform.py`, 66 frontend tests | Live Entra Agent ID, external A2A conformance, real receiver, live collector |
 | Operability | Health, metrics, usage, release checklist | `/healthz`, `/metrics`, `/v1/usage` | Live Azure gates are yours to run |
 
 ## 10. Where to go next
@@ -417,6 +436,7 @@ sequenceDiagram
 | How does each module work inside? | [Low-level design](lld.md) |
 | Which modern agent concepts are real here? | [Agent concepts](agent-concepts.md) |
 | What does the 60-agent architecture swarm say? | [Architecture swarm](../architecture-swarm.md) |
+| How do SSE, A2A, agent identity, webhooks, and OTel export work? | [Agent interoperability and operations](../agent-interop-and-ops.md) |
 | What is planned and not built? | [Architecture next](../architecture-next.md), [Roadmap](../roadmap.md) |
 | Why was a decision made? | [ADR index](../adr/) |
 | What is verified vs not? | [Release checklist](../release-checklist.md) |

@@ -48,6 +48,7 @@ Status: **Now** = next release cycle; **Next** = within two cycles;
 | R18 | Savings dashboard | P6 | ROI inputs are collected by hand | A view that reads `/v1/usage`, tokens, and cost inputs to show cost per 1,000 turns and trend | Live ROI for the buyer | Numbers match the calculator and invoices |
 | R19 | Managed control plane (hosted option) | P6 | Some teams want no operations | Multi-tenant hosted API with the same container, per-tenant audit anchor, billing by metered turns | New revenue line | Tenant isolation and billing tests |
 | R20 | Azure Marketplace listing and private offer | P6 | Enterprise procurement prefers marketplace | Listing with private-plan pricing and terms | Faster procurement | Listed; purchase test in a sandbox subscription |
+| R22 | Agent interoperability and operations pack | P2, P4, P5 | External agents need A2A, operators need SSE traces, idempotent retries, signed webhooks, per-agent identity, and OTel export | **Shipped in v2.0.0 (local):** SSE stream, Idempotency-Key replay guard, signed webhooks, local agent identity tokens, A2A-shaped endpoint and card, OTLP GenAI JSON export, and the Agent ops console tab ([agent-interop-and-ops.md](agent-interop-and-ops.md), ADR 0015) | A caller can stream, retry safely, verify webhooks, identify agents, and export standard traces | Local tests, frontend tests, docs check, and browser check pass. Live Entra Agent ID, external A2A conformance, real webhook receivers, and a live collector are not verified |
 
 ## Not planned
 

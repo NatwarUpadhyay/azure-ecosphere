@@ -285,4 +285,24 @@ class FeatureRunRequest(BaseModel):
     inputs: dict = Field(default_factory=dict, description="Feature inputs. Every feature has honest defaults.")
 
 
+class WebhookCreateRequest(BaseModel):
+    """Body for POST /v1/webhooks: register a signed webhook receiver."""
+
+    url: str = Field(min_length=8, max_length=2048)
+    events: list[str] = Field(min_length=1, max_length=8)
+
+
+class AgentTokenRequest(BaseModel):
+    """Body for POST /v1/agents/identity/token: issue a local agent token."""
+
+    agent: str = Field(min_length=1, max_length=40)
+    ttl_seconds: int | None = Field(default=None, ge=1, le=3600)
+
+
+class AgentTokenVerifyRequest(BaseModel):
+    """Body for POST /v1/agents/identity/verify."""
+
+    token: str = Field(min_length=1, max_length=4096)
+
+
 TurnResponse.model_rebuild()

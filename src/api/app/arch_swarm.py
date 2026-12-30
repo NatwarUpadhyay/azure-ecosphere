@@ -7,8 +7,8 @@ same snapshot gives the same review. A focus string boosts reviewers whose
 discipline, role, finding, or demands match it.
 
 Demand status is honest:
-- "shipped" demands are design docs, diagrams, or console/API features added in
-  v1.9.0. Each one names the file that answers it.
+- "shipped" demands are design docs, diagrams, API routes, or console features
+  delivered in v1.9.0 or v2.0.0. Each one names the file that answers it.
 - "proposed" demands are architecture improvements that are not built yet. They
   are listed only as proposals, with no date and no promise.
 
@@ -59,13 +59,13 @@ _DEMANDS: list[tuple[str, str, str, str, str, str, str]] = [
     ("A21", "Real tokenizer and prompt-cache-friendly context", "Context", "P2", "proposed", "docs/architecture-next.md N19, N27", "Token counts use chars/4 today, and the context layout is not marked as a stable cache prefix."),
     ("A22", "Contradiction detection and semantic dedupe", "Memory", "P1", "proposed", "docs/architecture-next.md N20, N22", "Keyed supersede works; near-duplicates and unkeyed contradictions still need a merge or flag."),
     ("A23", "Episodic session summaries", "Memory", "P1", "proposed", "docs/architecture-next.md N23", "Raw sessions can grow the store; one summary item per session is not written yet."),
-    ("A24", "OpenTelemetry GenAI trace export", "Observability", "P4", "proposed", "docs/architecture/agent-concepts.md", "Traces live in local run records and audit rows; there is no OTLP export with GenAI semantic attributes."),
-    ("A25", "A2A agent-to-agent endpoint", "Protocols", "P2", "proposed", "docs/architecture/agent-concepts.md", "External agents cannot call this team over A2A; only HTTP and MCP tools exist today."),
-    ("A26", "Entra Agent ID and per-agent identity tokens", "Security", "P3", "proposed", "docs/architecture/agent-concepts.md", "Agents share header-trust identity; no per-agent workload identity token is issued or verified."),
-    ("A27", "Idempotency keys and signed webhooks", "Reliability", "P5", "proposed", "docs/architecture-next.md N29, N33", "Repeated writes and run requests are not idempotent, and audit events cannot be pushed to a signed webhook."),
+    ("A24", "OpenTelemetry GenAI trace export", "Observability", "P4", "shipped", "docs/agent-interop-and-ops.md", "Traces need OTLP/HTTP JSON spans with GenAI attribute names and an explicit local-only mode when no collector is set."),
+    ("A25", "A2A agent-to-agent endpoint", "Protocols", "P2", "shipped", "docs/agent-interop-and-ops.md", "External agents need a public agent card and JSON-RPC message/send, message/stream, and tasks/get paths."),
+    ("A26", "Entra Agent ID and per-agent identity tokens", "Security", "P3", "shipped", "docs/agent-interop-and-ops.md", "Each team agent needs a stable identity, blueprint id, scoped token, and a verify path, with live Entra clearly marked not verified."),
+    ("A27", "Idempotency keys and signed webhooks", "Reliability", "P5", "shipped", "docs/agent-interop-and-ops.md", "Repeated mutating calls need an Idempotency-Key replay guard, and selected events need HMAC-signed webhook delivery."),
     ("A28", "Model-graded rubric eval gate", "Evals", "P4", "proposed", "docs/architecture-next.md N59", "Both gates are deterministic golden sets; no LLM-as-judge rubric runs in CI yet."),
     ("A29", "Agent registry in config with versioned rosters", "Agent runtime", "P2", "proposed", "docs/architecture-next.md N11", "The six-agent team and its allow-lists are code constants; they do not load from a versioned registry."),
-    ("A30", "SSE streaming run trace", "Reliability", "P2", "proposed", "docs/architecture-next.md N16", "A team run returns only when finished; a caller cannot watch hops as they happen."),
+    ("A30", "SSE streaming run trace", "Reliability", "P2", "shipped", "docs/agent-interop-and-ops.md", "A team run can stream run.started, agent.step, and run.completed events while the bounded team executes."),
 ]
 
 DEMANDS: list[dict[str, Any]] = [

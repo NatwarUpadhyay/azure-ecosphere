@@ -48,6 +48,13 @@ COUNTERS = (
     "vc_critic_reviews",
     "arch_swarm_runs",
     "arch_agent_reviews",
+    "idempotent_replays",
+    "webhook_deliveries",
+    "webhook_failures",
+    "a2a_messages",
+    "agent_tokens_issued",
+    "otel_exports",
+    "otel_export_failures",
 )
 
 

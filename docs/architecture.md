@@ -1,6 +1,6 @@
 # Ecosphere — Reference Architecture
 
-> This page is the short reference view. For the full design set at v1.9.0, start with the [architecture docs map](#design-doc-map) below or go straight to the [high-level design](architecture/hld.md), the [low-level design](architecture/lld.md), and the [modern agent concepts](architecture/agent-concepts.md).
+> This page is the short reference view. For the full design set at v2.0.0, start with the [architecture docs map](#design-doc-map) below or go straight to the [high-level design](architecture/hld.md), the [low-level design](architecture/lld.md), the [modern agent concepts](architecture/agent-concepts.md), and [agent interoperability and operations](agent-interop-and-ops.md).
 
 ## System context
 
@@ -91,6 +91,8 @@ All three come from the same Bicep with parameter files. `azd` picks the environ
 | [High-level design](architecture/hld.md) | C4 context, container, and component views; run lifecycle; deployment and trust boundaries; data flow; quality attributes. |
 | [Low-level design](architecture/lld.md) | ER model, module dependencies, turn and recall flows, context assembly, orchestration, checkpoints, audit chain, MCP path, approvals, eval gate, error map, gaps. |
 | [Modern agent concepts](architecture/agent-concepts.md) | Which AI agent ideas are shipped, partial, proposed, or not here. |
-| [Architecture swarm](architecture-swarm.md) | The 60-agent review swarm, its 30 demands, API, and console tab. |
+| [Architecture swarm](architecture-swarm.md) | The 60-agent review swarm, its 30 demands (25 shipped, 5 proposed), API, and console tab. |
+| [Agent interoperability and operations](agent-interop-and-ops.md) | SSE trace, idempotency keys, signed webhooks, local agent identities, A2A-shaped endpoint, and OTLP GenAI export, with limits and non-claims. |
 | [Next architecture changes](architecture-next.md) | 60 proposed architecture changes with exit gates. |
 | [ADR 0014](adr/0014-architecture-swarm-and-design-docs.md) | Why the architecture swarm and design-doc pack exist. |
+| [ADR 0015](adr/0015-agent-interop-and-operations.md) | Why the five operation features are local-first and what is not verified. |

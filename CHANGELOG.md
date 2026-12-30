@@ -4,6 +4,58 @@ All notable changes to Ecosphere are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] — 2026-12-30
+
+**Agent interoperability and operations: SSE traces, idempotency keys, signed
+webhooks, per-agent identities, an A2A-shaped endpoint, and OTLP GenAI export.**
+
+- **A30 SSE run trace:** `POST /v1/agents/run/stream` sends `run.started`,
+  `agent.step` per hop, `run.completed` with the full result, or `run.error`.
+  The orchestrator accepts an `on_step` callback, so the trace is live.
+- **A27 Idempotency keys and signed webhooks:** `Idempotency-Key` on mutating
+  `/v1` calls replays the first 2xx response for 24 hours with
+  `Idempotent-Replayed: true`, returns 409 for a different body or an in-flight
+  duplicate, and is counted as `idempotent_replays`. Webhook routes
+  `POST/GET/DELETE /v1/webhooks` and `POST /v1/webhooks/{id}/test` register up
+  to three receivers per user; deliveries carry `X-Ecosphere-Signature:
+  t=<unix>,v1=<hex>` using HMAC-SHA256 over the timestamp and raw body.
+- **A26 Agent identity:** `GET /v1/agents/identities` returns a per-tenant
+  blueprint id and a stable id per team agent. `POST /v1/agents/identity/token`
+  issues a short-lived local HS256 token and `POST /v1/agents/identity/verify`
+  checks signature, issuer, audience, expiry, tenant, user, subject, and
+  blueprint. Entra labels are manifest only; live Entra Agent ID is not
+  verified.
+- **A25 A2A:** `GET /.well-known/agent-card.json` publishes the card and
+  `POST /a2a` handles JSON-RPC `message/send`, `message/stream`, and
+  `tasks/get` over the existing bounded team. This is a working A2A-shaped
+  subset, not a certified implementation; no external A2A client is verified.
+- **A24 OpenTelemetry GenAI export:** every team run records OTLP/HTTP JSON
+  spans with GenAI-style attributes. `GET /v1/observability/genai` returns the
+  payload; `POST /v1/observability/export` sends it to
+  `ECOSPHERE_OTEL_ENDPOINT/v1/traces` when configured, else returns
+  local-only status. A live collector or Azure Monitor export is not verified.
+- **Console:** ninth tab, **Agent ops**, with six live panels: SSE stream,
+  idempotency replay check, signed webhooks, agent identities, A2A card and
+  message, and OTel traces. It keeps state on tab switch.
+- **Architecture swarm:** demands A24, A25, A26, A27, and A30 move from
+  `proposed` to `shipped`; 25 shipped and 5 proposed remain (A21, A22, A23,
+  A28, A29). API paths rise from 31 to 42.
+- **Docs and metadata:** [docs/agent-interop-and-ops.md](docs/agent-interop-and-ops.md),
+  ADR 0015, features F107–F112, roadmap R22, and updates to the HLD, LLD,
+  agent concepts, architecture swarm, README, and release checklist.
+- **Gates:** 355 backend tests (was 341) + 66 frontend tests in 9 files (was
+  53 in 8), 421 total; 112 features (was 106); 15 ADRs (was 14); 42 OpenAPI
+  paths (was 31); memory eval 6/6; planner eval 12/12; docs check; console
+  bundle 102.0 kB JS / 10.3 kB CSS gzip, inside the 110/15 kB budget.
+- **Not verified:** live Microsoft Entra Agent ID provisioning or
+  Entra-issued tokens, external A2A clients or official conformance, a real
+  webhook receiver, a shared multi-replica idempotency store, a live
+  OpenTelemetry collector or Azure Monitor export, live `azd up`, live
+  Foundry/Search/Cosmos calls, failover, cost per 1,000 turns, certifications,
+  and paying customers. Pricing is still proposed; there are zero paying
+  customers.
+- **Release:** https://github.com/NatwarUpadhyay/azure-ecosphere/releases/tag/v2.0.0
+
 ## [1.9.0] — 2026-12-29
 
 **Architecture swarm of 60 agents plus the HLD, LLD, and modern agent concepts pack.**

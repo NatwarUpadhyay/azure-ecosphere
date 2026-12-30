@@ -34,9 +34,9 @@ CAVEAT = (
 # and docs/release-checklist.md keep the public counts in sync).
 PRODUCT_FACTS: dict[str, Any] = {
     "version": __version__,
-    "tests": 341,
-    "features": 106,
-    "adrs": 14,
+    "tests": 355,
+    "features": 112,
+    "adrs": 15,
     "evals": 18,
     "bicep_modules": 12,
     "mcp_tools": 8,
@@ -1209,12 +1209,13 @@ def f_v46(ctx: dict[str, Any], inputs: dict[str, Any]) -> dict[str, Any]:
         {"step": 8, "action": "Open VC swarm and run 50 critics.", "expected": "50 criticisms, 50 ranked features"},
         {"step": 9, "action": "Run a feature such as V01 Evidence ledger.", "expected": "claims, evidence, and honest unverified rows"},
         {"step": 10, "action": "Open Architecture and run 60 architects.", "expected": "60 findings, 30 ranked architecture demands with shipped and proposed marks"},
+        {"step": 11, "action": "Open Agent ops; stream a trace, replay one idempotency key, register a webhook, issue an agent token, send an A2A message, and export OTel traces.", "expected": "SSE steps, replayed run id, one-time webhook secret, verified local token, A2A task, and OTLP JSON or local-only export"},
     ]
     return _result(
-        f"Demo script: {len(steps)} steps from local mode to architecture swarm",
+        f"Demo script: {len(steps)} steps from local mode to agent operations",
         "Every step calls the real API. No recording and no mock.",
         items=steps,
-        metrics={"steps": len(steps), "tabs": 8},
+        metrics={"steps": len(steps), "tabs": 9},
     )
 
 

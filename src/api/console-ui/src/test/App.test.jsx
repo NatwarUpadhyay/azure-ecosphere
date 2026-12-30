@@ -16,6 +16,10 @@ function appRoutes() {
     ["POST", "/v1/vc/critique", makeCritiqueResult()],
     ["GET", "/v1/arch/swarm", makeArchRoster()],
     ["POST", "/v1/arch/review", makeArchReview()],
+    ["GET", "/v1/webhooks", { webhooks: [], events: ["agents.run"] }],
+    ["GET", "/v1/agents/identities", { tenant_id: "contoso", blueprint_id: "bp-1", mode: "local-signed", agents: [{ agent: "memory", name: "Memory agent" }] }],
+    ["GET", "/.well-known/agent-card.json", { name: "Ecosphere", version: "2.0.0", url: "http://127.0.0.1:8000/a2a", capabilities: { streaming: true }, skills: [] }],
+    ["GET", "/v1/observability/genai?limit=5", { mode: "local", endpoint_configured: false, trace_count: 0, span_count: 0 }],
     ["GET", "/v1/memory/audit/verify", { valid: true, events: 0, head: null }],
     [
       "POST",
@@ -35,7 +39,7 @@ function appRoutes() {
 }
 
 describe("App", () => {
-  it("renders eight tabs and switches between demo, team, VC swarm, and architecture", async () => {
+  it("renders nine tabs and switches between demo, team, VC swarm, architecture, and agent ops", async () => {
     const user = userEvent.setup();
     mockFetch(appRoutes());
     render(<App />);
@@ -43,7 +47,7 @@ describe("App", () => {
     expect(screen.getByRole("heading", { level: 1, name: /Memory for Azure AI agents\./ })).toBeInTheDocument();
     await screen.findByText(/api ok · v1\.8\.0 · memory store · deterministic answers/);
     const tabs = Array.from(document.querySelectorAll('.demo .tabs [role="tab"]'));
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["Agent demo", "Agent team", "Memory & audit", "Cloud planner", "Context", "Eval gate", "VC swarm", "Architecture"]);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Agent demo", "Agent team", "Memory & audit", "Cloud planner", "Context", "Eval gate", "VC swarm", "Architecture", "Agent ops"]);
 
     await user.click(screen.getByRole("tab", { name: "VC swarm" }));
     await waitFor(() => expect(document.querySelectorAll(".vc-feature")).toHaveLength(50));
@@ -63,6 +67,11 @@ describe("App", () => {
     await waitFor(() => expect(document.querySelectorAll(".arch-agent")).toHaveLength(60));
     await user.click(screen.getByRole("button", { name: /Run 60 architects/i }));
     await screen.findByText(/60 architecture agents \(21 high severity\)/);
+
+    await user.click(screen.getByRole("tab", { name: "Agent ops" }));
+    await waitFor(() => expect(document.querySelector(".ops-grid")).toBeTruthy());
+    expect(screen.getByRole("button", { name: "Stream trace" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Run twice with key/ })).toHaveLength(1);
 
     await user.click(screen.getByRole("tab", { name: "Agent demo" }));
     expect(screen.getByRole("tab", { name: "Agent demo" })).toHaveAttribute("aria-selected", "true");

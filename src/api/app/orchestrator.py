@@ -440,6 +440,7 @@ def _run_saved(
     knowledge: KnowledgeClient | None,
     run_id: str,
     checkpoint: dict[str, Any] | None,
+    on_step: Callable[[dict[str, Any], str], None] | None = None,
 ) -> dict[str, Any]:
     """Execute or resume one team run. See run_team and resume_team."""
     text = message
@@ -486,6 +487,8 @@ def _run_saved(
                 }
             )
         step["ms"] = int((time.perf_counter() - started) * 1000)
+        if on_step is not None:
+            on_step(dict(step), run_id)
 
     def save(status: str, result: dict[str, Any] | None = None) -> None:
         if checkpoints is None:
@@ -846,8 +849,14 @@ def run_team(
     budget_tokens: int | None = None,
     helper_depth: int = 0,
     checkpoints: Any = None,
+    run_id: str | None = None,
+    on_step: Callable[[dict[str, Any], str], None] | None = None,
 ) -> dict[str, Any]:
-    """Run the agent team on one message and return answer, trace, and handoffs."""
+    """Run the agent team on one message and return answer, trace, and handoffs.
+
+    ``on_step`` is called after each hop with the step record and run id. The
+    SSE and A2A streaming routes use it to push progress while the run is live.
+    """
     text = (message or "").strip()
     if not text:
         raise InvalidMemoryRequest("message must not be empty")
@@ -859,7 +868,8 @@ def run_team(
             "A helper cannot spawn another helper."
         )
     store = checkpoints if checkpoints is not None else InMemoryCheckpointStore()
-    run_id = "run_" + uuid.uuid4().hex[:12]
+    if run_id is None:
+        run_id = "run_" + uuid.uuid4().hex[:12]
     return _run_saved(
         service,
         tenant_id=tenant_id,
@@ -872,6 +882,7 @@ def run_team(
         knowledge=knowledge,
         run_id=run_id,
         checkpoint=None,
+        on_step=on_step,
     )
 
 

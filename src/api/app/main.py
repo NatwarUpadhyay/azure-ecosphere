@@ -30,6 +30,18 @@ Endpoints:
 - POST /v1/vc/features/{id}/run  run one founder feature
 - GET  /v1/arch/swarm        the 60 architecture reviewer agents and the A01-A30 demand map
 - POST /v1/arch/review       run all 60 architecture agents and rank the demands
+- POST /v1/agents/run/stream  SSE trace for a team run (run.started, agent.step, run.completed)
+- GET  /v1/agents/identities per-agent identity manifest (local blueprint ids)
+- POST /v1/agents/identity/token  issue a local signed agent token
+- POST /v1/agents/identity/verify verify a local signed agent token
+- GET  /.well-known/agent-card.json  A2A agent card
+- POST /a2a                  A2A JSON-RPC: message/send, message/stream, tasks/get
+- POST /v1/webhooks          register a signed webhook receiver
+- GET  /v1/webhooks          list webhook receivers (never the secret)
+- DELETE /v1/webhooks/{id}   remove a webhook receiver
+- POST /v1/webhooks/{id}/test send a signed webhook.test delivery
+- GET  /v1/observability/genai OTLP/HTTP JSON trace payload from local runs
+- POST /v1/observability/export export OTLP JSON, or return local-only status
 - POST /v1/evals/run
 - POST /mcp                   Model Context Protocol (MCP) tools for AI tools
 
@@ -41,15 +53,32 @@ mode gets them from the console or curl.
 
 from __future__ import annotations
 
+import asyncio
 import hmac
+import json
 import os
+import queue
+import threading
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
+from .a2a import (
+    A2A_CAVEAT,
+    agent_card,
+    artifact_event,
+    context_id_for,
+    extract_message,
+    jsonrpc_error,
+    status_event,
+    task_from_result,
+    working_task,
+)
+from .agent_identity import AgentIdentityError, AgentIdentityService
 from .answer import build_model_client
 from .checkpoints import CheckpointNotFound, build_checkpoint_store
 from .config import Settings
@@ -57,8 +86,16 @@ from .embeddings import build_embedding_client
 from .evals import run_golden_set
 from .founder_os import FeatureNotFound, feature_catalog, run_feature
 from .harness import run_turn
+from .idempotency import IdempotencyMiddleware
 from .knowledge import build_knowledge_client
 from .mcp import handle_message
+from .otel import OTEL_CAVEAT, TraceStore, export_otlp
+from .webhooks import (
+    EVENTS as WEBHOOK_EVENTS,
+    WEBHOOK_CAVEAT,
+    WebhookError,
+    WebhookRegistry,
+)
 from .orchestrator import (
     SubAgentDepthError,
     ToolNotAllowedError,
@@ -71,6 +108,8 @@ from .orchestrator import (
 from .planner import PlanRequestError
 from .models import (
     AgentRunRequest,
+    AgentTokenRequest,
+    AgentTokenVerifyRequest,
     ArchReviewRequest,
     FeatureRunRequest,
     VCCritiqueRequest,
@@ -95,6 +134,7 @@ from .models import (
     TurnRequest,
     TurnResponse,
     UsageResponse,
+    WebhookCreateRequest,
 )
 from .service import (
     InvalidMemoryRequest,
@@ -109,7 +149,7 @@ from .arch_swarm import run_review as run_arch_review
 from .arch_swarm import swarm_roster as arch_swarm_roster
 from .vc_swarm import run_swarm, swarm_roster
 
-VERSION = "1.9.0"
+VERSION = "2.0.0"
 CONSOLE_DIR = Path(__file__).parent / "console"
 
 # Content Security Policy for the console. The React bundle is built with Vite
@@ -169,6 +209,14 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
         memory = service
     telemetry = memory.telemetry
     checkpoints = build_checkpoint_store(settings.checkpoint_dir)
+    traces = TraceStore()
+    webhooks = WebhookRegistry(timeout=3.0)
+    identities = AgentIdentityService(
+        settings.agent_token_secret or None,
+        entra_tenant_id=settings.entra_tenant_id,
+        blueprint_app_id=settings.entra_blueprint_app_id,
+        default_ttl_seconds=settings.agent_token_ttl_seconds,
+    )
 
     app = FastAPI(
         title="Ecosphere Memory API",
@@ -178,6 +226,10 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
     app.state.service = memory
     app.state.settings = settings
     app.state.checkpoints = checkpoints
+    app.state.traces = traces
+    app.state.webhooks = webhooks
+    app.state.agent_identities = identities
+    app.add_middleware(IdempotencyMiddleware, telemetry=telemetry)
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
@@ -198,6 +250,59 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
     app.state.knowledge = knowledge
     answer_mode = "model" if model is not None else "deterministic"
     embedding_mode = "model" if embedder is not None else "local"
+
+    def dispatch_event(tenant: str, user: str, event: str, data: dict) -> list[dict]:
+        """Best-effort signed webhook delivery; never breaks the API action."""
+        try:
+            deliveries = webhooks.dispatch(tenant_id=tenant, user_id=user, event=event, data=data)
+        except Exception:
+            return []
+        for row in deliveries:
+            key = "webhook_deliveries" if row.get("ok") else "webhook_failures"
+            telemetry.count(key, tenant_id=tenant, user_id=user)
+        return deliveries
+
+    def execute_team(
+        tenant: str,
+        user: str,
+        message: str,
+        *,
+        budget_tokens: int | None = None,
+        helper_depth: int = 0,
+        run_id: str | None = None,
+        on_step=None,
+    ) -> dict:
+        """Run the team, record a local GenAI trace, and fire signed webhooks."""
+        result = run_team(
+            memory,
+            tenant_id=tenant,
+            user_id=user,
+            message=message,
+            model=app.state.model,
+            knowledge=app.state.knowledge,
+            budget_tokens=budget_tokens,
+            helper_depth=helper_depth,
+            checkpoints=checkpoints,
+            run_id=run_id,
+            on_step=on_step,
+        )
+        traces.record(tenant_id=tenant, user_id=user, result=result)
+        dispatch_event(
+            tenant,
+            user,
+            "agents.run",
+            {
+                "run_id": result["run_id"],
+                "route": result["route"],
+                "answer_source": result["answer_source"],
+                "hops": result["hops"],
+                "audit_chain_valid": result["audit_chain_valid"],
+            },
+        )
+        return result
+
+    def sse(event: dict) -> str:
+        return f"event: {event['event']}\ndata: {json.dumps(event, default=str)}\n\n"
 
     def tenant_id(
         x_ecosphere_tenant: str = Header(..., alias="X-Ecosphere-Tenant"),
@@ -227,6 +332,12 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
             "knowledge": "on" if knowledge is not None else "off",
             "checkpoints": "file" if settings.checkpoint_dir else "memory",
             "mcp": "/mcp",
+            "a2a": "/a2a",
+            "a2a_card": "/.well-known/agent-card.json",
+            "otel": "otlp-http" if settings.otel_endpoint else "local",
+            "agent_identity": identities.mode,
+            "idempotency": "Idempotency-Key header",
+            "webhooks": "signed local delivery",
             "limits": {
                 "daily_turn_limit": telemetry.limits.daily_turn_limit,
                 "max_items_per_user": telemetry.limits.max_items_per_user,
@@ -392,21 +503,81 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
     ) -> dict:
         """Run the bounded multi-agent team on one message. No agent deploys anything."""
         try:
-            return run_team(
-                memory,
-                tenant_id=tenant,
-                user_id=user,
-                message=body.message,
-                model=app.state.model,
-                knowledge=app.state.knowledge,
+            return execute_team(
+                tenant,
+                user,
+                body.message,
                 budget_tokens=body.budget_tokens,
                 helper_depth=body.helper_depth,
-                checkpoints=checkpoints,
             )
         except (InvalidMemoryRequest, SubAgentDepthError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except SensitiveContentError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @app.post("/v1/agents/run/stream")
+    async def agents_run_stream(
+        body: AgentRunRequest,
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> StreamingResponse:
+        """Stream one team run as Server-Sent Events while it executes."""
+        run_id = "run_" + uuid.uuid4().hex[:12]
+        events: queue.Queue = queue.Queue()
+
+        def on_step(step: dict, rid: str) -> None:
+            events.put(
+                (
+                    "step",
+                    {
+                        "event": "agent.step",
+                        "run_id": rid,
+                        "agent": step["agent"],
+                        "name": step["name"],
+                        "status": step["status"],
+                        "detail": step["detail"],
+                        "handoff_to": step.get("handoff_to"),
+                    },
+                )
+            )
+
+        def worker() -> None:
+            try:
+                result = execute_team(
+                    tenant,
+                    user,
+                    body.message,
+                    budget_tokens=body.budget_tokens,
+                    helper_depth=body.helper_depth,
+                    run_id=run_id,
+                    on_step=on_step,
+                )
+                events.put(("done", result))
+            except Exception as exc:  # the stream reports the failure as an event
+                events.put(("error", {"detail": str(exc), "type": type(exc).__name__}))
+            finally:
+                events.put(("end", None))
+
+        threading.Thread(target=worker, daemon=True, name="ecosphere-sse").start()
+
+        async def event_stream():
+            yield sse({"event": "run.started", "run_id": run_id, "max_hops": 5})
+            while True:
+                kind, payload = await asyncio.to_thread(events.get)
+                if kind == "end":
+                    break
+                if kind == "step":
+                    yield sse(payload)
+                elif kind == "done":
+                    yield sse({"event": "run.completed", "run_id": run_id, "result": payload})
+                elif kind == "error":
+                    yield sse({"event": "run.error", "run_id": run_id, "detail": payload["detail"]})
+
+        return StreamingResponse(
+            event_stream(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
 
     @app.get("/v1/agents/runs")
     def agents_runs(
@@ -468,9 +639,16 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
     ) -> dict:
         """Turn a plain-English requirement into a deployment plan. Never deploys."""
         try:
-            return memory.plan_cloud(tenant_id=tenant, user_id=user, request=body.request)
+            result = memory.plan_cloud(tenant_id=tenant, user_id=user, request=body.request)
         except (SensitiveContentError, PlanRequestError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+        dispatch_event(
+            tenant,
+            user,
+            "cloud.plan.created",
+            {"plan_hash": result.get("plan_hash"), "region": result.get("region")},
+        )
+        return result
 
     @app.post("/v1/cloud/plan/approve")
     def cloud_plan_approve(
@@ -480,7 +658,7 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
     ) -> dict:
         """Record an approval or rejection for a plan hash. The approver must be a second user."""
         try:
-            return memory.approve_plan(
+            result = memory.approve_plan(
                 tenant_id=tenant,
                 user_id=user,
                 plan_hash=body.plan_hash,
@@ -490,6 +668,13 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
             )
         except InvalidMemoryRequest as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+        dispatch_event(
+            tenant,
+            user,
+            "cloud.plan.approved",
+            {"plan_hash": body.plan_hash, "decision": body.decision, "approver": body.approver},
+        )
+        return result
 
     @app.get("/v1/memory/export", response_model=ExportResponse)
     def export(
@@ -725,7 +910,310 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
         user: str = Depends(user_id),
     ) -> dict:
         """Run all 60 architecture agents on current product state and rank the demands."""
-        return run_arch_review(feature_context(tenant, user), focus=body.focus)
+        result = run_arch_review(feature_context(tenant, user), focus=body.focus)
+        dispatch_event(
+            tenant,
+            user,
+            "arch.swarm.run",
+            {"run_id": result["run_id"], "top_demand": result["top_demands"][0]},
+        )
+        return result
+
+    # -- A2A interoperability -------------------------------------------------
+
+    @app.get("/.well-known/agent-card.json")
+    def a2a_agent_card() -> dict:
+        """Public A2A agent card for this team."""
+        return agent_card(base_url=settings.public_url, version=VERSION)
+
+    @app.post("/a2a")
+    async def a2a_endpoint(
+        request: Request,
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> Response:
+        """A2A-shaped JSON-RPC endpoint: message/send, message/stream, tasks/get."""
+        try:
+            payload = await request.json()
+        except Exception:
+            return JSONResponse(status_code=400, content=jsonrpc_error(None, -32700, "Parse error"))
+        if not isinstance(payload, dict) or payload.get("jsonrpc") != "2.0" or "method" not in payload:
+            return JSONResponse(
+                status_code=400,
+                content=jsonrpc_error(payload.get("id") if isinstance(payload, dict) else None, -32600, "Invalid Request"),
+            )
+        request_id = payload.get("id")
+        method = payload.get("method")
+        params = payload.get("params")
+        telemetry.count("a2a_messages", tenant_id=tenant, user_id=user)
+
+        if method == "message/send":
+            try:
+                text, _message_id = extract_message(params)
+            except ValueError as exc:
+                return JSONResponse(content=jsonrpc_error(request_id, -32602, str(exc)))
+            context_id = context_id_for(tenant_id=tenant, user_id=user, message=text)
+            try:
+                result = execute_team(tenant, user, text)
+            except (InvalidMemoryRequest, SensitiveContentError, SubAgentDepthError) as exc:
+                return JSONResponse(
+                    content={
+                        "jsonrpc": "2.0",
+                        "id": request_id,
+                        "result": {
+                            "kind": "task",
+                            "id": "task_" + uuid.uuid4().hex[:12],
+                            "contextId": context_id,
+                            "status": {
+                                "state": "failed",
+                                "message": {"kind": "message", "role": "agent", "parts": [{"kind": "text", "text": str(exc)}]},
+                            },
+                        },
+                    }
+                )
+            return JSONResponse(content={"jsonrpc": "2.0", "id": request_id, "result": task_from_result(result, context_id=context_id)})
+
+        if method == "message/stream":
+            try:
+                text, _message_id = extract_message(params)
+            except ValueError as exc:
+                return JSONResponse(content=jsonrpc_error(request_id, -32602, str(exc)))
+            context_id = context_id_for(tenant_id=tenant, user_id=user, message=text)
+            run_id = "run_" + uuid.uuid4().hex[:12]
+            events: queue.Queue = queue.Queue()
+
+            def on_step(step: dict, rid: str) -> None:
+                events.put(("step", step))
+
+            def worker() -> None:
+                try:
+                    result = execute_team(tenant, user, text, run_id=run_id, on_step=on_step)
+                    events.put(("done", result))
+                except Exception as exc:
+                    events.put(("error", {"detail": str(exc)}))
+                finally:
+                    events.put(("end", None))
+
+            threading.Thread(target=worker, daemon=True, name="ecosphere-a2a").start()
+
+            def rpc_event(result_event: dict) -> str:
+                return "data: " + json.dumps(
+                    {"jsonrpc": "2.0", "id": request_id, "result": result_event}, default=str
+                ) + "\n\n"
+
+            async def event_stream():
+                yield rpc_event(
+                    status_event(run_id, context_id=context_id, state="working", text="Run started.", final=False)
+                )
+                while True:
+                    kind, item = await asyncio.to_thread(events.get)
+                    if kind == "end":
+                        break
+                    if kind == "step":
+                        yield rpc_event(
+                            status_event(
+                                run_id,
+                                context_id=context_id,
+                                state="working",
+                                text=f"{item['name']}: {item['detail']}",
+                                final=False,
+                            )
+                        )
+                    elif kind == "done":
+                        yield rpc_event(
+                            artifact_event(run_id, context_id=context_id, answer=str(item.get("answer", "")))
+                        )
+                        yield rpc_event(
+                            status_event(
+                                run_id,
+                                context_id=context_id,
+                                state="completed",
+                                text=str(item.get("answer", "")),
+                                final=True,
+                            )
+                        )
+                    elif kind == "error":
+                        yield rpc_event(
+                            status_event(
+                                run_id,
+                                context_id=context_id,
+                                state="failed",
+                                text=item["detail"],
+                                final=True,
+                            )
+                        )
+
+            return StreamingResponse(
+                event_stream(),
+                media_type="text/event-stream",
+                headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+            )
+
+        if method == "tasks/get":
+            task_id = params.get("id") if isinstance(params, dict) else None
+            if not isinstance(task_id, str) or not task_id:
+                return JSONResponse(content=jsonrpc_error(request_id, -32602, "params.id is required."))
+            checkpoint = checkpoints.load(run_id=task_id, tenant_id=tenant, user_id=user)
+            if checkpoint is None:
+                return JSONResponse(content=jsonrpc_error(request_id, -32001, "Task not found."))
+            context_id = context_id_for(
+                tenant_id=tenant, user_id=user, message=str(checkpoint.get("message", ""))
+            )
+            if checkpoint.get("status") == "complete" and checkpoint.get("result"):
+                task = task_from_result(checkpoint["result"], context_id=context_id)
+            else:
+                task = working_task(task_id, context_id=context_id, detail="Run is still in progress.")
+            return JSONResponse(content={"jsonrpc": "2.0", "id": request_id, "result": task})
+
+        return JSONResponse(content=jsonrpc_error(request_id, -32601, f"Method not found: {method}"))
+
+    # -- Per-agent identity tokens -------------------------------------------
+
+    @app.get("/v1/agents/identities")
+    def agents_identities(
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> dict:
+        """Per-agent identity manifest for this tenant (local blueprint ids)."""
+        return identities.identities(tenant)
+
+    @app.post("/v1/agents/identity/token")
+    def agent_identity_token(
+        body: AgentTokenRequest,
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> dict:
+        """Issue a short-lived locally signed token for one team agent."""
+        try:
+            result = identities.issue(
+                tenant_id=tenant, user_id=user, agent=body.agent, ttl_seconds=body.ttl_seconds
+            )
+        except AgentIdentityError as exc:
+            status = 404 if "Unknown" in str(exc) else 400
+            raise HTTPException(status_code=status, detail=str(exc)) from exc
+        telemetry.count("agent_tokens_issued", tenant_id=tenant, user_id=user)
+        return result
+
+    @app.post("/v1/agents/identity/verify")
+    def agent_identity_verify(
+        body: AgentTokenVerifyRequest,
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> dict:
+        """Verify a local agent token for this tenant and user."""
+        return identities.verify(body.token, tenant_id=tenant, user_id=user)
+
+    # -- Signed webhooks -----------------------------------------------------
+
+    @app.post("/v1/webhooks", status_code=201)
+    def create_webhook(
+        body: WebhookCreateRequest,
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> dict:
+        """Register a signed webhook receiver. The secret is returned once."""
+        try:
+            return webhooks.register(tenant_id=tenant, user_id=user, url=body.url, events=body.events)
+        except WebhookError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/v1/webhooks")
+    def list_webhooks(
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> dict:
+        return {
+            "webhooks": webhooks.list(tenant_id=tenant, user_id=user),
+            "events": list(WEBHOOK_EVENTS),
+            "caveat": WEBHOOK_CAVEAT,
+        }
+
+    @app.delete("/v1/webhooks/{webhook_id}")
+    def delete_webhook(
+        webhook_id: str,
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> dict:
+        if not webhooks.delete(tenant_id=tenant, user_id=user, webhook_id=webhook_id):
+            raise HTTPException(status_code=404, detail="Webhook not found.")
+        return {"deleted": True, "id": webhook_id}
+
+    @app.post("/v1/webhooks/{webhook_id}/test")
+    def test_webhook(
+        webhook_id: str,
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> dict:
+        row = webhooks.get(tenant_id=tenant, user_id=user, webhook_id=webhook_id)
+        if row is None:
+            raise HTTPException(status_code=404, detail="Webhook not found.")
+        result = webhooks.deliver(
+            row, "webhook.test", {"message": "Ecosphere signed webhook test", "requested_by": user}
+        )
+        key = "webhook_deliveries" if result["ok"] else "webhook_failures"
+        telemetry.count(key, tenant_id=tenant, user_id=user)
+        return result
+
+    # -- OpenTelemetry GenAI trace export -----------------------------------
+
+    @app.get("/v1/observability/genai")
+    def observability_genai(
+        limit: int = Query(default=10, ge=1, le=100),
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> dict:
+        """Return recent local run traces as an OTLP/HTTP JSON payload."""
+        return traces.view(
+            tenant_id=tenant,
+            user_id=user,
+            limit=limit,
+            endpoint=settings.otel_endpoint,
+            service_name=settings.otel_service_name,
+            version=VERSION,
+        )
+
+    @app.post("/v1/observability/export")
+    def observability_export(
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> dict:
+        """Send OTLP JSON to the configured endpoint, or report local-only mode."""
+        view = traces.view(
+            tenant_id=tenant,
+            user_id=user,
+            limit=100,
+            endpoint=settings.otel_endpoint,
+            service_name=settings.otel_service_name,
+            version=VERSION,
+        )
+        spans = view["span_count"]
+        if spans == 0:
+            return {
+                "exported": False,
+                "spans": 0,
+                "reason": "No agent traces recorded for this user yet.",
+                "caveat": OTEL_CAVEAT,
+            }
+        if not settings.otel_endpoint:
+            return {
+                "exported": False,
+                "spans": spans,
+                "reason": "ECOSPHERE_OTEL_ENDPOINT is not set. Local OTLP JSON only.",
+                "otlp": view["otlp"],
+                "caveat": OTEL_CAVEAT,
+            }
+        try:
+            outcome = export_otlp(view["otlp"], settings.otel_endpoint)
+        except Exception as exc:
+            telemetry.count("otel_export_failures", tenant_id=tenant, user_id=user)
+            return {
+                "exported": False,
+                "spans": spans,
+                "reason": f"{type(exc).__name__}: {exc}",
+                "caveat": OTEL_CAVEAT,
+            }
+        telemetry.count("otel_exports", tenant_id=tenant, user_id=user)
+        return {"exported": True, "spans": spans, "outcome": outcome, "caveat": OTEL_CAVEAT}
 
     @app.post("/v1/evals/run", response_model=EvalRunResponse)
     def evals_run() -> EvalRunResponse:

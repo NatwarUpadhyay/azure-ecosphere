@@ -1,7 +1,7 @@
 # Modern AI agent concepts — what is real in Ecosphere
 
 This page maps the ideas people mean when they say "AI agents" to this
-repository at v1.9.0. Each row has an honest status:
+repository at v2.0.0. Each row has an honest status:
 
 | Status | Meaning |
 | --- | --- |
@@ -31,7 +31,7 @@ flowchart TB
     subgraph iolayer["3. Model and tool I/O"]
         model["Answer seam:<br/>Foundry model or deterministic fallback"]
         tools["Tools:<br/>8 MCP tools, agent tool allow-lists"]
-        mcp["Protocols:<br/>MCP over HTTP JSON-RPC (shipped)<br/>A2A (proposed)"]
+        mcp["Protocols:<br/>MCP over HTTP JSON-RPC (shipped)<br/>A2A-shaped endpoint and card (local subset)"]
     end
 
     subgraph memory["4. Memory and knowledge"]
@@ -43,7 +43,7 @@ flowchart TB
     subgraph proof["5. Proof and operations"]
         evals["Evals:<br/>memory 6/6, planner 12/12"]
         audit["Audit hash chain"]
-        obs["Telemetry and counters:<br/>OTel GenAI export proposed"]
+        obs["Telemetry and counters:<br/>OTLP GenAI JSON export (local)<br/>live collector not verified"]
     end
 
     task --> loop
@@ -169,8 +169,15 @@ per-tenant, per-user SHA-256 hash chain with a verify endpoint; usage counters
 and `/metrics` expose counts; `/healthz` reports store, answer mode, knowledge
 status, checkpoint mode, and version.
 
-**Proposed:** export to OpenTelemetry GenAI semantic conventions (A24) and a
-cost dashboard. Traces today are local records, not OTLP spans.
+**Shipped locally in v2.0.0:** `app/otel.py` turns each team run into
+OTLP/HTTP JSON spans with GenAI-style names and attributes. `GET
+/v1/observability/genai` returns the payload and `POST
+/v1/observability/export` sends it to `ECOSPHERE_OTEL_ENDPOINT/v1/traces`
+when set, otherwise it reports local-only mode.
+
+**Partial:** live export to an OpenTelemetry collector, Azure Monitor, or a
+vendor backend is not verified. Token usage attributes are omitted because no
+token count is measured locally. A cost dashboard is still proposed.
 
 ### 2.10 Durable execution and checkpoints
 
@@ -179,8 +186,14 @@ result). A failed or interrupted run resumes from the last saved hop with the
 same handoffs, via `POST /v1/agents/runs/{run_id}/resume`. Set
 `ECOSPHERE_CHECKPOINT_DIR` to keep checkpoints across restarts.
 
-**Not shipped:** idempotency keys (N29), streaming traces over SSE (A30/N16),
-and bounded retries with a dead-letter path (N15).
+**Shipped locally in v2.0.0:** `Idempotency-Key` replay guard on mutating
+`/v1` routes and an SSE stream at `POST /v1/agents/run/stream`
+(`run.started`, `agent.step`, `run.completed`, `run.error`). Signed webhooks
+push selected events with HMAC-SHA256.
+
+**Not shipped:** bounded retries with a dead-letter path (N15), a shared
+multi-replica idempotency table, a webhook retry queue, and resumable stream
+cursors. Streams and replay keys are single-process local features.
 
 ### 2.11 Plan-and-execute, with a human gate
 
@@ -197,6 +210,41 @@ Current coding agents read repository instruction files. Ecosphere ships
 `AGENTS.md`, `CLAUDE.md`, `llms.txt`, two Agent Skills, and MCP client
 configs, checked by tests. That makes the repo itself agent-readable.
 
+### 2.13 A2A (Agent2Agent) endpoint — partial
+
+`app/a2a.py` and `POST /a2a` publish an agent card at
+`/.well-known/agent-card.json` and handle JSON-RPC `message/send`,
+`message/stream`, and `tasks/get` over the bounded team. The card advertises
+streaming and no push notifications. This is a working A2A-shaped subset.
+
+**Not verified:** no external A2A client and no official conformance suite
+run. Push notification configuration, task cancel, and agent-to-agent
+delegation are not built.
+
+### 2.14 Per-agent identity tokens — local, with Entra Agent ID not verified
+
+`app/agent_identity.py` gives each tenant one deterministic blueprint id and
+each of the six team agents one stable id. `POST /v1/agents/identity/token`
+issues a short-lived HS256 token with subject, agent, tenant, user, blueprint,
+scope, and expiry; `POST /v1/agents/identity/verify` checks it.
+
+**Not verified:** no Microsoft Graph call runs, no Entra Agent ID is
+provisioned, and no Entra-issued token is accepted. Entra tenant and blueprint
+ids in the manifest are labels only. The local token is not an Entra workload
+identity token.
+
+### 2.15 Idempotency keys, signed webhooks, and SSE — local
+
+`app/idempotency.py` replays the first 2xx response for a repeated
+`Idempotency-Key` on mutating `/v1` routes, scoped by tenant, user, method,
+path, and body hash. `app/webhooks.py` signs deliveries with HMAC-SHA256 and
+supports up to three receivers per user. `POST /v1/agents/run/stream` emits
+SSE trace events while the run executes.
+
+**Not verified:** a shared key store for multiple replicas, a real external
+webhook receiver, a retry queue, and resumable streams. See
+[Agent interoperability and operations](../agent-interop-and-ops.md).
+
 ## 3. Recent concepts that are NOT shipped
 
 These are real ideas in the field. They are not implemented here. Some have a
@@ -206,16 +254,16 @@ proposal ID; none has a date.
 | --- | --- | --- |
 | **ReAct loop** | Model reasons, calls a tool, reads the result, repeats until done | **Proposed** (R14). Current harness is fixed-step and calls the model at most once. |
 | **Autonomous multi-step tool loop** | Agent decides its own tool sequence | **Not here.** Tool allow-lists exist, but no model-driven loop. |
-| **A2A (Agent2Agent) protocol** | Open protocol announced by Google in April 2025 and donated to the Linux Foundation in June 2025 for agents to delegate to each other | **Proposed** (A25). No agent card, no A2A endpoint. |
-| **Entra Agent ID** | Microsoft Entra identity objects for AI agents, announced in late 2025, so each agent has its own identity token and policy | **Proposed** (A26). Today: service managed identity plus header-trust tenant and user. |
-| **OpenTelemetry GenAI semantic conventions** | Standard span and attribute names for model calls and agent steps | **Proposed** (A24). Today: local traces, audit rows, counters. |
+| **A2A (Agent2Agent) protocol** | Open protocol announced by Google in April 2025 and donated to the Linux Foundation in June 2025 for agents to delegate to each other | **Partial** (A25). Agent card and `message/send`, `message/stream`, `tasks/get` run locally. No external conformance or push notifications. |
+| **Entra Agent ID** | Microsoft Entra identity objects for AI agents, announced in late 2025, so each agent has its own identity token and policy | **Partial** (A26). Local per-agent ids and signed HS256 tokens. Live Entra Agent ID and Entra-issued tokens are not verified. |
+| **OpenTelemetry GenAI semantic conventions** | Standard span and attribute names for model calls and agent steps | **Partial** (A24). OTLP/HTTP JSON spans with GenAI-style attributes; a live collector export is not verified. |
 | **LLM-as-judge / rubric evals** | A model grades outputs against a rubric | **Proposed** (A28/N59). Today: deterministic golden sets. |
 | **Episodic summarisation** | Summarise a whole session into one memory item | **Proposed** (N23). Today: session and episode types exist without automatic summarisation. |
 | **Semantic dedupe and contradiction detection** | Merge near-duplicates, flag conflicting facts | **Proposed** (N20, N22). Today: keyed supersede only. |
 | **Prompt caching / context caching** | Reuse a stable prompt prefix to cut cost and latency | **Proposed** (N27). Today: no stable-prefix marker. |
 | **Agent registry and versioned roster** | Load agents, tools, and prompts from versioned config | **Proposed** (N11). Today: Python constants. |
-| **Streaming run trace (SSE)** | Push each hop to the client as it happens | **Proposed** (N16). Today: response returns at the end. |
-| **Idempotency keys and signed webhooks** | Safe retries and event push to other systems | **Proposed** (N29, N33). |
+| **Streaming run trace (SSE)** | Push each hop to the client as it happens | **Shipped local** (A30/N16). `POST /v1/agents/run/stream`; not resumable and no multi-replica event bus. |
+| **Idempotency keys and signed webhooks** | Safe retries and event push to other systems | **Shipped local** (A27/N29, N33). Process-local key table and one-attempt HMAC-signed deliveries; no retry queue. |
 | **Sandboxed code execution** | Agent writes and runs code in an isolated sandbox | **Not here.** No code tool exists. |
 | **Computer use** | Agent controls a browser or desktop | **Not here.** |
 | **Model router in the local API** | Pick a model per request by cost or quality | **Partial (Azure design).** The reference architecture names Foundry model router; local code has a single answer seam. |
@@ -223,14 +271,14 @@ proposal ID; none has a date.
 
 ## 4. Protocol and standards status table
 
-| Standard or protocol | What it covers | Status in v1.9.0 | Evidence |
+| Standard or protocol | What it covers | Status in v2.0.0 | Evidence |
 | --- | --- | --- | --- |
 | MCP | Tool and data exposure over JSON-RPC | **Shipped** (server side, 8 tools, HTTP POST `/mcp`) | `app/mcp.py`, `tests/test_mcp.py` |
 | AGENTS.md convention | Repo instructions for coding agents | **Shipped** | `AGENTS.md`, `CLAUDE.md`, `llms.txt`, `tests/test_discoverability.py` |
 | OpenAPI | Tool and API schemas | **Shipped** | `agents/knowledge-agent/ecosphere-tools.openapi.yaml`, `/openapi.json` |
-| A2A | Agent-to-agent delegation and agent cards | **Proposed** | A25 |
-| Entra Agent ID | Per-agent identity and tokens | **Proposed** | A26 |
-| OpenTelemetry GenAI semantic conventions | Standard telemetry for models and agents | **Proposed** | A24 |
+| A2A | Agent-to-agent delegation and agent cards | **Local subset** | `app/a2a.py`, `tests/test_platform.py`; external conformance not verified |
+| Entra Agent ID | Per-agent identity and tokens | **Local tokens only; Entra not verified** | `app/agent_identity.py`, `tests/test_platform.py` |
+| OpenTelemetry GenAI semantic conventions | Standard telemetry for models and agents | **Local OTLP JSON; live export not verified** | `app/otel.py`, `tests/test_platform.py` |
 | OAuth 2.0 / OIDC via API Management | User token validation at the gateway | **Azure template only** | `infra/bicep/`, `SECURITY.md` |
 | SLSA provenance / SBOM | Signed release supply chain | **Proposed** | N60 |
 
@@ -241,7 +289,9 @@ proposal ID; none has a date.
   to the agent role and bounded by allow-lists.
 - That the planner deploys anything. It returns a plan and a receipt; a human
   runs the deployment.
-- That A2A, agent identity tokens, or OTel export exist. They are proposals.
+- That A2A, agent identity tokens, or OTel export are certified or live-verified.
+  Local versions exist, but external A2A conformance, Entra Agent ID, a real
+  webhook receiver, and a live OTel collector are not verified.
 - That cloud cost, failover, live Search/Cosmos, or Foundry calls are proven.
   They are not verified in this repo. See
   [release-checklist.md](../release-checklist.md).
@@ -264,3 +314,8 @@ proposal ID; none has a date.
 | Evals | `src/api/app/evals.py`, `evals/` |
 | VC swarm | `src/api/app/vc_swarm.py` |
 | Architecture swarm | `src/api/app/arch_swarm.py` |
+| A2A card and JSON-RPC | `src/api/app/a2a.py` |
+| Agent identity tokens | `src/api/app/agent_identity.py` |
+| Idempotency keys | `src/api/app/idempotency.py` |
+| Signed webhooks | `src/api/app/webhooks.py` |
+| OTel GenAI traces | `src/api/app/otel.py` |

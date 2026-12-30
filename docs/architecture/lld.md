@@ -1,6 +1,6 @@
 # Low-level design (LLD)
 
-This page is the low-level design of Ecosphere at v1.9.0. It shows data
+This page is the low-level design of Ecosphere at v2.0.0. It shows data
 shapes, module dependencies, and call-level flows for the turn, memory,
 context, multi-agent runtime, checkpoints, audit, MCP, planning, evals, and the
 review swarms. Every diagram maps to code that exists in this repo. Where a
@@ -26,6 +26,11 @@ flowchart TB
     vc["vc_swarm.py"]
     arch["arch_swarm.py"]
     founder["founder_os.py"]
+    idem["idempotency.py"]
+    hooks["webhooks.py"]
+    ident["agent_identity.py"]
+    a2a["a2a.py"]
+    otel["otel.py"]
     audit["audit.py"]
     chain["audit_chain.py"]
     models["models.py"]
@@ -43,6 +48,11 @@ flowchart TB
     main --> vc
     main --> arch
     main --> founder
+    main --> idem
+    main --> hooks
+    main --> ident
+    main --> a2a
+    main --> otel
     harness --> service
     harness --> context
     harness --> answer["answer.py"]
@@ -81,7 +91,7 @@ Rules:
 - `vc_swarm.py` and `arch_swarm.py` are pure read-only reviewers over a
   snapshot; each records one audit event and increments telemetry counters.
 
-## 2. API map (31 paths)
+## 2. API map (42 paths)
 
 | Group | Paths | Auth input |
 | --- | --- | --- |
@@ -94,11 +104,16 @@ Rules:
 | Usage and admin | `GET /v1/usage`, `POST /v1/admin/purge` | tenant and user headers; purge needs admin token |
 | MCP | `POST /mcp` | tenant and user headers |
 | Review swarms | `GET /v1/vc/swarm`, `POST /v1/vc/critique`, `GET /v1/vc/features`, `POST /v1/vc/features/{feature_id}/run`, `GET /v1/arch/swarm`, `POST /v1/arch/review` | tenant and user headers |
+| Streaming and identity | `POST /v1/agents/run/stream`, `GET /v1/agents/identities`, `POST /v1/agents/identity/token`, `POST /v1/agents/identity/verify` | tenant and user headers; `Idempotency-Key` optional on non-stream `/v1` mutations |
+| A2A | `GET /.well-known/agent-card.json`, `POST /a2a` | tenant and user headers on `/a2a`; card is public |
+| Webhooks | `POST /v1/webhooks`, `GET /v1/webhooks`, `DELETE /v1/webhooks/{webhook_id}`, `POST /v1/webhooks/{webhook_id}/test` | tenant and user headers |
+| Observability | `GET /v1/observability/genai`, `POST /v1/observability/export` | tenant and user headers |
 | Evals | `POST /v1/evals/run` | none |
 | Console | `GET /` (static console, outside OpenAPI) | none |
 
-`GET /openapi.json` lists 31 paths (all rows above, including `/healthz`,
-`/metrics`, and `/mcp`). The console root `/` is excluded from the schema.
+`GET /openapi.json` lists 42 paths (all rows above, including `/healthz`,
+`/metrics`, `/mcp`, the A2A card, and `/a2a`). The console root `/` is
+excluded from the schema.
 
 ## 3. Data model
 
@@ -244,7 +259,7 @@ sequenceDiagram
 
 ## 5. Recall scoring and ranking
 
-Score formula in `MemoryService._score` (v1.9.0):
+Score formula in `MemoryService._score` (unchanged in v2.0.0):
 
 ```text
 score = 0.12
@@ -415,8 +430,9 @@ sequenceDiagram
 - In-memory store is the default. Set `ECOSPHERE_CHECKPOINT_DIR` to keep JSON
   checkpoints across API restarts.
 - The checkpoint count is bounded per user (`MAX_CHECKPOINTS_PER_USER`).
-- **Not shipped:** idempotency keys (N29). A duplicate run request is not
-  deduplicated today.
+- An `Idempotency-Key` header on `POST /v1/agents/run` replays the stored
+  response, so a resumed or retried client does not start a second run. The
+  guard is a single-process table; a shared store is needed for replicas.
 
 ## 9. Audit hash chain
 
@@ -539,24 +555,105 @@ flowchart TB
 
 - VC swarm: 50 critics, 50 feature demands `V01`–`V50`.
 - Architecture swarm: 60 agents across 12 disciplines, 30 demands `A01`–`A30`
-  (20 shipped in v1.9.0 docs/code, 10 proposed).
+  (25 shipped in v2.0.0 docs/code, 5 proposed).
 - Both swarms are deterministic, free, testable, and isolated per tenant and
   user. A real model could later rewrite the wording; scores stay stable.
 
-## 14. Error and status map
+## 14. Interoperability and operations flows (v2.0.0)
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant API as /v1/agents/run/stream
+    participant W as Worker thread
+    participant O as AgentOrchestrator
+    participant Q as Queue
+    C->>API: POST AgentRunRequest
+    API-->>C: SSE run.started run_id
+    API->>W: start thread
+    W->>O: run_team on_step callback
+    loop each hop
+        O->>Q: put step
+        API-->>C: SSE agent.step
+    end
+    O-->>W: result
+    W->>Q: put done
+    API-->>C: SSE run.completed result
+```
+
+```mermaid
+flowchart TB
+    call["POST /v1/* mutating request<br/>Idempotency-Key present"] --> read["Read body, hash method + path + body"]
+    read --> look{"Key exists for tenant, user, route?"}
+    look -->|"no, not in flight"| run["Run handler once"]
+    run --> ok{"2xx?"}
+    ok -->|"yes"| store["Store response for 24h"]
+    ok -->|"no"| drop["Do not cache"]
+    look -->|"same body hash"| replay["Replay stored status and body<br/>Idempotent-Replayed: true"]
+    look -->|"different hash"| conflict["409 body conflict"]
+    look -->|"in flight"| busy["409 still in progress"]
+```
+
+```mermaid
+sequenceDiagram
+    participant API as Route handler
+    participant H as WebhookRegistry
+    participant R as Receiver
+    API->>H: dispatch event and data
+    H->>H: build body, timestamp, HMAC-SHA256
+    H->>R: POST with X-Ecosphere-Signature
+    R-->>H: status or error
+    H->>H: update last_delivery
+    H-->>API: delivery result, never raises to caller
+```
+
+```mermaid
+flowchart TB
+    ex["External agent"] --> card["GET /.well-known/agent-card.json"]
+    ex --> rpc["POST /a2a JSON-RPC"]
+    rpc --> send["message/send"]
+    rpc --> stream["message/stream"]
+    rpc --> get["tasks/get"]
+    send --> team["execute_team"]
+    stream --> team
+    team --> ck["Checkpoint store"]
+    get --> ck
+    team --> trace["TraceStore OTLP spans"]
+    team --> hooks["signed agents.run webhooks"]
+```
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant API as /v1/agents/identity
+    participant S as AgentIdentityService
+    C->>API: POST token for agent
+    API->>S: issue HS256 claims
+    S-->>API: token with blueprints and scope
+    API-->>C: token and expiry
+    C->>API: POST verify token
+    API->>S: verify signature, time, tenant, user, subject
+    S-->>API: valid or reason
+    API-->>C: claims or rejection
+```
+
+## 15. Error and status map
 
 | Status | Where | Meaning |
 | --- | --- | --- |
-| 400 | Invalid memory request | Missing or invalid fields |
-| 404 | Unknown feature, run, or checkpoint | Not found or not owned by caller |
+| 400 | Invalid memory request, bad Idempotency-Key, bad webhook URL, or A2A parse error | Missing or invalid fields |
+| 404 | Unknown feature, run, checkpoint, webhook, or agent | Not found or not owned by caller |
+| 409 | Idempotency body conflict or in-flight duplicate | Same key, different body or concurrent call |
 | 409 | Planner approval conflict | Plan already decided or self-approval refused |
 | 422 | Missing identity headers, secret-like content, injection phrase, focus over 200 chars | Request rejected and audited where relevant |
 | 429 | Daily turn limit or item cap | Quota reached; retry after reset or cap change |
 | 503 | Eval files missing | Configure `ECOSPHERE_EVALS_DIR` |
 
-## 15. Known low-level gaps
+## 16. Known low-level gaps
 
-- No idempotency keys on POST routes (N29).
+- Idempotency keys and webhook registrations live in one process with fixed
+  caps (500 keys, three webhooks per user). A shared store is needed for
+  replicas; webhooks have one attempt and no retry queue.
 - No rate limiter; turn limit and item cap only (N30).
 - No pagination cursor on audit or items (N32).
 - No real tokenizer; chars/4 estimate only (N19).
@@ -564,4 +661,9 @@ flowchart TB
 - Checkpoint resume is in-process for the in-memory store; file store is
   needed to survive a restart.
 - Identity headers are trusted unless API Management is in front.
-- Per-agent identity tokens and A2A are not implemented.
+- Local agent tokens are HS256 with a process secret, not Entra-issued tokens.
+  Live Entra Agent ID provisioning and Graph checks are not implemented.
+- A2A is a working subset: no push notification config, no task cancel, no
+  external conformance run. SSE streams are not resumable.
+- OTLP export is tested with a stub transport; a live collector and Azure
+  Monitor export are not verified.

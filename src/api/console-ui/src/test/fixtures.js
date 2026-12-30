@@ -18,7 +18,12 @@ export function mockFetch(routes) {
       const match = typeof pattern === "string" ? url === pattern : pattern.test(url);
       if (match) {
         if (handler instanceof Error) throw handler;
-        if (typeof handler === "function") return jsonReply(handler(url, options));
+        if (typeof handler === "function") {
+          const result = handler(url, options);
+          // Allow a handler to return a raw response-like object (for SSE tests).
+          if (result && typeof result === "object" && typeof result.text === "function" && typeof result.ok === "boolean") return result;
+          return jsonReply(result);
+        }
         return jsonReply(handler);
       }
     }

@@ -53,8 +53,8 @@ def test_roster_has_60_agents_12_disciplines_and_all_30_demands_covered():
 def test_demand_catalog_has_honest_shipped_and_proposed_split_with_real_paths():
     shipped = [row for row in DEMANDS if row["status"] == "shipped"]
     proposed = [row for row in DEMANDS if row["status"] == "proposed"]
-    assert len(shipped) == 20
-    assert len(proposed) == 10
+    assert len(shipped) == 25
+    assert len(proposed) == 5
     assert [row["id"] for row in DEMANDS] == [f"A{i:02d}" for i in range(1, 31)]
     for row in DEMANDS:
         assert row["title"] and row["area"] and row["why"]
@@ -156,8 +156,8 @@ def test_arch_routes_are_in_openapi_and_docs_are_wired():
     paths = client.get("/openapi.json").json()["paths"]
     for path in ("/v1/arch/swarm", "/v1/arch/review"):
         assert path in paths
-    # 29 OpenAPI paths before v1.9.0 plus the two architecture paths.
-    assert len(paths) == 31, sorted(paths)
+    # 31 paths in v1.9.0 plus 11 interoperability, streaming, webhook, and OTel paths.
+    assert len(paths) == 42, sorted(paths)
     hld = (ROOT / "docs/architecture/hld.md").read_text(encoding="utf-8")
     lld = (ROOT / "docs/architecture/lld.md").read_text(encoding="utf-8")
     concepts = (ROOT / "docs/architecture/agent-concepts.md").read_text(encoding="utf-8")
@@ -168,7 +168,7 @@ def test_arch_routes_are_in_openapi_and_docs_are_wired():
         assert marker in lld, marker
     for marker in ("ReAct", "A2A", "Entra Agent ID", "OpenTelemetry GenAI", "LLM-as-judge", "MCP", "Not shipped", "Proposed"):
         assert marker in concepts, marker
-    for marker in ("60 agents", "AR01", "AR60", "A01", "A30", "/v1/arch/review", "Shipped in v1.9.0", "Proposed (10)"):
+    for marker in ("60 agents", "AR01", "AR60", "A01", "A30", "/v1/arch/review", "Shipped in v2.0.0", "Proposed (5)"):
         assert marker in swarm, marker
     assert hld.count("```mermaid") >= 8
     assert lld.count("```mermaid") >= 10

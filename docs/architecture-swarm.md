@@ -1,7 +1,8 @@
 # Architecture swarm — 60 agents, 30 demands
 
-The console has an eighth tab, **Architecture**. Press **Run 60 architects**
-and 60 architecture reviewer agents review the product from live local state.
+The console has a ninth tab, **Architecture** (beside **Agent ops** in v2.0.0).
+Press **Run 60 architects** and 60 architecture reviewer agents review the
+product from live local state.
 Each agent gives one specific finding and demands two items from the
 architecture demand catalog `A01`–`A30`. The swarm ranks the demands by
 weighted demand.
@@ -49,8 +50,8 @@ engine: fast, free, testable, and isolated per tenant and user.
 
 ## Demand catalog A01–A30
 
-**Shipped in v1.9.0 (20):** these point to real docs or code added in this
-release.
+**Shipped in v2.0.0 (25):** A01–A20 shipped in v1.9.0; A24, A25, A26, A27,
+and A30 shipped in v2.0.0. Each points to a real doc or code file.
 
 | ID | Demand | Area | Where |
 | --- | --- | --- | --- |
@@ -75,20 +76,25 @@ release.
 | A19 | Architecture swarm console tab | Console | `src/api/console-ui/src/components/ArchPanel.jsx` |
 | A20 | Architecture docs map and ADR index | Docs | `docs/architecture.md`, `docs/README.md` |
 
-**Proposed (10):** not built. No date and no promise.
+**Proposed (5):** not built. No date and no promise.
 
 | ID | Demand | Area | Source |
 | --- | --- | --- | --- |
 | A21 | Real tokenizer and prompt-cache-friendly context | Context | N19, N27 |
 | A22 | Contradiction detection and semantic dedupe | Memory | N20, N22 |
 | A23 | Episodic session summaries | Memory | N23 |
-| A24 | OpenTelemetry GenAI trace export | Observability | concept gap |
-| A25 | A2A agent-to-agent endpoint | Protocols | concept gap |
-| A26 | Entra Agent ID and per-agent identity tokens | Security | concept gap |
-| A27 | Idempotency keys and signed webhooks | Reliability | N29, N33 |
 | A28 | Model-graded rubric eval gate | Evals | N59, R10 |
 | A29 | Agent registry in config with versioned rosters | Agent runtime | N11 |
-| A30 | SSE streaming run trace | Reliability | N16 |
+
+**Shipped in v2.0.0 (A24–A27, A30):**
+
+| ID | Demand | Area | Where |
+| --- | --- | --- | --- |
+| A24 | OpenTelemetry GenAI trace export | Observability | `src/api/app/otel.py`, `docs/agent-interop-and-ops.md` |
+| A25 | A2A agent-to-agent endpoint | Protocols | `src/api/app/a2a.py`, `docs/agent-interop-and-ops.md` |
+| A26 | Entra Agent ID and per-agent identity tokens | Security | `src/api/app/agent_identity.py`, `docs/agent-interop-and-ops.md` |
+| A27 | Idempotency keys and signed webhooks | Reliability | `src/api/app/idempotency.py`, `src/api/app/webhooks.py`, `docs/agent-interop-and-ops.md` |
+| A30 | SSE streaming run trace | Reliability | `src/api/app/main.py`, `src/api/console-ui/src/components/OpsPanel.jsx` |
 
 ## Ranking
 
@@ -157,8 +163,11 @@ The panel keeps its state when you switch tabs, like every other console panel.
 ## Tests
 
 - `src/api/tests/test_arch_swarm.py`: roster shape, 12 disciplines of 5, all
-  30 demands covered, ranking order, focus boost, audit event and counters,
-  isolation, validation, and release wiring.
+  30 demands covered, the 25 shipped / 5 proposed split, ranking order, focus
+  boost, audit event and counters, isolation, validation, 42 OpenAPI paths,
+  and release wiring.
 - `src/api/console-ui/src/test/ArchPanel.test.jsx`: roster load, run with
   focus, demand list, collapse and expand, error path.
-- Browser check in the release checklist for v1.9.0.
+- Browser check in the release checklist for v2.0.0.
+- `src/api/tests/test_platform.py` and `src/api/console-ui/src/test/OpsPanel.test.jsx`
+  cover the five demands A24, A25, A26, A27, and A30 that shipped in v2.0.0.

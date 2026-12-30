@@ -15,8 +15,8 @@ Ecosphere memory, point them to `skills/ecosphere-memory/SKILL.md`,
 ```bash
 python -m venv .venv && .venv/bin/pip install -r src/api/requirements-dev.txt   # first time only
 make demo        # API + console at http://localhost:8000 (in-memory, no Azure needed)
-make test        # 341 tests (backend) with a 95% branch-coverage gate
-cd src/api/console-ui && npm test  # 53 frontend tests (Vitest + Testing Library)
+make test        # 355 tests (backend) with a 95% branch-coverage gate
+cd src/api/console-ui && npm test  # 66 frontend tests (Vitest + Testing Library)
 make evals       # memory eval gate (6/6) + planner eval gate (12/12)
 make docs        # Mermaid, local links, SVG check
 make console     # npm ci + build + gzip size budget (JS 110 kB, CSS 15 kB)
@@ -30,7 +30,8 @@ MCP endpoint: `POST http://localhost:8000/mcp` with headers
 
 | Path | What lives there |
 | --- | --- |
-| `src/api/app/main.py` | FastAPI routes (23) and security headers |
+| `src/api/app/main.py` | FastAPI routes (42) and security headers; SSE, A2A, identity, webhook, and observability wiring |
+| `src/api/app/idempotency.py`, `webhooks.py`, `agent_identity.py`, `a2a.py`, `otel.py` | `Idempotency-Key` middleware, signed webhook registry, local agent tokens, A2A card/JSON-RPC helpers, OTLP GenAI JSON traces |
 | `src/api/app/orchestrator.py` | Six-agent team: policy, router, memory, context, planner, synthesizer; `GET /v1/agents/team`, `POST /v1/agents/run` |
 | `src/api/app/service.py` | Memory lifecycle: remember, recall (with `consume=False` preview), forget, consolidate, context preview, planner, approval |
 | `src/api/app/harness.py` | One bounded turn: receive → extract → remember → recall → knowledge → answer |
@@ -40,7 +41,7 @@ MCP endpoint: `POST http://localhost:8000/mcp` with headers
 | `src/api/app/mcp.py` | MCP JSON-RPC endpoint, eight tools |
 | `src/api/app/store.py`, `store_cosmos.py` | Store protocol; in-memory and Cosmos DB adapters |
 | `src/api/tests/` | Tests; `test_release.py` enforces version, changelog, checklist, CI content |
-| `src/api/console-ui/` | React 19 + Vite product page and console; built bundle committed in `src/api/app/console/`. Tabs stay mounted once visited; `components/TeamPanel.jsx` is the Agent team tab |
+| `src/api/console-ui/` | React 19 + Vite product page and console; built bundle committed in `src/api/app/console/`. Tabs stay mounted once visited; `components/TeamPanel.jsx` is the Agent team tab and `components/OpsPanel.jsx` is the nine-tab Agent ops tab |
 | `evals/` | Golden sets and runners for memory and planner gates |
 | `infra/bicep/` | Azure reference stack, policy baseline, Defender, dev/stage/prod params |
 | `scripts/` | `check_docs.py`, `load_test.py`, `roi_calculator.py` |
@@ -52,8 +53,10 @@ MCP endpoint: `POST http://localhost:8000/mcp` with headers
    `docs/roadmap.md`. Every new feature needs a pillar (P1–P6), a row in
    `features.md`, and an ROI lever when it saves money or time.
 2. **Be honest.** Live Azure (`azd up`, Foundry, Search, Cosmos vector,
-   failover, cost per 1,000 turns) is **not verified**. Never move 🟡 to ✅
-   without a real run. Never invent prices or customer results.
+   failover, cost per 1,000 turns), live Entra Agent ID, external A2A
+   conformance, real webhook receivers, and a live OpenTelemetry collector are
+   **not verified**. Never move 🟡 to ✅ without a real run. Never invent prices
+   or customer results.
 3. **Never store or print secrets or tokens.** `looks_sensitive` refuses
    secret-like input; keep it that way. Do not write tokens into files or
    commits.

@@ -1,36 +1,37 @@
-# Ecosphere — Release checklist (v1.9.0)
+# Ecosphere — Release checklist (v2.0.0)
 
 This is the go/no-go list for releasing Ecosphere. It separates two questions:
 
 1. **Is the open-source release ready?** (code, docs, tests, diagrams, package
-   version, changelog) — checked here for v1.9.0.
+   version, changelog) — checked here for v2.0.0.
 2. **Is your cloud deployment ready?** (live Azure, live Foundry/Search/Cosmos,
    failover, cost) — needs your Azure subscription; run the steps below before
    you call it production.
 
 ## 1. Open-source release gates (verified locally, run in CI)
 
-| Gate | Command | Result for v1.9.0 |
+| Gate | Command | Result for v2.0.0 |
 | --- | --- | --- |
-| Unit + API tests | `(cd src/api && coverage run --branch --source=app -m pytest -q && coverage report --skip-empty --fail-under=95)` | 341 passed, 98% branch coverage |
+| Unit + API tests | `(cd src/api && coverage run --branch --source=app -m pytest -q && coverage report --skip-empty --fail-under=95)` | 355 passed, 97% branch coverage |
 | Eval gate | `python evals/run_evals.py` | PASS — 6/6, recall accuracy 1.00, stale violations 0 |
 | Planner eval gate | `python evals/run_planner_evals.py` | PASS — 12/12 (compute, storage, region, policy flags, refusals) |
 | Multi-agent team | `pytest -q tests/test_orchestrator.py` and the Agent team tab | 13 tests pass: roster, routes (memory, plan, blocked), hop budget ≤ 5, handoffs, injection refusal, secret refusal, audit event and counters, per-user isolation, tight budget |
 | Agent runtime (N6–N10) | `pytest -q tests/test_agent_runtime.py` and the Agent team tab | 18 tests pass: model synthesis with a fake model, fallback to `warn`, blocked-route skip, parallel fan-out timing and order, file checkpoint crash-and-resume, HTTP runs list/resume, helper depth 1 and recursion refusal, tool allow-list denial, unknown agent/tool, tool-check endpoint |
-| Frontend unit tests | `cd src/api/console-ui && npm run test:coverage` | 53 passed in 8 files; Vitest + Testing Library + jsdom; 70% thresholds for statements, branches, functions, lines; all 8 panels including Architecture, landing, pitch sections, API client, app tabs |
+| Interoperability and operations (A24–A27, A30) | `pytest -q tests/test_platform.py` and the Agent ops tab | 14 tests pass: idempotency replay/conflict/validation, webhook signing/filter/delivery/limits/isolation, local agent tokens and expiry, A2A card/send/stream/tasks-get/errors, SSE started/step/completed/error, OTLP trace shape and export success/failure/local-only |
+| Frontend unit tests | `cd src/api/console-ui && npm run test:coverage` | 66 passed in 9 files; Vitest + Testing Library + jsdom; 70% thresholds for statements, branches, functions, lines; all 9 panels including Architecture and Agent ops, landing, pitch sections, API client, app tabs |
 | Pitch and pricing surface | `pytest -q tests/test_release.py` and the landing page | pitch, customers, pricing tiers, 7-step agent loop, tool loop marked R14, fork guide and ATS keywords; pricing page states it is unvalidated with zero paying customers |
-| Architecture swarm | `pytest -q tests/test_arch_swarm.py` and the Architecture tab | 7 tests pass: 60 agents in 12 disciplines of 5 cover all 30 demands, 20 shipped / 10 proposed split, shipped paths exist, ranking order, focus boost, audit `arch.swarm.run` and counters, isolation, validation, 31 OpenAPI paths, docs and panel wiring |
+| Architecture swarm | `pytest -q tests/test_arch_swarm.py` and the Architecture tab | 7 tests pass: 60 agents in 12 disciplines of 5 cover all 30 demands, 25 shipped / 5 proposed split, shipped paths exist, ranking order, focus boost, audit `arch.swarm.run` and counters, isolation, validation, 42 OpenAPI paths, docs and panel wiring |
 | VC swarm and founder features | `pytest -q tests/test_vc_swarm.py` and the VC swarm tab | 17 tests pass: 50 critics cover all 50 features, ranked critique, focus boost, audit `vc.swarm.run` and counters, isolation, all 50 feature runs, bad-input fallback, 404 unknown feature, pricing/quotes/ROI math, residency guard, redaction, memory scans, portability export/import, approval queue, policy lint, eval gate, trace export, rate-limit simulation, OpenAPI/version |
 | Context packet | `POST /v1/memory/context` via the Context tab or tests | budget bar, dropped item with reason, hash changes with budget, read-only + audited (covered by `tests/test_context_packet.py`) |
-| Docs check | `python scripts/check_docs.py` | 32 Mermaid diagrams, 287 local links, 3 SVG assets — ok |
+| Docs check | `python scripts/check_docs.py` | 41 Mermaid diagrams, 300 local links, 3 SVG assets — ok |
 | ROI calculator | `python -m pytest src/api/tests/test_roi_calculator.py -q` | 8 passed — formulas, clamps, cost side, zero-cost and negative-net cases |
-| Docs coverage | `docs/features.md`, `docs/roadmap.md`, `docs/vision-and-goals.md`, `docs/roi-model.md`, `docs/founder-brief.md` | every shipped feature has a row (F1–F106); every roadmap item has an ID and exit gate; N6–N10 and R17–R21 marked shipped |
+| Docs coverage | `docs/features.md`, `docs/roadmap.md`, `docs/vision-and-goals.md`, `docs/roi-model.md`, `docs/founder-brief.md` | every shipped feature has a row (F1–F112); every roadmap item has an ID and exit gate; N6–N10, R17–R22 marked shipped |
 | Agent-readable assets | `pytest -q tests/test_discoverability.py` | 8 passed — llms.txt links resolve, AGENTS.md commands, skills, MCP config JSON, compose path, Makefile tabs |
 | One-command start | `docker compose up --build` (needs Docker) | not run in this environment; `compose.yaml` build path and Dockerfile checked by the test above |
 | Bicep compile | `bicep build infra/bicep/main.bicep --stdout > /dev/null` (plus policy, Defender, and `build-params` for dev/stage/prod) | 0 errors |
-| Version consistency | `pytest -q tests/test_release.py` | API, package, console, OpenAPI spec, and `azure.yaml` all report 1.9.0 |
-| Console build and size budget | `cd src/api/console-ui && npm ci && npm run build && npm run budget` | JS 97.8 kB / 110 kB gzip, CSS 10.0 kB / 15 kB gzip |
-| Console in a browser | open `/`, check the Pitch, Customers, Pricing, Agent loop, and For students sections; Architecture tab: run 60 architects, check verdict, 30 ranked demands with shipped/proposed pills and doc paths, run with focus `A25`, collapse and expand agents; then the VC swarm tab: run 50 critics, check verdict and ranked 50 features, run a feature and read its result, click a critic demand chip; Agent team tab: run plan with helper, check answer-source and parallel pills, load saved run from checkpoints, test allowed and denied tool calls, copy answer; other tabs keep state | checked in a real browser on v1.9.0 |
+| Version consistency | `pytest -q tests/test_release.py` | API, package, console, OpenAPI spec, and `azure.yaml` all report 2.0.0 |
+| Console build and size budget | `cd src/api/console-ui && npm ci && npm run build && npm run budget` | JS 102.0 kB / 110 kB gzip, CSS 10.3 kB / 15 kB gzip |
+| Console in a browser | open `/`, check the Pitch, Customers, Pricing, Agent loop, and For students sections; Agent ops tab: stream a trace, replay one idempotency key twice, register and test a webhook, issue and verify an agent token, load the A2A card and send a message, load and export OTel traces; check idle, running, success, local-only, and error states; Architecture tab: run 60 architects, see 25 shipped / 5 proposed demands; other tabs keep state | checked in a real browser on v2.0.0 |
 | Repo hygiene | CONTRIBUTING, CODE_OF_CONDUCT, issue and PR templates, CODEOWNERS, Dependabot, `.editorconfig`, docs index | present |
 | Secrets | no token or key in the tree; `.env` ignored | checked |
 
@@ -41,7 +42,7 @@ pull request.
 
 ## 2. Cloud deployment gates (yours to run before production)
 
-These are **not verified** in the v1.9.0 release because no Azure credentials
+These are **not verified** in the v2.0.0 release because no Azure credentials
 were available. Run them in your subscription and record the results.
 
 - [ ] `azd auth login`, `azd env new ecosphere-dev`, `azd up` succeeds.
@@ -58,6 +59,15 @@ were available. Run them in your subscription and record the results.
       `allowPublicDataAccess = false`) blocks public data access.
 - [ ] API Management gateway validates Entra ID tokens, injects tenant/user
       headers, and enforces rate limits.
+- [ ] Agent interoperability and operations on Azure: stream
+      `POST /v1/agents/run/stream` through Front Door and API Management with
+      buffering off; check an `Idempotency-Key` replay across two API replicas
+      (a shared key table or gateway rule is required); deliver a signed
+      webhook to a real HTTPS receiver and verify the HMAC; provision Entra
+      Agent ID blueprint and agent identities in the tenant and verify an
+      Entra-issued token (local HS256 tokens are not enough); run an external
+      A2A client against `/a2a`; export OTLP traces to a real collector or
+      Azure Monitor and confirm spans arrive.
 - [ ] Purge job (`deployPurgeJob = true`) runs and logs HTTP 200.
 - [ ] Restore drill from `docs/continuity.md`; record the measured RTO (target
       ≤ 1 hour) in the runbook.
@@ -105,13 +115,17 @@ were available. Run them in your subscription and record the results.
 
 | Version | Status |
 | --- | --- |
-| 1.6.x | Supported — current release |
+| 2.0.x | Supported — current release |
+| 1.9.x | Supported — security and bug fixes only |
+| 1.8.x | Supported — security and bug fixes only |
+| 1.7.x | Supported — security and bug fixes only |
+| 1.6.x | Supported — security and bug fixes only |
 | 1.5.x | Supported — security and bug fixes only |
 | 1.4.x | Supported — security and bug fixes only |
 | 1.3.x | Supported — security and bug fixes only |
 | 1.2.x | Supported — security and bug fixes only |
 | 1.1.x | Supported — security and bug fixes only |
 | 1.0.x | Supported — security and bug fixes only |
-| < 1.0.0 | Not supported — update to 1.6.x |
+| < 1.0.0 | Not supported — update to 2.0.x |
 
 Report a vulnerability privately (see [SECURITY.md](../SECURITY.md)).
