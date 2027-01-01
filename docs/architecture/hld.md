@@ -427,7 +427,7 @@ sequenceDiagram
 | Memory safety | Secret refusal, TTL, supersede, forget, export | Service and API tests, golden-set eval 6/6 | No semantic dedupe or contradiction pass yet |
 | Trust evidence | Hash-chained audit, verify endpoint, approval receipts | Audit tests, tamper test | Chain is per store; no WORM anchor |
 | UI confidence | 9 tabs, state kept on tab switch, 70% coverage gate | Vitest suite + browser checks | No full WCAG audit |
-| Interoperability and ops | SSE trace, idempotent replay, signed webhooks, local agent tokens, A2A-shaped endpoint, OTLP JSON | `tests/test_platform.py`, 70 frontend tests | Live Entra Agent ID, external A2A conformance, real receiver, live collector |
+| Interoperability and ops | SSE trace, idempotent replay, signed webhooks, local agent tokens, A2A-shaped endpoint, OTLP JSON | `tests/test_platform.py`, 71 frontend tests | Live Entra Agent ID, external A2A conformance, real receiver, live collector |
 | Operability | Health, metrics, usage, release checklist | `/healthz`, `/metrics`, `/v1/usage` | Live Azure gates are yours to run |
 
 ## 10. Where to go next

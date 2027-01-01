@@ -34,19 +34,24 @@ def test_catalog_lists_labs_scenarios_exam_facts_and_hides_answers():
     assert response.status_code == 200
     data = response.json()
     assert data["version"]
-    assert len(LABS) == 10
-    assert len(data["labs"]) == 10
-    assert [lab["id"] for lab in data["labs"]] == [f"L{i:02d}" for i in range(1, 11)]
+    assert len(LABS) == 15
+    assert len(data["labs"]) == 15
+    assert [lab["id"] for lab in data["labs"]] == [f"L{i:02d}" for i in range(1, 16)]
     assert sum(1 for lab in data["labs"] if lab["type"] == "hands-on") == 5
-    assert sum(1 for lab in data["labs"] if lab["type"] == "drill") == 5
+    assert sum(1 for lab in data["labs"] if lab["type"] == "drill") == 10
     for lab in data["labs"]:
         assert lab["title"] and lab["exam"] and lab["domain"] and lab["summary"] and lab["doc"]
+        assert lab["track"] in ("AZ-305", "AZ-104")
         assert lab["minutes"] >= 1 and len(lab["steps"]) >= 1
         assert "answer" not in lab
         assert "verify" not in lab
         if lab["type"] == "drill":
             assert len(lab["options"]) >= 2
             assert all(option["id"] and option["label"] for option in lab["options"])
+    az104 = [lab for lab in data["labs"] if lab["track"] == "AZ-104"]
+    assert [lab["id"] for lab in az104] == ["L11", "L12", "L13", "L14", "L15"]
+    assert all(lab["type"] == "drill" and "AZ-104" in lab["exam"] for lab in az104)
+    assert all(lab["track"] == "AZ-305" for lab in LABS[:10])
     # The answer key stays in the module, not on the wire.
     for option in LAB_BY_ID["L06"]["options"]:
         assert option["id"] in ("lrs", "zrs", "grs", "gzrs")
@@ -75,7 +80,7 @@ def test_catalog_lists_labs_scenarios_exam_facts_and_hides_answers():
 def test_learn_routes_are_in_openapi():
     client = make_client()
     paths = client.get("/openapi.json").json()["paths"]
-    for path in ("/v1/learn", "/v1/learn/labs/{lab_id}/run", "/v1/learn/simulate"):
+    for path in ("/v1/learn", "/v1/learn/progress", "/v1/learn/labs/{lab_id}/run", "/v1/learn/simulate"):
         assert path in paths
 
 
@@ -201,6 +206,85 @@ def test_drill_labs_grade_answers_and_reject_bad_input():
     assert "Unknown lab" in not_found.json()["detail"]
     unknown_scenario = client.post("/v1/learn/simulate", headers=HEADERS, json={"scenario": "nope"})
     assert unknown_scenario.status_code == 404
+
+
+# --- Weak-area tracker --------------------------------------------------------
+
+
+def test_progress_tracker_starts_empty_and_recommends_the_first_lab():
+    client = make_client()
+    response = client.get("/v1/learn/progress", headers=HEADERS)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["labs_total"] == 15
+    assert data["labs_attempted"] == 0
+    assert data["labs_passed"] == 0
+    assert data["pass_rate_pct"] == 0
+    assert data["weak_areas"] == []
+    assert data["untried_labs"] == [f"L{i:02d}" for i in range(1, 16)]
+    assert data["next_lab"] == "L01"
+    assert "No labs tried yet" in data["summary"]
+    assert "not synced to Azure" in data["caveat"]
+    assert len(data["areas"]) == 9
+    assert all(area["status"] == "not_started" for area in data["areas"])
+    assert {track["track"]: track["labs_total"] for track in data["tracks"]} == {"AZ-104": 5, "AZ-305": 10}
+
+
+def test_progress_tracker_marks_weak_areas_and_clears_them_after_a_pass():
+    client = make_client()
+    wrong = "owner"  # L11 correct answer is contrib
+    assert run_lab(client, "L11", answer=wrong)["passed"] is False
+    failed = client.get("/v1/learn/progress", headers=HEADERS).json()
+    assert failed["labs_attempted"] == 1
+    assert failed["labs_passed"] == 0
+    assert failed["pass_rate_pct"] == 0
+    assert len(failed["weak_areas"]) == 1
+    weak = failed["weak_areas"][0]
+    assert weak["track"] == "AZ-104"
+    assert weak["domain"] == "Manage Azure identities and governance"
+    assert weak["status"] == "weak" and weak["retry_lab"] == "L11"
+    assert weak["attempts"] == 1 and weak["last_passed"] is False
+    assert failed["next_lab"] == "L11"
+    assert "L11" not in failed["untried_labs"]
+    az104 = next(track for track in failed["tracks"] if track["track"] == "AZ-104")
+    assert az104 == {"track": "AZ-104", "labs_total": 5, "labs_attempted": 1, "labs_passed": 0}
+
+    passed = run_lab(client, "L11", answer="contrib")
+    assert passed["passed"] is True and passed["track"] == "AZ-104"
+    cleared = client.get("/v1/learn/progress", headers=HEADERS).json()
+    assert cleared["labs_attempted"] == 1
+    assert cleared["labs_passed"] == 1
+    assert cleared["pass_rate_pct"] == 100
+    assert cleared["weak_areas"] == []
+    assert cleared["next_lab"] == "L01"
+    assert "1 of 15 labs passed" in cleared["summary"]
+    area = next(area for area in cleared["areas"] if area["domain"] == "Manage Azure identities and governance")
+    assert area["status"] == "strong" and area["attempts"] == 2 and area["retry_lab"] is None
+
+
+def test_progress_tracker_flags_partial_domains_and_ignores_bad_events():
+    service = MemoryService(InMemoryStore())
+    client = TestClient(create_app(service=service))
+    assert run_lab(client, "L01")["passed"] is False
+    client.post("/v1/memory/remember", headers=HEADERS, json={"type": "profile", "content": "User prefers EUR currency."})
+    assert run_lab(client, "L01")["passed"] is True
+    partial = client.get("/v1/learn/progress", headers=HEADERS).json()
+    area = next(area for area in partial["areas"] if area["domain"] == "Design data storage solutions")
+    assert area["labs_total"] == 2
+    assert area["labs_attempted"] == 1 and area["labs_passed"] == 1
+    assert area["status"] == "weak" and area["retry_lab"] == "L02"
+    assert [weak["domain"] for weak in partial["weak_areas"]] == ["Design data storage solutions"]
+    assert partial["next_lab"] == "L02"
+
+    # An unknown lab id in an old event is ignored and does not break the tracker.
+    service.audit.record(
+        "learn.lab.run", tenant_id="contoso", user_id="u_482", lab_id="L99", kind="drill", passed=True, score=100
+    )
+    same = client.get("/v1/learn/progress", headers=HEADERS).json()
+    assert same["labs_attempted"] == partial["labs_attempted"]
+    assert same["labs_passed"] == partial["labs_passed"]
+    assert client.get("/v1/learn/progress", headers=OTHER).json()["labs_attempted"] == 0
+    assert client.get("/v1/learn/progress").status_code == 422
 
 
 # --- Simulator ----------------------------------------------------------------

@@ -31,6 +31,7 @@ Endpoints:
 - GET  /v1/arch/swarm        the 60 architecture reviewer agents and the A01-A30 demand map
 - POST /v1/arch/review       run all 60 architecture agents and rank the demands
 - GET  /v1/learn             learning labs, exam tracks, simulator scenarios, and cost assumptions
+- GET  /v1/learn/progress    weak areas, pass counts, and the next lab from local lab results
 - POST /v1/learn/labs/{id}/run  check a hands-on lab or grade a design drill
 - POST /v1/learn/simulate    review a setup: findings, better alternatives, modeled cost, sales summary
 - POST /v1/agents/run/stream  SSE trace for a team run (run.started, agent.step, run.completed)
@@ -95,6 +96,7 @@ from .learn import (
     LearnLabInputError,
     LearnLabNotFound,
     LearnScenarioNotFound,
+    lab_progress,
     learn_catalog,
     run_lab,
     run_simulation,
@@ -936,6 +938,14 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
     def learn_catalog_route() -> dict:
         """Return the learning labs, exam tracks, simulator scenarios, and cost assumptions."""
         return learn_catalog()
+
+    @app.get("/v1/learn/progress")
+    def learn_progress_route(
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> dict:
+        """Return the weak-area tracker for this user from local lab results."""
+        return lab_progress(feature_context(tenant, user))
 
     @app.post("/v1/learn/labs/{lab_id}/run")
     def learn_lab_run(

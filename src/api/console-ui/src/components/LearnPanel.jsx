@@ -12,6 +12,7 @@ export default function LearnPanel({ tenant, user, showToast }) {
   const [scenario, setScenario] = useState("startup-pilot");
   const [sim, setSim] = useState(null);
   const [simRunning, setSimRunning] = useState(false);
+  const [progress, setProgress] = useState(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -28,9 +29,22 @@ export default function LearnPanel({ tenant, user, showToast }) {
     };
   }, [tenant, user]);
 
+  useEffect(() => {
+    let alive = true;
+    api("/v1/learn/progress", { tenant, user })
+      .then((data) => {
+        if (alive) setProgress(data);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [tenant, user]);
+
   const labs = (catalog && catalog.labs) || [];
   const scenarios = (catalog && catalog.scenarios) || [];
   const lab = labs.find((item) => item.id === labId) || labs[0];
+  const trackNames = [...new Set(labs.map((item) => item.track || "AZ-305"))];
   const findings = (sim && sim.findings) || [];
   const alternatives = (sim && sim.alternatives) || [];
 
@@ -46,6 +60,11 @@ export default function LearnPanel({ tenant, user, showToast }) {
         body: { answer: answer.trim() },
       });
       setLabResult(data);
+      try {
+        setProgress(await api("/v1/learn/progress", { tenant, user }));
+      } catch {
+        // Keep the lab result when the tracker refresh fails.
+      }
       showToast(data.passed ? `${lab.id} passed` : `${lab.id} needs another try`, data.passed ? "ok" : "error");
     } catch (err) {
       setError(err.message);
@@ -82,11 +101,64 @@ export default function LearnPanel({ tenant, user, showToast }) {
           alternatives, and modeled cost. No live Azure check and no quote.
         </p>
         <div className="plan-pills vc-stats">
-          <span className="pill">{labs.length || 10} labs</span>
+          <span className="pill">{labs.length || 15} labs</span>
           <span className="pill">{scenarios.length || 4} scenarios</span>
           <span className="pill pill-warn">modeled cost, not a quote</span>
         </div>
       </div>
+
+      {progress && (
+        <div className="card plan-summary" data-reveal id="learn-progress">
+          <div className="card-head">
+            <div>
+              <span className="plan-area">Weak-area tracker</span>
+              <h3>
+                {progress.labs_passed} of {progress.labs_total} labs passed
+              </h3>
+            </div>
+            <div className="plan-pills">
+              <span className="pill">{progress.labs_attempted} attempted</span>
+              <span className="pill">{progress.pass_rate_pct}% pass rate</span>
+              <span className={progress.weak_areas.length > 0 ? "pill pill-warn" : "pill pill-ok"}>
+                {progress.weak_areas.length} weak area(s)
+              </span>
+            </div>
+          </div>
+          {progress.weak_areas.length > 0 ? (
+            <ul className="plan-list">
+              {progress.weak_areas.map((area) => (
+                <li key={area.track + area.domain}>
+                  <span>
+                    <strong>{area.domain}</strong> ({area.track}): {area.labs_passed}/{area.labs_total} labs passed ·{" "}
+                    {area.attempts} attempt(s)
+                  </span>
+                  {area.retry_lab && (
+                    <button
+                      type="button"
+                      className="btn ghost small"
+                      onClick={() => {
+                        setLabId(area.retry_lab);
+                        setLabResult(null);
+                        setAnswer("");
+                      }}
+                    >
+                      Retry {area.retry_lab}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="hint">{progress.summary}</p>
+          )}
+          {progress.next_lab && (
+            <p className="hint">
+              Next lab: <strong>{progress.next_lab}</strong>
+            </p>
+          )}
+          <p className="plan-caveat">{progress.caveat}</p>
+        </div>
+      )}
 
       {error && (
         <p className="planner-error" role="alert">
@@ -97,23 +169,30 @@ export default function LearnPanel({ tenant, user, showToast }) {
       <div className="vc-section-head" data-reveal>
         <span className="eyebrow">Hands-on labs</span>
         <h3>{lab ? `${lab.id} · ${lab.title}` : "Labs"}</h3>
-        <div className="chips">
-          {labs.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="chip"
-              aria-pressed={lab && item.id === lab.id}
-              onClick={() => {
-                setLabId(item.id);
-                setLabResult(null);
-                setAnswer("");
-              }}
-            >
-              {item.id} {item.title}
-            </button>
-          ))}
-        </div>
+        {trackNames.map((track) => (
+          <div key={track} className="chips-row">
+            <span className="chips-label">{track === "AZ-104" ? "AZ-104 prerequisite" : track}</span>
+            <div className="chips">
+              {labs
+                .filter((item) => (item.track || "AZ-305") === track)
+                .map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="chip"
+                    aria-pressed={lab && item.id === lab.id}
+                    onClick={() => {
+                      setLabId(item.id);
+                      setLabResult(null);
+                      setAnswer("");
+                    }}
+                  >
+                    {item.id} {item.title}
+                  </button>
+                ))}
+            </div>
+          </div>
+        ))}
         {lab && (
           <>
             <p className="hint">{lab.summary}</p>

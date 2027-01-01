@@ -1,11 +1,15 @@
 # Learning labs and setup simulator (AZ-304 / AZ-305 study mode)
 
 Ecosphere includes a study mode for Azure design exams and for sales
-conversations. It has two parts:
+conversations. It has three parts:
 
-1. **Ten hands-on labs.** Five check real local state (memory, audit, secret
-   refusal, plan approval). Five are graded design drills.
-2. **A setup simulator.** It reviews a deployment setup and returns findings
+1. **Fifteen labs.** Five check real local state (memory, audit, secret
+   refusal, plan approval). Ten are graded design drills: five for the AZ-305
+   domains and five **AZ-104 prerequisite** labs (L11–L15).
+2. **A weak-area tracker.** `GET /v1/learn/progress` reads your local lab
+   results and lists the exam domains where you have tried a lab but have not
+   passed every lab yet. It also names the next lab to try.
+3. **A setup simulator.** It reviews a deployment setup and returns findings
    (vulnerabilities and gaps), better alternative settings, a modeled cost
    change, and a sales summary.
 
@@ -58,10 +62,45 @@ curl -s -X POST $API/v1/learn/simulate \
 | L08 Identity without secrets | drill | Identity, governance, monitoring | Choose managed identity plus RBAC and Key Vault over connection strings or keys. |
 | L09 Cap cost for a public demo | drill | Identity, governance, monitoring | Choose turn limits, item caps, replica caps, and scale to zero. |
 | L10 Right-size a pilot on a budget | drill | Infrastructure | Choose serverless model, scale-to-zero, LRS, and search off when no failure requirement exists. |
+| L11 Assign least-privilege access | drill (AZ-104) | Manage Azure identities and governance | Pick the smallest role and scope for a developer who must restart one web app. |
+| L12 Pick the right blob access tier | drill (AZ-104) | Implement and manage storage | Pick the access tier for backups read rarely for 90 days and deleted after. |
+| L13 Choose the right compute service | drill (AZ-104) | Deploy and manage Azure compute resources | Pick the service for a small container API that scales to zero with no cluster work. |
+| L14 Close the public data path | drill (AZ-104) | Implement and manage virtual networking | Pick private endpoint, private DNS zone, and public access off for one subnet. |
+| L15 Alert on a slow service | drill (AZ-104) | Monitor and maintain Azure resources | Pick a metric alert for CPU above 80% for five minutes. |
+
+The five AZ-104 prerequisite labs cover the baseline domains that the architect
+exam assumes: identity and governance, storage, compute, networking, and
+monitoring. Every lab has a `track` field (`AZ-305` or `AZ-104`), and the console
+groups the lab buttons by track.
 
 Lab answers are graded by the local API. The answer key stays on the server and
 is not returned by `GET /v1/learn`. Every run writes a `learn.lab.run` audit
 event and counts `learn_labs_run` and `learn_labs_passed`.
+
+## Weak-area tracker
+
+`GET /v1/learn/progress` uses this user's `learn.lab.run` audit events. It does
+not need a new store. It returns:
+
+- **totals**: `labs_total` (15), `labs_attempted`, `labs_passed`, `pass_rate_pct`.
+- **tracks**: per-track counts (`AZ-305` 10 labs, `AZ-104` 5 labs).
+- **areas**: one row per track and exam domain with `labs_total`,
+  `labs_attempted`, `labs_passed`, `attempts`, `last_passed`, `retry_lab`,
+  and `status` (`strong`, `weak`, or `not_started`).
+- **weak_areas**: areas where you tried at least one lab but have not passed
+  every lab in the domain. A domain skips one passed lab and one untried lab
+  stays weak until both pass; `retry_lab` names the first lab not yet passed.
+- **untried_labs** and **next_lab**: `next_lab` is the first weak area's
+  `retry_lab`, else the first untried lab, else `null` when all 15 pass.
+- **summary** and **caveat**.
+
+The **Learn & labs** console tab shows a tracker card with the totals, weak
+areas, and a **Retry** button that opens the lab to practice. It refreshes after
+every lab run.
+
+Progress comes from the local audit log for one tenant and user. It resets if
+the local log is cleared and is not synced to Azure. An unknown lab id in an old
+event is ignored.
 
 ## Setup simulator
 
@@ -136,7 +175,8 @@ RUs, egress, or log volume.
 
 | Method and path | Purpose |
 | --- | --- |
-| `GET /v1/learn` | Catalog: exam facts, tracks, 10 labs, 4 scenarios, 13 rules, cost assumptions, caveat. |
+| `GET /v1/learn` | Catalog: exam facts, tracks, 15 labs, 4 scenarios, 13 rules, cost assumptions, caveat. |
+| `GET /v1/learn/progress` | Weak-area tracker: totals, per-track counts, areas, weak areas, untried labs, next lab. |
 | `POST /v1/learn/labs/{lab_id}/run` | Check a hands-on lab or grade a drill (`{"answer": "zrs"}`). |
 | `POST /v1/learn/simulate` | Review a setup (`{"scenario": "startup-pilot", "setup": {...}}`). |
 
@@ -151,4 +191,6 @@ into the hash chain and add counters (`learn_labs_run`, `learn_labs_passed`,
 - Cost is a model from the assumptions above, not an Azure quote.
 - Exam facts come from Microsoft Learn in January 2027. Check the official
   pages before you schedule an exam.
+- The tracker reads local audit events only. It does not sync progress to
+  Azure, and it does not store a separate progress database.
 - This project is not affiliated with or endorsed by Microsoft.

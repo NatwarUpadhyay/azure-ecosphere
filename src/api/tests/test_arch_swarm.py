@@ -157,8 +157,8 @@ def test_arch_routes_are_in_openapi_and_docs_are_wired():
     for path in ("/v1/arch/swarm", "/v1/arch/review"):
         assert path in paths
     # 31 paths in v1.9.0 plus 11 interoperability, streaming, webhook, and OTel paths,
-    # plus 3 learning-lab and setup-simulator paths.
-    assert len(paths) == 45, sorted(paths)
+    # plus 4 learning-lab, progress, and setup-simulator paths.
+    assert len(paths) == 46, sorted(paths)
     hld = (ROOT / "docs/architecture/hld.md").read_text(encoding="utf-8")
     lld = (ROOT / "docs/architecture/lld.md").read_text(encoding="utf-8")
     concepts = (ROOT / "docs/architecture/agent-concepts.md").read_text(encoding="utf-8")

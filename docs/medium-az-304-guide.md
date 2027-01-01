@@ -143,6 +143,12 @@ Open `http://localhost:8000` and go to the **Learn & labs** tab. (On Windows use
 Each lab returns a score and feedback that explains why the best option fits
 and why the others fail. The answer key stays on the server.
 
+The same tab also has **five AZ-104 prerequisite labs** (L11–L15) for identity
+and governance, storage, compute, networking, and monitoring, plus a
+**weak-area tracker** (`GET /v1/learn/progress`). The tracker lists the domains
+where you tried a lab but have not passed every lab yet, and it names the next
+lab to try.
+
 ## 5. Practice the sales conversation too
 
 Architecture questions and customer conversations overlap. The same repo has a
@@ -173,7 +179,7 @@ starting point and replace the assumptions with real invoice data.
    pages.
 2. Book AZ-104 first if you do not hold it.
 3. Start the six-week plan above and keep a decision log.
-4. Clone the repo, run the local stack, and finish all ten labs. Re-run the ones
+4. Clone the repo, run the local stack, and finish all fifteen labs. Re-run the ones
    you miss.
 5. Try the `startup-pilot` and `over-provisioned` scenarios and explain each
    finding out loud as if it were a case-study answer.

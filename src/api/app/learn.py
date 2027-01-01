@@ -310,7 +310,145 @@ LABS: list[dict[str, Any]] = [
         "explanation": "No failure requirement was stated, so LRS is the cheapest fit. Foundry serverless bills per token with no idle GPU, and scale-to-zero removes idle API cost. PTU and multi-region are for measured, stated needs.",
         "doc": "docs/cloud-planner.md",
     },
+    # AZ-104 prerequisite labs: baseline administration skills the architect exam assumes.
+    {
+        "id": "L11",
+        "type": "drill",
+        "track": "AZ-104",
+        "title": "Assign least-privilege access",
+        "exam": "AZ-104 (prerequisite)",
+        "domain": "Manage Azure identities and governance",
+        "minutes": 5,
+        "summary": "Pick the role and scope that let a developer restart app services without owning the subscription.",
+        "scenario": "A developer must restart and read settings for one web app in one resource group. They must not change other resources or grant access to others.",
+        "steps": [
+            {
+                "step": 1,
+                "action": "Pick the role and scope.",
+                "expected": "The check explains least privilege and scope.",
+            }
+        ],
+        "options": [
+            {"id": "owner", "label": "Owner at the subscription scope"},
+            {"id": "contrib", "label": "Website Contributor at the resource group scope"},
+            {"id": "reader", "label": "Reader at the resource group scope"},
+            {"id": "uaa", "label": "User Access Administrator at the subscription scope"},
+        ],
+        "answer": "contrib",
+        "explanation": "Grant the smallest role at the smallest scope that does the job. Website Contributor on the resource group allows restart and read settings for the web app, without subscription-wide ownership or access to others' permissions. Reader cannot restart; Owner and User Access Administrator are too broad.",
+        "doc": "docs/az-305-mapping.md",
+    },
+    {
+        "id": "L12",
+        "type": "drill",
+        "track": "AZ-104",
+        "title": "Pick the right blob access tier",
+        "exam": "AZ-104 (prerequisite)",
+        "domain": "Implement and manage storage",
+        "minutes": 5,
+        "summary": "Choose the access tier for backups that are read at most once every 60 days and may be deleted early.",
+        "scenario": "Monthly backups stay for 90 days. They are read only during a restore and can be deleted after 90 days. Fast access is not required.",
+        "steps": [
+            {
+                "step": 1,
+                "action": "Pick the best blob access tier.",
+                "expected": "The check explains tier cost and rehydration.",
+            }
+        ],
+        "options": [
+            {"id": "hot", "label": "Hot tier: fast access, highest storage cost"},
+            {"id": "cool", "label": "Cool tier: at least 30 days, lower storage cost"},
+            {"id": "cold", "label": "Cold tier: at least 90 days, lower cost for occasional reads"},
+            {"id": "archive", "label": "Archive tier: offline, hours to rehydrate"},
+        ],
+        "answer": "cool",
+        "explanation": "Cool is built for data read rarely and kept at least 30 days; 90 days fits. Archive is cheaper but stays offline and needs rehydration before a restore, so it does not fit a fast restore. Hot costs more for data nobody reads.",
+        "doc": "docs/az-305-mapping.md",
+    },
+    {
+        "id": "L13",
+        "type": "drill",
+        "track": "AZ-104",
+        "title": "Choose the right compute service",
+        "exam": "AZ-104 (prerequisite)",
+        "domain": "Deploy and manage Azure compute resources",
+        "minutes": 5,
+        "summary": "Pick the service for a small container API that should scale to zero and needs no cluster management.",
+        "scenario": "A team has a container image for an HTTP API. Traffic is bursty, idle cost should be near zero, and nobody wants to manage nodes or a control plane.",
+        "steps": [
+            {
+                "step": 1,
+                "action": "Pick the best compute service.",
+                "expected": "The check explains scale, operations load, and cost.",
+            }
+        ],
+        "options": [
+            {"id": "vmss", "label": "Virtual Machine Scale Set with a load balancer"},
+            {"id": "aks", "label": "Azure Kubernetes Service cluster"},
+            {"id": "aca", "label": "Azure Container Apps with scale to zero"},
+            {"id": "vm", "label": "One always-on virtual machine"},
+        ],
+        "answer": "aca",
+        "explanation": "Container Apps runs containers with serverless scaling to zero and no node or control-plane management. AKS adds cluster operations that nobody asked for; VM Scale Sets and a single VM keep idle compute costs and management work.",
+        "doc": "docs/architecture.md",
+    },
+    {
+        "id": "L14",
+        "type": "drill",
+        "track": "AZ-104",
+        "title": "Close the public data path",
+        "exam": "AZ-104 (prerequisite)",
+        "domain": "Implement and manage virtual networking",
+        "minutes": 5,
+        "summary": "Choose the network change that lets only one subnet reach a storage account privately.",
+        "scenario": "A storage account must be reachable from one app subnet with a private IP address. Public network access must be off. Name resolution must work inside the virtual network.",
+        "steps": [
+            {
+                "step": 1,
+                "action": "Pick the network control set.",
+                "expected": "The check names the private endpoint, private DNS zone, and public access setting.",
+            }
+        ],
+        "options": [
+            {"id": "fw", "label": "Public endpoint with a storage firewall rule for the subnet"},
+            {"id": "pe", "label": "Private endpoint plus a private DNS zone, with public network access off"},
+            {"id": "nsg", "label": "Network security group rule only"},
+            {"id": "vpn", "label": "Point-to-site VPN for each user"},
+        ],
+        "answer": "pe",
+        "explanation": "A private endpoint gives a private IP in the subnet, Turn public network access off to close the public path, and link a private DNS zone so the storage host name resolves to that private IP. A firewall allow-list still uses a public endpoint; an NSG does not change the data path; a VPN per user does not scale.",
+        "doc": "docs/network.md",
+    },
+    {
+        "id": "L15",
+        "type": "drill",
+        "track": "AZ-104",
+        "title": "Alert on a slow service",
+        "exam": "AZ-104 (prerequisite)",
+        "domain": "Monitor and maintain Azure resources",
+        "minutes": 5,
+        "summary": "Pick the simplest alert that fires when average CPU stays above 80% for five minutes.",
+        "scenario": "An operations team wants an alert when a virtual machine's average CPU is above 80% for five minutes. They already have a Log Analytics workspace, but no query is written yet.",
+        "steps": [
+            {
+                "step": 1,
+                "action": "Pick the best alert type.",
+                "expected": "The check explains metric alerts and log alerts.",
+            }
+        ],
+        "options": [
+            {"id": "metric", "label": "Azure Monitor metric alert on the CPU Percentage metric"},
+            {"id": "log", "label": "Log search alert that needs a new KQL query first"},
+            {"id": "activity", "label": "Activity log alert on resource write events"},
+            {"id": "none", "label": "No alert; check the portal each morning"},
+        ],
+        "answer": "metric",
+        "explanation": "A metric alert reads the built-in CPU Percentage metric and supports a five-minute window with no query. A log alert works but adds KQL work; an activity log alert covers control-plane changes, not CPU; manual checks are not monitoring.",
+        "doc": "docs/az-305-mapping.md",
+    },
 ]
+for _lab in LABS:
+    _lab.setdefault("track", "AZ-305")
 LAB_BY_ID: dict[str, dict[str, Any]] = {lab["id"]: lab for lab in LABS}
 
 
@@ -908,6 +1046,7 @@ def run_lab(ctx: dict[str, Any], lab_id: str, *, answer: str = "") -> dict[str, 
         "lab_id": lab["id"],
         "title": lab["title"],
         "type": lab["type"],
+        "track": lab["track"],
         "exam": lab["exam"],
         "domain": lab["domain"],
         "passed": passed,
@@ -918,6 +1057,108 @@ def run_lab(ctx: dict[str, Any], lab_id: str, *, answer: str = "") -> dict[str, 
         "expected": expected,
         "doc": lab["doc"],
         "generated_at": _now(),
+    }
+
+
+def lab_progress(ctx: dict[str, Any]) -> dict[str, Any]:
+    """Weak-area tracker from this user's learn.lab.run audit events."""
+    events = ctx["service"].audit.recent(tenant_id=ctx["tenant_id"], user_id=ctx["user_id"], limit=500)
+    by_lab: dict[str, dict[str, Any]] = {}
+    for event in events:
+        if event.get("event") != "learn.lab.run":
+            continue
+        lab_id = event.get("lab_id")
+        if lab_id not in LAB_BY_ID:
+            continue
+        row = by_lab.setdefault(lab_id, {"attempts": 0, "passed": False, "last_passed": False, "best_score": 0})
+        row["attempts"] += 1
+        row["passed"] = row["passed"] or bool(event.get("passed"))
+        row["last_passed"] = bool(event.get("passed"))
+        row["best_score"] = max(row["best_score"], int(event.get("score", 0)))
+
+    areas: list[dict[str, Any]] = []
+    area_index: dict[tuple[str, str], dict[str, Any]] = {}
+    for lab in LABS:
+        key = (lab["track"], lab["domain"])
+        area = area_index.get(key)
+        if area is None:
+            area = {
+                "track": lab["track"],
+                "domain": lab["domain"],
+                "labs_total": 0,
+                "labs_attempted": 0,
+                "labs_passed": 0,
+                "attempts": 0,
+                "last_passed": None,
+                "retry_lab": None,
+            }
+            area_index[key] = area
+            areas.append(area)
+        area["labs_total"] += 1
+        row = by_lab.get(lab["id"])
+        if row is None:
+            continue
+        area["labs_attempted"] += 1
+        area["attempts"] += row["attempts"]
+        area["last_passed"] = row["last_passed"]
+        if row["passed"]:
+            area["labs_passed"] += 1
+        elif area["retry_lab"] is None:
+            area["retry_lab"] = lab["id"]
+    for area in areas:
+        if area["labs_passed"] == area["labs_total"]:
+            area["status"] = "strong"
+        elif area["labs_attempted"] > 0:
+            area["status"] = "weak"
+        else:
+            area["status"] = "not_started"
+        if area["status"] == "weak" and area["retry_lab"] is None:
+            area["retry_lab"] = next(
+                (
+                    lab["id"]
+                    for lab in LABS
+                    if lab["track"] == area["track"]
+                    and lab["domain"] == area["domain"]
+                    and not by_lab.get(lab["id"], {}).get("passed", False)
+                ),
+                None,
+            )
+
+    weak_areas = [area for area in areas if area["status"] == "weak"]
+    untried_labs = [lab["id"] for lab in LABS if lab["id"] not in by_lab]
+    passed_ids = [lab_id for lab_id, row in by_lab.items() if row["passed"]]
+    next_lab = weak_areas[0]["retry_lab"] if weak_areas else (untried_labs[0] if untried_labs else None)
+    tracks = []
+    for track in sorted({lab["track"] for lab in LABS}):
+        track_labs = [lab for lab in LABS if lab["track"] == track]
+        tracks.append(
+            {
+                "track": track,
+                "labs_total": len(track_labs),
+                "labs_attempted": sum(1 for lab in track_labs if lab["id"] in by_lab),
+                "labs_passed": sum(1 for lab in track_labs if lab["id"] in passed_ids),
+            }
+        )
+    attempted = len(by_lab)
+    passed = len(passed_ids)
+    summary = (
+        f"{passed} of {len(LABS)} labs passed. {len(weak_areas)} weak area(s), {len(untried_labs)} lab(s) not tried."
+        if attempted
+        else f"No labs tried yet. Start with {untried_labs[0] if untried_labs else 'a lab'}."
+    )
+    return {
+        "version": __version__,
+        "labs_total": len(LABS),
+        "labs_attempted": attempted,
+        "labs_passed": passed,
+        "pass_rate_pct": round(passed / attempted * 100) if attempted else 0,
+        "tracks": tracks,
+        "areas": areas,
+        "weak_areas": weak_areas,
+        "untried_labs": untried_labs,
+        "next_lab": next_lab,
+        "summary": summary,
+        "caveat": "Progress comes from this user's local learn.lab.run audit events. It resets if the local audit log is cleared; it is not synced to Azure.",
     }
 
 
