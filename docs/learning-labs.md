@@ -36,9 +36,6 @@ Sources: [AZ-304 exam page](https://learn.microsoft.com/en-us/credentials/certif
 [certification page](https://learn.microsoft.com/en-us/credentials/certifications/azure-solutions-architect/).
 Microsoft can change rules. Check the official pages before you book.
 
-The short guide for a Medium post is in
-[medium-az-304-guide.md](medium-az-304-guide.md).
-
 ## Hands-on labs, drills, and case studies
 
 Open the **Learn & labs** console tab, or call the API:

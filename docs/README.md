@@ -10,7 +10,6 @@ this folder and who it is for.
 | [Vision and goals](vision-and-goals.md) | Vision, mission, six pillars, principles, 12-month goals, north-star metric. |
 | [Feature catalog](features.md) | Every shipped feature (F1–F113) with pillar, proof, status, and ROI lever. |
 | [Learning labs and setup simulator](learning-labs.md) | Seventeen labs (hands-on, design drills including five AZ-104 prerequisite labs, and two AZ-305 case studies), a timed 15-minute mock with six questions and a score, weak-area tracker, exam facts, setup scenarios, findings, alternatives, modeled cost, and sales summary. |
-| [Medium post draft: AZ-304 and the AZ-305 path](medium-az-304-guide.md) | Ready-to-edit Medium post: prerequisites, six-week plan, free labs, and sales simulator. |
 | [Portfolio architecture](portfolio-architecture.md) | One high-level Mermaid diagram for each of the six public repos, plus the portfolio map. |
 | [Portfolio swarm](portfolio-swarm.md) | 50 agents, 50 feature proposals across six repos, status ledger, and the gate script. |
 | [Multi-agent team](multi-agent.md) | The six-agent orchestrator: roles, handoff protocol, routes, hop budget, API, console tab, model synthesizer, parallel fan-out, checkpoints, helper depth, and tool allow-lists. |
