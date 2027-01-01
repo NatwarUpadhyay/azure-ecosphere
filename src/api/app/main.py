@@ -30,9 +30,11 @@ Endpoints:
 - POST /v1/vc/features/{id}/run  run one founder feature
 - GET  /v1/arch/swarm        the 60 architecture reviewer agents and the A01-A30 demand map
 - POST /v1/arch/review       run all 60 architecture agents and rank the demands
-- GET  /v1/learn             learning labs, exam tracks, simulator scenarios, and cost assumptions
+- GET  /v1/learn             learning labs, exam tracks, mock summary, simulator scenarios, and cost assumptions
 - GET  /v1/learn/progress    weak areas, pass counts, and the next lab from local lab results
-- POST /v1/learn/labs/{id}/run  check a hands-on lab or grade a design drill
+- POST /v1/learn/labs/{id}/run  check a hands-on lab or grade a drill or case study
+- POST /v1/learn/mock/start  start the timed AZ-305 mock scenario
+- POST /v1/learn/mock/{id}/submit  grade the timed mock: checks, score, elapsed time
 - POST /v1/learn/simulate    review a setup: findings, better alternatives, modeled cost, sales summary
 - POST /v1/agents/run/stream  SSE trace for a team run (run.started, agent.step, run.completed)
 - GET  /v1/agents/identities per-agent identity manifest (local blueprint ids)
@@ -95,11 +97,14 @@ from .knowledge import build_knowledge_client
 from .learn import (
     LearnLabInputError,
     LearnLabNotFound,
+    LearnMockNotFound,
     LearnScenarioNotFound,
     lab_progress,
     learn_catalog,
     run_lab,
     run_simulation,
+    start_mock,
+    submit_mock,
 )
 from .mcp import handle_message
 from .otel import OTEL_CAVEAT, TraceStore, export_otlp
@@ -126,6 +131,7 @@ from .models import (
     ArchReviewRequest,
     FeatureRunRequest,
     LearnLabRunRequest,
+    LearnMockSubmitRequest,
     LearnSimulateRequest,
     VCCritiqueRequest,
     ToolCheckRequest,
@@ -954,10 +960,33 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
         tenant: str = Depends(tenant_id),
         user: str = Depends(user_id),
     ) -> dict:
-        """Check a hands-on lab against local state, or grade a design drill."""
+        """Check a hands-on lab against local state, or grade a design drill or case study."""
         try:
-            return run_lab(feature_context(tenant, user), lab_id, answer=body.answer)
+            return run_lab(feature_context(tenant, user), lab_id, answer=body.answer, answers=body.answers)
         except LearnLabNotFound as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except LearnLabInputError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @app.post("/v1/learn/mock/start")
+    def learn_mock_start(
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> dict:
+        """Start the timed AZ-305 mock scenario. The server records the start time."""
+        return start_mock(feature_context(tenant, user))
+
+    @app.post("/v1/learn/mock/{mock_id}/submit")
+    def learn_mock_submit(
+        mock_id: str,
+        body: LearnMockSubmitRequest,
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> dict:
+        """Grade the timed mock: checks, score, elapsed time, and a timeout flag."""
+        try:
+            return submit_mock(feature_context(tenant, user), mock_id, body.answers)
+        except LearnMockNotFound as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except LearnLabInputError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc

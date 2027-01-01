@@ -1,9 +1,10 @@
 """Learning labs and setup simulator for Azure design study (AZ-304 / AZ-305).
 
-Ten hands-on labs and four setup scenarios. Labs are checked against real local
-state (memory items, audit events) or graded design choices. The simulator
-reviews a deployment setup and returns findings (vulnerabilities and gaps),
-better alternative settings, a modeled cost change, and a sales summary.
+Hands-on labs, design drills, multi-question case studies, one timed mock
+scenario, and four setup simulator scenarios. Labs are checked against real
+local state (memory items, audit events) or graded design choices. The
+simulator reviews a deployment setup and returns findings (vulnerabilities and
+gaps), better alternative settings, a modeled cost change, and a sales summary.
 
 Honesty rules: no live Azure call, no live price, and no security scan. Cost
 figures come from the stated unit assumptions and are not a quote. See
@@ -12,6 +13,8 @@ docs/learning-labs.md.
 
 from __future__ import annotations
 
+import threading
+import time
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Callable
@@ -446,10 +449,272 @@ LABS: list[dict[str, Any]] = [
         "explanation": "A metric alert reads the built-in CPU Percentage metric and supports a five-minute window with no query. A log alert works but adds KQL work; an activity log alert covers control-plane changes, not CPU; manual checks are not monitoring.",
         "doc": "docs/az-305-mapping.md",
     },
+    # AZ-305 case-study labs: one case story with several linked design questions.
+    {
+        "id": "L16",
+        "type": "case-study",
+        "track": "AZ-305",
+        "title": "Contoso payments: EU regulated service",
+        "exam": "AZ-305",
+        "domain": "Design infrastructure solutions",
+        "domains": [
+            "Design identity, governance, and monitoring solutions",
+            "Design data storage solutions",
+            "Design business continuity solutions",
+            "Design infrastructure solutions",
+        ],
+        "minutes": 15,
+        "summary": "Read one case story and answer four linked design questions. Each question gets a check, and you get a score at the end.",
+        "scenario": "Contoso runs a payments portal for 2,000 staff in the EU. Data must stay in the EU. The service runs in one region and must survive one availability zone failure, but not a full region outage. Staff sign in with Entra ID. The API must not trust client identity headers. The team needs a knowledge base for help articles and a daily cost cap.",
+        "steps": [
+            {
+                "step": 1,
+                "action": "Read the case story and answer all four questions.",
+                "expected": "Each question gets a check and a short reason.",
+            },
+            {
+                "step": 2,
+                "action": "Submit the case study.",
+                "expected": "The result shows a score and the questions to retry.",
+            },
+        ],
+        "questions": [
+            {
+                "id": "Q1",
+                "domain": "Design identity, governance, and monitoring solutions",
+                "prompt": "How should staff sign in and how should the API reach data services?",
+                "options": [
+                    {"id": "managed", "label": "API Management validates Entra tokens; the API uses a managed identity with RBAC for Storage and Azure SQL; Key Vault holds values that cannot use identity"},
+                    {"id": "headers", "label": "The API trusts X-User and X-Tenant headers; connection strings stay in app settings"},
+                    {"id": "keys", "label": "A service principal secret is copied into each app setting and rotated by hand"},
+                    {"id": "open", "label": "Storage and SQL use shared keys; staff sign in with a shared local account"},
+                ],
+                "answer": "managed",
+                "explanation": "Managed identity removes secrets to rotate or leak, and RBAC limits each resource. API Management validates the Entra token, so the API does not trust client headers. Shared keys and copied secrets are the risks the review asks you to remove.",
+            },
+            {
+                "id": "Q2",
+                "domain": "Design business continuity solutions",
+                "prompt": "Which region, storage, and database choice meets EU residency and survives one zone failure at the lowest cost?",
+                "options": [
+                    {"id": "zrs_eu", "label": "swedencentral with Standard_ZRS storage and a zone-redundant database"},
+                    {"id": "lrs_eu", "label": "swedencentral with Standard_LRS storage and a single-zone database"},
+                    {"id": "eastus", "label": "eastus2 with Standard_ZRS storage and a zone-redundant database"},
+                    {"id": "gzrs_eu", "label": "swedencentral with Standard_GZRS storage and two regions"},
+                ],
+                "answer": "zrs_eu",
+                "explanation": "swedencentral keeps the data in the EU, and ZRS plus a zone-redundant database survives a zone failure. LRS stays in one datacenter. eastus2 leaves the EU. GZRS and a second region add cost for a region outage that is not required.",
+            },
+            {
+                "id": "Q3",
+                "domain": "Design identity, governance, and monitoring solutions",
+                "prompt": "Which roles let the operations team restart the web app and read its logs without owning the subscription?",
+                "options": [
+                    {"id": "least", "label": "Website Contributor and Log Analytics Reader at the resource group scope"},
+                    {"id": "owner", "label": "Owner at the subscription scope"},
+                    {"id": "contrib", "label": "Contributor at the subscription scope"},
+                    {"id": "uaa", "label": "User Access Administrator at the subscription scope"},
+                ],
+                "answer": "least",
+                "explanation": "Grant the smallest role at the smallest scope that does the job. Website Contributor on the resource group allows a restart, and Log Analytics Reader allows log reads. Subscription Owner, Contributor, and User Access Administrator are wider than the task needs.",
+            },
+            {
+                "id": "Q4",
+                "domain": "Design infrastructure solutions",
+                "prompt": "The storage account must be reachable only from the app subnet with a private IP and working DNS. What do you deploy?",
+                "options": [
+                    {"id": "pe", "label": "Private endpoint, private DNS zone linked to the virtual network, and public network access off"},
+                    {"id": "fw", "label": "Storage firewall rule that allows the app subnet; the public endpoint stays on"},
+                    {"id": "nsg", "label": "Network security group rule on the app subnet only"},
+                    {"id": "vpn", "label": "A point-to-site VPN for each user"},
+                ],
+                "answer": "pe",
+                "explanation": "A private endpoint gives a private IP in the subnet, a linked private DNS zone resolves the storage name to that IP, and turning public network access off closes the public path. A firewall allow-list keeps the public endpoint; an NSG does not change the data path; a VPN per user does not scale.",
+            },
+        ],
+        "doc": "docs/learning-labs.md",
+    },
+    {
+        "id": "L17",
+        "type": "case-study",
+        "track": "AZ-305",
+        "title": "Fabrikam retail: survive a region outage",
+        "exam": "AZ-305",
+        "domain": "Design business continuity solutions",
+        "domains": [
+            "Design identity, governance, and monitoring solutions",
+            "Design data storage solutions",
+            "Design business continuity solutions",
+            "Design infrastructure solutions",
+        ],
+        "minutes": 15,
+        "summary": "Design a multi-region store, answer four linked questions, and get a check for each choice and a score at the end.",
+        "scenario": "Fabrikam runs an online store for 50,000 customers in the US. A full region outage must not stop sales. The target is RTO 1 hour and RPO 15 minutes. The approved budget covers a second region and Front Door. The team must use managed identity, keep product knowledge in a search index in the US, and prove failover with a scheduled test.",
+        "steps": [
+            {
+                "step": 1,
+                "action": "Read the case story and answer all four questions.",
+                "expected": "Each question gets a check and a short reason.",
+            },
+            {
+                "step": 2,
+                "action": "Submit the case study.",
+                "expected": "The result shows a score and the questions to retry.",
+            },
+        ],
+        "questions": [
+            {
+                "id": "Q1",
+                "domain": "Design business continuity solutions",
+                "prompt": "Which setup meets the RTO 1 hour and RPO 15 minutes targets for a full region outage?",
+                "options": [
+                    {"id": "multi", "label": "Two US regions, Azure Front Door, geo-redundant storage (GZRS), and a replicated database"},
+                    {"id": "zrs", "label": "One US region with Standard_ZRS storage only"},
+                    {"id": "lrs", "label": "One US region with Standard_LRS storage and nightly VM backups"},
+                    {"id": "multi_lrs", "label": "Two US regions with Front Door and Standard_LRS storage, with no database replication"},
+                ],
+                "answer": "multi",
+                "explanation": "A full region outage needs a second region, a global entry point, and replicated data. Front Door moves traffic, GZRS keeps a copy in another region, and database replication supports the 15-minute RPO. ZRS and LRS stay in one region. Two regions with local storage still lose data.",
+            },
+            {
+                "id": "Q2",
+                "domain": "Design identity, governance, and monitoring solutions",
+                "prompt": "How should the app authenticate to the database, storage, and model?",
+                "options": [
+                    {"id": "mi", "label": "Managed identity with RBAC roles; Key Vault for values that cannot use identity"},
+                    {"id": "conn", "label": "Connection strings in app settings"},
+                    {"id": "shared", "label": "Shared account keys for Storage and SQL"},
+                    {"id": "sp", "label": "A service principal secret copied into each region's app settings"},
+                ],
+                "answer": "mi",
+                "explanation": "Managed identity removes keys to rotate or leak, and RBAC scopes each resource. Key Vault keeps the few values that cannot use identity. Connection strings, shared keys, and copied secrets create rotation work and leak risk in two regions.",
+            },
+            {
+                "id": "Q3",
+                "domain": "Design data storage solutions",
+                "prompt": "The help assistant must answer from approved product documents and keep data in the US. What do you design?",
+                "options": [
+                    {"id": "index", "label": "Azure AI Search in the US region, index refreshed daily from the catalog, with citations in answers"},
+                    {"id": "othergeo", "label": "Azure AI Search in another geography to save cost"},
+                    {"id": "none", "label": "Turn search off and paste the full catalog into every prompt"},
+                    {"id": "shared", "label": "One shared index across tenants with no access filter"},
+                ],
+                "answer": "index",
+                "explanation": "Search in the US keeps the data in the required geography. A daily refresh keeps answers current, citations make answers checkable, and per-tenant filters keep data separate. Another geography breaks residency, pasting the catalog does not scale, and a shared unfiltered index leaks data.",
+            },
+            {
+                "id": "Q4",
+                "domain": "Design identity, governance, and monitoring solutions",
+                "prompt": "How do you prove failover works and alert the team when a region fails?",
+                "options": [
+                    {"id": "test", "label": "Scheduled failover test in a low-traffic window, Front Door health probes, metric alerts, and a documented runbook"},
+                    {"id": "sla", "label": "Rely on the Microsoft SLA with no test"},
+                    {"id": "peak", "label": "Fail over in production at peak time once a year"},
+                    {"id": "none", "label": "Check logs only when a customer calls"},
+                ],
+                "answer": "test",
+                "explanation": "Failover is a tested process. Health probes move traffic, metric alerts tell the team, a low-traffic test proves the runbook and the RTO, and the runbook records the steps. An SLA is a promise, not a test. Peak-time tests cause outages, and waiting for a customer call is not monitoring.",
+            },
+        ],
+        "doc": "docs/learning-labs.md",
+    },
 ]
 for _lab in LABS:
     _lab.setdefault("track", "AZ-305")
 LAB_BY_ID: dict[str, dict[str, Any]] = {lab["id"]: lab for lab in LABS}
+
+MOCK_SCENARIO: dict[str, Any] = {
+    "id": "mock-az305-01",
+    "title": "Tailwind Health timed mock",
+    "minutes": 15,
+    "time_limit_seconds": 900,
+    "summary": "Six mixed AZ-305 questions across all four domains. The timer starts when you start the mock. You get a check for each question and a score at the end.",
+    "scenario": "Tailwind Health is moving a patient portal to Azure. The portal serves 3,000 clinicians in the EU, must survive a zone failure, and must keep patient data in the EU. A public demo tenant needs hard cost caps. A help assistant answers only from approved policy documents.",
+    "questions": [
+        {
+            "id": "Q1",
+            "domain": "Design identity, governance, and monitoring solutions",
+            "prompt": "Clinicians must see only records for their own department, and sign-in must require MFA. What should you design?",
+            "options": [
+                {"id": "rbac_ca", "label": "Entra ID groups per department, Conditional Access with MFA, and RBAC scoped to each department"},
+                {"id": "shared", "label": "One shared admin account with a long password for all clinicians"},
+                {"id": "headers", "label": "The app reads role names from client headers"},
+                {"id": "owner", "label": "Assign Subscription Owner to every clinician"},
+            ],
+            "answer": "rbac_ca",
+            "explanation": "Department groups with scoped RBAC limit each clinician to their records. Conditional Access enforces MFA. A shared account removes accountability, client headers can be forged, and subscription Owner is far too broad.",
+        },
+        {
+            "id": "Q2",
+            "domain": "Design data storage solutions",
+            "prompt": "Telemetry is written all day. It is read often for 30 days and rarely after that, but must stay online for one year. Which lifecycle rule fits?",
+            "options": [
+                {"id": "hotcool", "label": "Hot for 30 days, then Cool for the rest, with the data online the whole time"},
+                {"id": "archive", "label": "Archive immediately, because it is only read rarely"},
+                {"id": "hot", "label": "Hot for one year with no tier change"},
+                {"id": "delete", "label": "Delete the data after 30 days to save cost"},
+            ],
+            "answer": "hotcool",
+            "explanation": "Hot covers the first 30 days of frequent reads. Cool lowers storage cost for the remaining months and keeps the data online. Archive is offline and needs rehydration, Hot for a year costs more, and deleting the data breaks the one-year requirement.",
+        },
+        {
+            "id": "Q3",
+            "domain": "Design infrastructure solutions",
+            "prompt": "The portal opens in one EU region. Which choice meets EU data residency and survives a zone failure at the lowest cost?",
+            "options": [
+                {"id": "eu_zrs", "label": "swedencentral with zone-redundant compute and Standard_ZRS storage"},
+                {"id": "east_zrs", "label": "eastus2 with zone-redundant compute and Standard_ZRS storage"},
+                {"id": "eu_lrs", "label": "swedencentral with a single-zone database and Standard_LRS storage"},
+                {"id": "eu_gzrs", "label": "swedencentral with two regions and Standard_GZRS storage"},
+            ],
+            "answer": "eu_zrs",
+            "explanation": "swedencentral keeps the data in the EU, and zone-redundant compute and ZRS survive a zone failure. LRS stays in one datacenter. eastus2 leaves the EU. Two regions with GZRS add cost for a region outage that is not required.",
+        },
+        {
+            "id": "Q4",
+            "domain": "Design infrastructure solutions",
+            "prompt": "Only the API subnet may reach the storage account, and it must use a private IP with working DNS. What do you deploy?",
+            "options": [
+                {"id": "pe", "label": "Private endpoint, private DNS zone linked to the virtual network, and public network access off"},
+                {"id": "fw", "label": "Public endpoint with a firewall allow-list for the subnet"},
+                {"id": "nsg", "label": "Network security group rule only"},
+                {"id": "vpn", "label": "A point-to-site VPN for each clinician"},
+            ],
+            "answer": "pe",
+            "explanation": "A private endpoint gives a private IP in the subnet, a linked private DNS zone resolves the storage name to that IP, and turning public network access off closes the public path. A firewall allow-list keeps the public endpoint, an NSG does not change the data path, and a VPN per clinician does not scale.",
+        },
+        {
+            "id": "Q5",
+            "domain": "Design identity, governance, and monitoring solutions",
+            "prompt": "A public demo has 200 users and bursty traffic. There is no failure requirement and the budget must not run away. Which set fits?",
+            "options": [
+                {"id": "caps", "label": "Foundry serverless model, scale to zero, Standard_LRS storage, daily turn limit, and per-user item cap; search off unless knowledge is needed"},
+                {"id": "warm", "label": "Two warm replicas all day, GZRS storage, and no turn limit"},
+                {"id": "gpu", "label": "An always-on self-hosted GPU with no cap"},
+                {"id": "ptu", "label": "Provisioned throughput bought for a year before any load data"},
+            ],
+            "answer": "caps",
+            "explanation": "No failure requirement means LRS is the cheapest fit. Serverless billing and scale to zero remove idle cost, and the turn and item caps stop denial-of-wallet use. Always-on replicas, a GPU, and unused provisioned throughput raise cost without a guard.",
+        },
+        {
+            "id": "Q6",
+            "domain": "Design identity, governance, and monitoring solutions",
+            "prompt": "Which combination proves who changed access and warns when CPU stays above 80% for five minutes?",
+            "options": [
+                {"id": "monitor", "label": "Azure Monitor metric alert on CPU, Activity Log for control-plane changes, and a tamper-evident audit chain verified on a schedule"},
+                {"id": "manual", "label": "A portal check each Monday and screenshots of the access page"},
+                {"id": "logonly", "label": "A log search alert only, with no audit trail"},
+                {"id": "noalert", "label": "No alert; rely on users to report slowness"},
+            ],
+            "answer": "monitor",
+            "explanation": "A metric alert on CPU supports a five-minute window with no query. Activity Log records control-plane changes, and the verified audit chain shows that records were not edited. Manual checks, a log query alone, and waiting for users do not meet the requirement.",
+        },
+    ],
+}
+MOCK_QUESTION_BY_ID: dict[str, dict[str, Any]] = {q["id"]: q for q in MOCK_SCENARIO["questions"]}
+_MOCK_SESSIONS: dict[str, dict[str, Any]] = {}
+_MOCK_LOCK = threading.Lock()
+MAX_MOCK_SESSIONS = 500
 
 
 class LearnLabNotFound(LookupError):
@@ -462,6 +727,10 @@ class LearnLabInputError(ValueError):
 
 class LearnScenarioNotFound(LookupError):
     """Raised when a simulator scenario id is not in the catalog."""
+
+
+class LearnMockNotFound(LookupError):
+    """Raised when a timed mock session is unknown, expired, or owned by another user."""
 
 
 ALLOWED_REGIONS: dict[str, tuple[str, ...]] = {
@@ -774,6 +1043,14 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _epoch() -> float:
+    return time.time()
+
+
+def _iso_from_epoch(value: float) -> str:
+    return datetime.fromtimestamp(value, tz=timezone.utc).isoformat()
+
+
 def _as_bool(value: Any, default: bool) -> bool:
     if isinstance(value, bool):
         return value
@@ -976,17 +1253,37 @@ _VERIFIERS: dict[str, Callable[[dict[str, Any]], tuple[list[dict[str, Any]], str
 }
 
 
+def _public_question(question: dict[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in question.items() if key not in ("answer", "explanation")}
+
+
 def _public_lab(lab: dict[str, Any]) -> dict[str, Any]:
-    return {key: value for key, value in lab.items() if key not in ("answer", "verify")}
+    data = {key: value for key, value in lab.items() if key not in ("answer", "verify")}
+    if "questions" in data:
+        data["questions"] = [_public_question(question) for question in data["questions"]]
+    return data
+
+
+def _public_mock_summary() -> dict[str, Any]:
+    return {
+        "id": MOCK_SCENARIO["id"],
+        "title": MOCK_SCENARIO["title"],
+        "summary": MOCK_SCENARIO["summary"],
+        "scenario": MOCK_SCENARIO["scenario"],
+        "minutes": MOCK_SCENARIO["minutes"],
+        "time_limit_seconds": MOCK_SCENARIO["time_limit_seconds"],
+        "question_count": len(MOCK_SCENARIO["questions"]),
+    }
 
 
 def learn_catalog() -> dict[str, Any]:
-    """Public catalog: labs, scenarios, exam facts, rules, and cost assumptions."""
+    """Public catalog: labs, scenarios, mock summary, exam facts, rules, and cost assumptions."""
     return {
         "version": __version__,
         "exam": EXAM_INFO,
         "tracks": TRACKS,
         "labs": [_public_lab(lab) for lab in LABS],
+        "mock": _public_mock_summary(),
         "scenarios": [
             {"id": scenario["id"], "title": scenario["title"], "summary": scenario["summary"], "setup": scenario["setup"]}
             for scenario in SCENARIOS
@@ -1000,12 +1297,59 @@ def learn_catalog() -> dict[str, Any]:
     }
 
 
-def run_lab(ctx: dict[str, Any], lab_id: str, *, answer: str = "") -> dict[str, Any]:
-    """Run or grade one lab against local state or a design choice."""
+def _clean_answers(answers: dict[str, Any] | None) -> dict[str, str]:
+    if answers is None:
+        return {}
+    if not isinstance(answers, dict):
+        raise LearnLabInputError("Answers must be an object that maps question ids to option ids.")
+    if len(answers) > 50:
+        raise LearnLabInputError("Too many answers. Submit one answer per question.")
+    cleaned: dict[str, str] = {}
+    for key, value in answers.items():
+        if not isinstance(key, str) or not isinstance(value, str):
+            raise LearnLabInputError("Each answer must map a question id to an option id.")
+        cleaned[key.strip().upper()] = value.strip().lower()
+    return cleaned
+
+
+def _grade_questions(
+    questions: list[dict[str, Any]], answers: dict[str, str]
+) -> tuple[list[dict[str, Any]], int, int]:
+    checks: list[dict[str, Any]] = []
+    for question in questions:
+        qid = question["id"]
+        option_ids = [option["id"] for option in question["options"]]
+        selected = answers.get(qid, "")
+        if selected and selected not in option_ids:
+            raise LearnLabInputError(
+                f"Unknown option '{selected}' for {qid}. Choose one of: {', '.join(option_ids)}."
+            )
+        expected = question["answer"]
+        ok = selected == expected
+        checks.append(
+            {
+                "question_id": qid,
+                "domain": question["domain"],
+                "item": f"{qid} ({question['domain']}): {question['prompt']}",
+                "ok": ok,
+                "selected": selected or None,
+                "expected": expected,
+                "hint": question["explanation"],
+            }
+        )
+    correct = sum(1 for check in checks if check["ok"])
+    score = round(correct / len(questions) * 100) if questions else 0
+    return checks, correct, score
+
+
+def run_lab(
+    ctx: dict[str, Any], lab_id: str, *, answer: str = "", answers: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """Run or grade one lab against local state, a design choice, or a case study."""
     lab = LAB_BY_ID.get((lab_id or "").strip().upper())
     if lab is None:
         raise LearnLabNotFound(f"Unknown lab '{lab_id}'. Choose one of: {', '.join(lab['id'] for lab in LABS)}.")
-    expected: str | None = None
+    expected: Any = None
     if lab["type"] == "drill":
         choice = (answer or "").strip().lower()
         option_ids = [option["id"] for option in lab["options"]]
@@ -1024,11 +1368,31 @@ def run_lab(ctx: dict[str, Any], lab_id: str, *, answer: str = "") -> dict[str, 
                 "hint": explanation if passed else "Read the explanation and try another option.",
             }
         ]
+    elif lab["type"] == "case-study":
+        given = _clean_answers(answers)
+        question_ids = [question["id"] for question in lab["questions"]]
+        unknown = sorted(set(given) - set(question_ids))
+        if unknown:
+            raise LearnLabInputError(
+                f"Unknown question '{unknown[0]}'. Choose from: {', '.join(question_ids)}."
+            )
+        if not any(given.get(qid) for qid in question_ids):
+            raise LearnLabInputError("Answer at least one question before you submit this case study.")
+        checks, correct, score = _grade_questions(lab["questions"], given)
+        passed = correct == len(question_ids)
+        explanation = (
+            f"Case study score: {correct} of {len(question_ids)} correct ({score}%). "
+            + ("All checks passed." if passed else "Review the hints and retry.")
+        )
+        feedback = explanation
+        expected = {question["id"]: question["answer"] for question in lab["questions"]}
     else:
         checks, feedback = _VERIFIERS[lab["verify"]](ctx)
         passed = all(check["ok"] for check in checks)
         explanation = lab["feedback"]
-    score = round(sum(1 for check in checks if check["ok"]) / len(checks) * 100) if checks else 0
+        score = round(sum(1 for check in checks if check["ok"]) / len(checks) * 100) if checks else 0
+    if lab["type"] in ("drill", "case-study"):
+        score = round(sum(1 for check in checks if check["ok"]) / len(checks) * 100) if checks else 0
     service = ctx["service"]
     service.audit.record(
         "learn.lab.run",
@@ -1159,6 +1523,118 @@ def lab_progress(ctx: dict[str, Any]) -> dict[str, Any]:
         "next_lab": next_lab,
         "summary": summary,
         "caveat": "Progress comes from this user's local learn.lab.run audit events. It resets if the local audit log is cleared; it is not synced to Azure.",
+    }
+
+
+def start_mock(ctx: dict[str, Any]) -> dict[str, Any]:
+    """Start the one timed mock scenario and return questions with no answer key."""
+    now = _epoch()
+    mock_id = "mock_" + uuid.uuid4().hex[:16]
+    limit = int(MOCK_SCENARIO["time_limit_seconds"])
+    session = {
+        "mock_id": mock_id,
+        "tenant_id": ctx["tenant_id"],
+        "user_id": ctx["user_id"],
+        "started_at": now,
+        "expires_at": now + limit,
+        "submitted": False,
+    }
+    with _MOCK_LOCK:
+        if len(_MOCK_SESSIONS) >= MAX_MOCK_SESSIONS:
+            for old_id in list(_MOCK_SESSIONS)[: max(1, len(_MOCK_SESSIONS) // 2)]:
+                _MOCK_SESSIONS.pop(old_id, None)
+        _MOCK_SESSIONS[mock_id] = session
+    service = ctx["service"]
+    service.audit.record(
+        "learn.mock.start",
+        tenant_id=ctx["tenant_id"],
+        user_id=ctx["user_id"],
+        mock_id=mock_id,
+        mock=MOCK_SCENARIO["id"],
+        time_limit_seconds=limit,
+    )
+    service.telemetry.count("learn_mocks_started", tenant_id=ctx["tenant_id"], user_id=ctx["user_id"])
+    return {
+        "mock_id": mock_id,
+        "id": MOCK_SCENARIO["id"],
+        "title": MOCK_SCENARIO["title"],
+        "summary": MOCK_SCENARIO["summary"],
+        "scenario": MOCK_SCENARIO["scenario"],
+        "minutes": MOCK_SCENARIO["minutes"],
+        "time_limit_seconds": limit,
+        "started_at": _iso_from_epoch(now),
+        "expires_at": _iso_from_epoch(now + limit),
+        "question_count": len(MOCK_SCENARIO["questions"]),
+        "questions": [_public_question(question) for question in MOCK_SCENARIO["questions"]],
+        "caveat": "Timed mock runs locally. The timer uses the local server clock. This is practice, not an official Microsoft exam score. Sessions live in memory and reset when the API restarts.",
+    }
+
+
+def submit_mock(
+    ctx: dict[str, Any], mock_id: str, answers: dict[str, Any] | None = None, *, now: float | None = None
+) -> dict[str, Any]:
+    """Grade a timed mock, return checks and a score, and flag a late submit."""
+    mid = (mock_id or "").strip()
+    questions = MOCK_SCENARIO["questions"]
+    with _MOCK_LOCK:
+        session = _MOCK_SESSIONS.get(mid)
+        if (
+            session is None
+            or session["tenant_id"] != ctx["tenant_id"]
+            or session["user_id"] != ctx["user_id"]
+        ):
+            raise LearnMockNotFound(f"Unknown or expired mock '{mock_id}'. Start a new mock.")
+        if session["submitted"]:
+            raise LearnLabInputError("This mock was already submitted. Start a new mock to try again.")
+        given = _clean_answers(answers)
+        question_ids = [question["id"] for question in questions]
+        unknown = sorted(set(given) - set(question_ids))
+        if unknown:
+            raise LearnLabInputError(
+                f"Unknown question '{unknown[0]}'. Choose from: {', '.join(question_ids)}."
+            )
+        checks, correct, score = _grade_questions(questions, given)
+        now_value = _epoch() if now is None else now
+        limit = int(MOCK_SCENARIO["time_limit_seconds"])
+        elapsed = max(0, int(round(now_value - session["started_at"])))
+        timed_out = now_value > session["expires_at"]
+        session["submitted"] = True
+        session["submitted_at"] = now_value
+    answered = sum(1 for question in questions if given.get(question["id"]))
+    feedback = f"{correct} of {len(questions)} correct ({score}%). Time used: {elapsed}s of {limit}s."
+    if timed_out:
+        feedback += " The time limit was reached, so this submit is marked timed out."
+    service = ctx["service"]
+    service.audit.record(
+        "learn.mock.submit",
+        tenant_id=ctx["tenant_id"],
+        user_id=ctx["user_id"],
+        mock_id=mid,
+        mock=MOCK_SCENARIO["id"],
+        score=score,
+        correct=correct,
+        total=len(questions),
+        timed_out=timed_out,
+        elapsed_seconds=elapsed,
+    )
+    service.telemetry.count("learn_mocks_submitted", tenant_id=ctx["tenant_id"], user_id=ctx["user_id"])
+    return {
+        "mock_id": mid,
+        "id": MOCK_SCENARIO["id"],
+        "title": MOCK_SCENARIO["title"],
+        "score": score,
+        "correct": correct,
+        "total": len(questions),
+        "answered": answered,
+        "checks": checks,
+        "feedback": feedback,
+        "elapsed_seconds": elapsed,
+        "time_limit_seconds": limit,
+        "timed_out": timed_out,
+        "started_at": _iso_from_epoch(session["started_at"]),
+        "expires_at": _iso_from_epoch(session["expires_at"]),
+        "submitted_at": _iso_from_epoch(now_value),
+        "caveat": "Timed mock runs locally. The timer uses the local server clock. This is practice, not an official Microsoft exam score or pass result. Sessions reset when the API restarts.",
     }
 
 

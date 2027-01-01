@@ -10,8 +10,20 @@ Its replacement is **AZ-305: Designing Microsoft Azure Infrastructure
 Solutions**. AZ-303 and AZ-304 were both retired, and AZ-305 is the only
 architect exam on the path today.
 
+I took this exam myself. On **2 January 2027** I passed **AZ-305** and earned
+**Microsoft Certified: Azure Solutions Architect Expert**. It is my **second
+Microsoft Expert-level certification**. The first was **Microsoft Certified:
+Agentic AI Business Solutions Architect Expert** (August 2026). Before that I
+earned **AZ-104** (June 2026) and **Azure AI Engineer Associate** (March 2026).
+
+Here is the honest lesson: **understanding at the architect level was not
+enough.** Designing AI agents and systems at architecture level taught me the
+shape of a solution. Passing AZ-305 made me dig deep into the cloud itself:
+storage redundancy, residency, identity without secrets, cost caps, networking,
+and business continuity. I built the free labs in this post while I studied.
+
 This post explains what to take now, what you need before you book, what the
-exam tests, a six-week study plan, and a free local lab stack you can run to
+exam tests, a six-week study plan, and the free local lab stack you can run to
 practice the design decisions. All exam facts below come from Microsoft Learn
 (checked January 2027). Always re-check the official pages before you pay for
 an exam slot.
@@ -179,10 +191,16 @@ starting point and replace the assumptions with real invoice data.
    pages.
 2. Book AZ-104 first if you do not hold it.
 3. Start the six-week plan above and keep a decision log.
-4. Clone the repo, run the local stack, and finish all fifteen labs. Re-run the ones
-   you miss.
+4. Clone the repo, run the local stack, and finish all seventeen labs. Try the
+   two AZ-305 case studies and the 15-minute timed mock. Re-run the ones you
+   miss.
 5. Try the `startup-pilot` and `over-provisioned` scenarios and explain each
    finding out loud as if it were a case-study answer.
+
+**What worked for me:** do not stop at knowing the right answer. Say out loud
+why every other option fails. The exam asks for design choices with reasons.
+That is also why I added the case studies and the timed mock to the repo: they
+ask for a decision on a whole scenario, not one fact.
 
 You do not need a big cloud budget to learn architecture. You need a safe place
 to make a design choice, see the result, and understand the trade-off.

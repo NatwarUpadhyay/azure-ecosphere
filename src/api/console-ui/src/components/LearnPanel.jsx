@@ -1,18 +1,33 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 
 const SEVERITY_CLASS = { high: "pill-danger", medium: "pill-warn", low: "" };
+
+function formatSeconds(total) {
+  const safe = Math.max(0, Number(total) || 0);
+  const minutes = Math.floor(safe / 60);
+  const seconds = safe % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
 
 export default function LearnPanel({ tenant, user, showToast }) {
   const [catalog, setCatalog] = useState(null);
   const [labId, setLabId] = useState("");
   const [answer, setAnswer] = useState("");
+  const [answers, setAnswers] = useState({});
   const [labResult, setLabResult] = useState(null);
   const [labRunning, setLabRunning] = useState(false);
   const [scenario, setScenario] = useState("startup-pilot");
   const [sim, setSim] = useState(null);
   const [simRunning, setSimRunning] = useState(false);
   const [progress, setProgress] = useState(null);
+  const [mock, setMock] = useState(null);
+  const [mockAnswers, setMockAnswers] = useState({});
+  const [mockResult, setMockResult] = useState(null);
+  const [mockLoading, setMockLoading] = useState(false);
+  const [mockSubmitting, setMockSubmitting] = useState(false);
+  const [mockSecondsLeft, setMockSecondsLeft] = useState(0);
+  const mockAutoSubmitted = useRef(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -43,21 +58,36 @@ export default function LearnPanel({ tenant, user, showToast }) {
 
   const labs = (catalog && catalog.labs) || [];
   const scenarios = (catalog && catalog.scenarios) || [];
+  const mockInfo = (catalog && catalog.mock) || null;
   const lab = labs.find((item) => item.id === labId) || labs[0];
   const trackNames = [...new Set(labs.map((item) => item.track || "AZ-305"))];
   const findings = (sim && sim.findings) || [];
   const alternatives = (sim && sim.alternatives) || [];
+
+  useEffect(() => {
+    if (!mock || mockResult) return undefined;
+    if (mockSecondsLeft <= 0) {
+      if (!mockSubmitting && !mockAutoSubmitted.current) {
+        mockAutoSubmitted.current = true;
+        submitMock();
+      }
+      return undefined;
+    }
+    const timer = setTimeout(() => setMockSecondsLeft((value) => Math.max(0, value - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [mock, mockResult, mockSecondsLeft, mockSubmitting]);
 
   async function runLab() {
     if (!lab || labRunning) return;
     setLabRunning(true);
     setError("");
     try {
+      const body = lab.type === "case-study" ? { answers } : { answer: answer.trim() };
       const data = await api(`/v1/learn/labs/${lab.id}/run`, {
         tenant,
         user,
         method: "POST",
-        body: { answer: answer.trim() },
+        body,
       });
       setLabResult(data);
       try {
@@ -71,6 +101,47 @@ export default function LearnPanel({ tenant, user, showToast }) {
       showToast(err.message, "error");
     } finally {
       setLabRunning(false);
+    }
+  }
+
+  async function startMock() {
+    if (mockLoading) return;
+    setMockLoading(true);
+    setError("");
+    try {
+      const data = await api("/v1/learn/mock/start", { tenant, user, method: "POST" });
+      setMock(data);
+      setMockAnswers({});
+      setMockResult(null);
+      setMockSecondsLeft(data.time_limit_seconds || 900);
+      mockAutoSubmitted.current = false;
+      showToast("Timed mock started", "ok");
+    } catch (err) {
+      setError(err.message);
+      showToast(err.message, "error");
+    } finally {
+      setMockLoading(false);
+    }
+  }
+
+  async function submitMock() {
+    if (!mock || mockSubmitting || mockResult) return;
+    setMockSubmitting(true);
+    setError("");
+    try {
+      const data = await api(`/v1/learn/mock/${mock.mock_id}/submit`, {
+        tenant,
+        user,
+        method: "POST",
+        body: { answers: mockAnswers },
+      });
+      setMockResult(data);
+      showToast(`Mock score: ${data.score}%`, data.score >= 70 ? "ok" : "error");
+    } catch (err) {
+      setError(err.message);
+      showToast(err.message, "error");
+    } finally {
+      setMockSubmitting(false);
     }
   }
 
@@ -94,14 +165,16 @@ export default function LearnPanel({ tenant, user, showToast }) {
     <div id="panel-learn" className="planner-panel vc-panel learn-panel" role="tabpanel" aria-labelledby="tab-learn">
       <div className="card planner-form" data-reveal>
         <span className="eyebrow">Learn &amp; labs</span>
-        <h3>Hands-on labs and a setup simulator for Azure design study.</h3>
+        <h3>Hands-on labs, case studies, a timed mock, and a setup simulator for Azure design study.</h3>
         <p className="hint">
           AZ-304 is retired. The current path is AZ-104 (required) plus AZ-305; AZ-204 helps with application depth but
-          is not required. Labs check real local state or grade a design choice. The simulator shows findings, better
-          alternatives, and modeled cost. No live Azure check and no quote.
+          is not required. Labs check real local state or grade a design choice. Case studies and the timed mock grade
+          each question and show a score at the end. The simulator shows findings, better alternatives, and modeled cost.
+          No live Azure check and no quote.
         </p>
         <div className="plan-pills vc-stats">
-          <span className="pill">{labs.length || 15} labs</span>
+          <span className="pill">{labs.length || 17} labs</span>
+          <span className="pill">1 timed mock</span>
           <span className="pill">{scenarios.length || 4} scenarios</span>
           <span className="pill pill-warn">modeled cost, not a quote</span>
         </div>
@@ -140,6 +213,7 @@ export default function LearnPanel({ tenant, user, showToast }) {
                         setLabId(area.retry_lab);
                         setLabResult(null);
                         setAnswer("");
+                        setAnswers({});
                       }}
                     >
                       Retry {area.retry_lab}
@@ -185,6 +259,7 @@ export default function LearnPanel({ tenant, user, showToast }) {
                       setLabId(item.id);
                       setLabResult(null);
                       setAnswer("");
+                      setAnswers({});
                     }}
                   >
                     {item.id} {item.title}
@@ -228,9 +303,40 @@ export default function LearnPanel({ tenant, user, showToast }) {
                 ))}
               </div>
             )}
+            {lab.type === "case-study" && (
+              <div className="learn-case-study">
+                {(lab.questions || []).map((question) => (
+                  <div key={question.id} className="learn-question">
+                    <p className="vc-verdict-text">
+                      <strong>{question.id}.</strong> {question.prompt}
+                    </p>
+                    <span className="pill">{question.domain}</span>
+                    <div className="chips">
+                      {(question.options || []).map((option) => (
+                        <button
+                          key={option.id}
+                          type="button"
+                          className="chip"
+                          aria-pressed={answers[question.id] === option.id}
+                          onClick={() => setAnswers((prev) => ({ ...prev, [question.id]: option.id }))}
+                        >
+                          {option.id}. {option.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
             <div className="planner-actions">
               <button type="button" id="learn-run-lab" className="btn primary" onClick={runLab} disabled={labRunning}>
-                {labRunning ? "Checking…" : lab.type === "drill" ? "Submit answer" : "Check lab"}
+                {labRunning
+                  ? "Checking…"
+                  : lab.type === "drill"
+                    ? "Submit answer"
+                    : lab.type === "case-study"
+                      ? "Submit case study"
+                      : "Check lab"}
               </button>
             </div>
             {labResult && (
@@ -247,6 +353,94 @@ export default function LearnPanel({ tenant, user, showToast }) {
               </div>
             )}
           </>
+        )}
+      </div>
+
+      <div className="vc-section-head" data-reveal id="learn-mock">
+        <span className="eyebrow">Timed mock scenario</span>
+        <h3>{mock ? mock.title : (mockInfo && mockInfo.title) || "Tailwind Health timed mock"}</h3>
+        <p className="hint">
+          {mock
+            ? mock.scenario
+            : (mockInfo && mockInfo.summary) || "Six mixed AZ-305 questions across all four domains in 15 minutes."}
+        </p>
+        {!mock && (
+          <div className="planner-actions">
+            <button type="button" id="learn-start-mock" className="btn primary" onClick={startMock} disabled={mockLoading}>
+              {mockLoading ? "Starting…" : "Start timed mock"}
+            </button>
+          </div>
+        )}
+        {mock && !mockResult && (
+          <>
+            <div className="plan-pills vc-stats">
+              <span className="pill">{(mock.questions || []).length} questions</span>
+              <span className="pill">{mock.minutes} min</span>
+              <span className="pill pill-warn" id="learn-mock-timer">
+                Time left: {formatSeconds(mockSecondsLeft)}
+              </span>
+            </div>
+            {(mock.questions || []).map((question) => (
+              <div key={question.id} className="learn-question">
+                <p className="vc-verdict-text">
+                  <strong>{question.id}.</strong> {question.prompt}
+                </p>
+                <span className="pill">{question.domain}</span>
+                <div className="chips">
+                  {(question.options || []).map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      className="chip"
+                      aria-pressed={mockAnswers[question.id] === option.id}
+                      onClick={() => setMockAnswers((prev) => ({ ...prev, [question.id]: option.id }))}
+                    >
+                      {option.id}. {option.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <div className="planner-actions">
+              <button
+                type="button"
+                id="learn-submit-mock"
+                className="btn primary"
+                onClick={submitMock}
+                disabled={mockSubmitting}
+              >
+                {mockSubmitting ? "Submitting…" : "Submit mock"}
+              </button>
+            </div>
+          </>
+        )}
+        {mockResult && (
+          <div className={"plan-receipt " + (mockResult.score >= 70 ? "is-approved" : "is-rejected")} role="status">
+            <strong>Mock score: {mockResult.score}%</strong> · {mockResult.correct} of {mockResult.total} correct ·{" "}
+            {mockResult.elapsed_seconds}s used
+            {mockResult.timed_out ? " · time limit reached" : ""}
+            <p>{mockResult.feedback}</p>
+            <ul className="plan-questions">
+              {(mockResult.checks || []).map((check, index) => (
+                <li key={check.question_id || index}>
+                  {check.ok ? "✅" : "⬜"} {check.item}
+                  {check.hint ? ` — ${check.hint}` : ""}
+                </li>
+              ))}
+            </ul>
+            <p className="plan-caveat">{mockResult.caveat}</p>
+            <div className="planner-actions">
+              <button type="button" className="btn ghost" onClick={startMock} disabled={mockLoading}>
+                {mockLoading ? "Starting…" : "Start a new mock"}
+              </button>
+            </div>
+          </div>
+        )}
+        {!mockResult && (
+          <p className="plan-caveat">
+            The server records your start time. The timer runs in this browser and submits when it reaches zero. This is
+            practice, not an official Microsoft exam score. Sessions reset when the API restarts.
+          </p>
         )}
       </div>
 

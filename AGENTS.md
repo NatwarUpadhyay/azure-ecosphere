@@ -15,8 +15,8 @@ Ecosphere memory, point them to `skills/ecosphere-memory/SKILL.md`,
 ```bash
 python -m venv .venv && .venv/bin/pip install -r src/api/requirements-dev.txt   # first time only
 make demo        # API + console at http://localhost:8000 (in-memory, no Azure needed)
-make test        # 370 tests (backend) with a 95% branch-coverage gate
-cd src/api/console-ui && npm test  # 71 frontend tests (Vitest + Testing Library)
+make test        # 373 tests (backend) with a 95% branch-coverage gate
+cd src/api/console-ui && npm test  # 73 frontend tests (Vitest + Testing Library)
 make evals       # memory eval gate (6/6) + planner eval gate (12/12)
 make docs        # Mermaid, local links, SVG check
 make console     # npm ci + build + gzip size budget (JS 110 kB, CSS 15 kB)
@@ -30,14 +30,14 @@ MCP endpoint: `POST http://localhost:8000/mcp` with headers
 
 | Path | What lives there |
 | --- | --- |
-| `src/api/app/main.py` | FastAPI routes (46) and security headers; SSE, A2A, identity, webhook, and observability wiring |
+| `src/api/app/main.py` | FastAPI routes (48) and security headers; SSE, A2A, identity, webhook, and observability wiring |
 | `src/api/app/idempotency.py`, `webhooks.py`, `agent_identity.py`, `a2a.py`, `otel.py` | `Idempotency-Key` middleware, signed webhook registry, local agent tokens, A2A card/JSON-RPC helpers, OTLP GenAI JSON traces |
 | `src/api/app/orchestrator.py` | Six-agent team: policy, router, memory, context, planner, synthesizer; `GET /v1/agents/team`, `POST /v1/agents/run` |
 | `src/api/app/service.py` | Memory lifecycle: remember, recall (with `consume=False` preview), forget, consolidate, context preview, planner, approval |
 | `src/api/app/harness.py` | One bounded turn: receive → extract → remember → recall → knowledge → answer |
 | `src/api/app/context_packet.py` | Context packet: assembly order, token budget, drops, SHA-256 hash |
 | `src/api/app/planner.py` | Deterministic intent-to-cloud planner (rules, catalog, Bicep params) |
-| `src/api/app/learn.py` | Fifteen learning labs (AZ-305 and AZ-104 prerequisite), the weak-area tracker, and the setup simulator (findings, alternatives, modeled cost, sales summary) |
+| `src/api/app/learn.py` | Seventeen learning labs (AZ-305, AZ-104 prerequisite, and two AZ-305 case studies), the timed mock scenario, the weak-area tracker, and the setup simulator (findings, alternatives, modeled cost, sales summary) |
 | `src/api/app/audit.py`, `audit_chain.py` | Audit log with per-tenant SHA-256 hash chain |
 | `src/api/app/mcp.py` | MCP JSON-RPC endpoint, eight tools |
 | `src/api/app/store.py`, `store_cosmos.py` | Store protocol; in-memory and Cosmos DB adapters |

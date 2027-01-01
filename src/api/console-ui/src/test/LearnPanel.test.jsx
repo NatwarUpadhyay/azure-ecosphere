@@ -59,7 +59,61 @@ const CATALOG = {
       ],
       doc: "docs/az-305-mapping.md",
     },
+    {
+      id: "L16",
+      type: "case-study",
+      track: "AZ-305",
+      title: "Contoso payments: EU regulated service",
+      exam: "AZ-305",
+      domain: "Design infrastructure solutions",
+      domains: [
+        "Design identity, governance, and monitoring solutions",
+        "Design data storage solutions",
+        "Design business continuity solutions",
+        "Design infrastructure solutions",
+      ],
+      minutes: 15,
+      summary: "Read one case story and answer linked design questions.",
+      scenario: "Contoso runs a payments portal for 2,000 staff in the EU.",
+      steps: [
+        {
+          step: 1,
+          action: "Read the case story and answer all questions.",
+          expected: "Each question gets a check and a short reason.",
+        },
+      ],
+      questions: [
+        {
+          id: "Q1",
+          domain: "Design identity, governance, and monitoring solutions",
+          prompt: "How should staff sign in and how should the API reach data services?",
+          options: [
+            { id: "managed", label: "API Management validates Entra tokens; managed identity with RBAC" },
+            { id: "headers", label: "The API trusts X-User and X-Tenant headers" },
+          ],
+        },
+        {
+          id: "Q2",
+          domain: "Design business continuity solutions",
+          prompt: "Which region and storage choice fits EU residency and a zone failure?",
+          options: [
+            { id: "zrs_eu", label: "swedencentral with Standard_ZRS storage" },
+            { id: "lrs_eu", label: "swedencentral with Standard_LRS storage" },
+          ],
+        },
+      ],
+      doc: "docs/learning-labs.md",
+    },
   ],
+  mock: {
+    id: "mock-az305-01",
+    title: "Tailwind Health timed mock",
+    summary: "Six mixed AZ-305 questions across all four domains in 15 minutes.",
+    scenario: "Tailwind Health is moving a patient portal to Azure.",
+    minutes: 15,
+    time_limit_seconds: 900,
+    question_count: 6,
+  },
   scenarios: [
     { id: "startup-pilot", title: "Startup pilot", summary: "A public pilot.", setup: {} },
     { id: "over-provisioned", title: "Over-provisioned pilot", summary: "A small pilot with extra cost.", setup: {} },
@@ -94,6 +148,113 @@ const L11_PASS = {
   explanation: "Smallest role, smallest scope.",
   expected: "contrib",
   doc: "docs/az-305-mapping.md",
+};
+
+const CASE_STUDY_PASS = {
+  lab_id: "L16",
+  title: "Contoso payments: EU regulated service",
+  type: "case-study",
+  track: "AZ-305",
+  passed: true,
+  score: 100,
+  checks: [
+    {
+      question_id: "Q1",
+      domain: "Design identity, governance, and monitoring solutions",
+      item: "Q1 (Design identity, governance, and monitoring solutions): How should staff sign in?",
+      ok: true,
+      selected: "managed",
+      expected: "managed",
+      hint: "Managed identity removes secrets to rotate or leak.",
+    },
+    {
+      question_id: "Q2",
+      domain: "Design business continuity solutions",
+      item: "Q2 (Design business continuity solutions): Which region and storage choice fits?",
+      ok: true,
+      selected: "zrs_eu",
+      expected: "zrs_eu",
+      hint: "swedencentral keeps the data in the EU, and ZRS survives a zone failure.",
+    },
+  ],
+  feedback: "Case study score: 2 of 2 correct (100%). All checks passed.",
+  explanation: "Case study score: 2 of 2 correct (100%). All checks passed.",
+  expected: { Q1: "managed", Q2: "zrs_eu" },
+  doc: "docs/learning-labs.md",
+};
+
+const MOCK_START = {
+  mock_id: "mock_test",
+  id: "mock-az305-01",
+  title: "Tailwind Health timed mock",
+  summary: "Six mixed AZ-305 questions across all four domains in 15 minutes.",
+  scenario: "Tailwind Health is moving a patient portal to Azure.",
+  minutes: 15,
+  time_limit_seconds: 900,
+  started_at: "2027-01-01T00:00:00+00:00",
+  expires_at: "2027-01-01T00:15:00+00:00",
+  question_count: 2,
+  questions: [
+    {
+      id: "Q1",
+      domain: "Design identity, governance, and monitoring solutions",
+      prompt: "Clinicians must see only their department records. What do you design?",
+      options: [
+        { id: "rbac_ca", label: "Entra ID groups, MFA, and scoped RBAC" },
+        { id: "shared", label: "One shared admin account" },
+      ],
+    },
+    {
+      id: "Q2",
+      domain: "Design data storage solutions",
+      prompt: "Telemetry is read often for 30 days and rarely after, but stays online. Which rule fits?",
+      options: [
+        { id: "hotcool", label: "Hot for 30 days, then Cool" },
+        { id: "delete", label: "Delete after 30 days" },
+      ],
+    },
+  ],
+  caveat:
+    "Timed mock runs locally. This is practice, not an official Microsoft exam score. Sessions live in memory and reset when the API restarts.",
+};
+
+const MOCK_RESULT = {
+  mock_id: "mock_test",
+  id: "mock-az305-01",
+  title: "Tailwind Health timed mock",
+  score: 50,
+  correct: 1,
+  total: 2,
+  answered: 2,
+  checks: [
+    {
+      question_id: "Q1",
+      domain: "Design identity, governance, and monitoring solutions",
+      item: "Q1 (Design identity, governance, and monitoring solutions): Clinicians must see only their department records. What do you design?",
+      ok: true,
+      selected: "rbac_ca",
+      expected: "rbac_ca",
+      hint: "Scoped RBAC and MFA limit access.",
+    },
+    {
+      question_id: "Q2",
+      domain: "Design data storage solutions",
+      item: "Q2 (Design data storage solutions): Telemetry is read often for 30 days and rarely after, but stays online. Which rule fits?",
+      ok: false,
+      selected: "delete",
+      expected: "hotcool",
+      hint: "Cool keeps the data online and lowers cost.",
+    },
+  ],
+  feedback: "1 of 2 correct (50%). Time used: 5s of 900s.",
+  elapsed_seconds: 5,
+  time_limit_seconds: 900,
+  timed_out: false,
+  started_at: "2027-01-01T00:00:00+00:00",
+  expires_at: "2027-01-01T00:15:00+00:00",
+  submitted_at: "2027-01-01T00:00:05+00:00",
+  caveat:
+    "Timed mock runs locally. This is practice, not an official Microsoft exam score or pass result. Sessions reset when the API restarts.",
 };
 
 const PROGRESS = {
@@ -173,7 +334,8 @@ describe("LearnPanel", () => {
     render(<LearnPanel tenant="contoso" user="u_482" showToast={toast} />);
 
     await screen.findByRole("heading", { name: "L01 · Remember, then recall" });
-    expect(screen.getByText("3 labs")).toBeInTheDocument();
+    expect(screen.getByText("4 labs")).toBeInTheDocument();
+    expect(screen.getByText("1 timed mock")).toBeInTheDocument();
     expect(screen.getByText("2 scenarios")).toBeInTheDocument();
     expect(screen.getAllByText("AZ-305").length).toBeGreaterThan(0);
     expect(screen.getByText("AZ-104 prerequisite")).toBeInTheDocument();
@@ -250,10 +412,66 @@ describe("LearnPanel", () => {
     expect(progressCalls.length).toBeGreaterThanOrEqual(2);
   });
 
+  it("renders a case-study lab, collects one answer per question, and shows checks and a score", async () => {
+    const user = userEvent.setup();
+    const fetchMock = mockFetch([
+      ["GET", "/v1/learn", CATALOG],
+      ["POST", "/v1/learn/labs/L16/run", CASE_STUDY_PASS],
+    ]);
+    render(<LearnPanel tenant="contoso" user="u_482" showToast={vi.fn()} />);
+    await screen.findByRole("heading", { name: "L01 · Remember, then recall" });
+
+    await user.click(screen.getByRole("button", { name: "L16 Contoso payments: EU regulated service" }));
+    await screen.findByRole("heading", { name: "L16 · Contoso payments: EU regulated service" });
+    expect(screen.getByText(/How should staff sign in/)).toBeInTheDocument();
+    expect(screen.getByText(/Which region and storage choice fits/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "managed. API Management validates Entra tokens; managed identity with RBAC" }));
+    await user.click(screen.getByRole("button", { name: "zrs_eu. swedencentral with Standard_ZRS storage" }));
+    await user.click(screen.getByRole("button", { name: "Submit case study" }));
+
+    expect(await screen.findByText(/Passed/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Case study score: 2 of 2 correct \(100%\)/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Managed identity removes secrets/)).toBeInTheDocument();
+    const call = fetchMock.mock.calls.find(([url]) => url === "/v1/learn/labs/L16/run");
+    expect(JSON.parse(call[1].body)).toEqual({ answers: { Q1: "managed", Q2: "zrs_eu" } });
+  });
+
+  it("starts the timed mock, submits answers, and shows a score with checks", async () => {
+    const user = userEvent.setup();
+    const fetchMock = mockFetch([
+      ["GET", "/v1/learn", CATALOG],
+      ["POST", "/v1/learn/mock/start", MOCK_START],
+      ["POST", "/v1/learn/mock/mock_test/submit", MOCK_RESULT],
+    ]);
+    const toast = vi.fn();
+    render(<LearnPanel tenant="contoso" user="u_482" showToast={toast} />);
+    await screen.findByRole("heading", { name: "L01 · Remember, then recall" });
+
+    expect(screen.getByText("Tailwind Health timed mock")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Start timed mock" }));
+    expect(await screen.findByText("Time left: 15:00")).toBeInTheDocument();
+    expect(screen.getByText(/Clinicians must see only their department records/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "rbac_ca. Entra ID groups, MFA, and scoped RBAC" }));
+    await user.click(screen.getByRole("button", { name: "delete. Delete after 30 days" }));
+    await user.click(screen.getByRole("button", { name: "Submit mock" }));
+
+    expect(await screen.findByText(/Mock score: 50%/)).toBeInTheDocument();
+    expect(screen.getAllByText(/1 of 2 correct/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Scoped RBAC and MFA limit access/)).toBeInTheDocument();
+    expect(screen.getByText(/Cool keeps the data online and lowers cost/)).toBeInTheDocument();
+    expect(toast).toHaveBeenCalledWith("Mock score: 50%", "error");
+    const submitCall = fetchMock.mock.calls.find(([url]) => url === "/v1/learn/mock/mock_test/submit");
+    expect(JSON.parse(submitCall[1].body)).toEqual({ answers: { Q1: "rbac_ca", Q2: "delete" } });
+    expect(screen.getByRole("button", { name: "Start a new mock" })).toBeInTheDocument();
+  });
+
   it("falls back to honest pill counts when the catalog request fails", async () => {
     mockFetch([]);
     render(<LearnPanel tenant="contoso" user="u_482" showToast={vi.fn()} />);
-    await waitFor(() => expect(screen.getByText("15 labs")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("17 labs")).toBeInTheDocument());
+    expect(screen.getByText("1 timed mock")).toBeInTheDocument();
     expect(screen.getByText("4 scenarios")).toBeInTheDocument();
   });
 });

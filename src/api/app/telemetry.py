@@ -58,6 +58,8 @@ COUNTERS = (
     "learn_labs_run",
     "learn_labs_passed",
     "learn_simulations",
+    "learn_mocks_started",
+    "learn_mocks_submitted",
 )
 
 

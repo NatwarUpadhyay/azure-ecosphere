@@ -12,7 +12,7 @@ This is the go/no-go list for releasing Ecosphere. It separates two questions:
 
 | Gate | Command | Result for v2.0.0 |
 | --- | --- | --- |
-| Unit + API tests | `(cd src/api && coverage run --branch --source=app -m pytest -q && coverage report --skip-empty --fail-under=95)` | 370 passed, 97% branch coverage |
+| Unit + API tests | `(cd src/api && coverage run --branch --source=app -m pytest -q && coverage report --skip-empty --fail-under=95)` | 373 passed, 97% branch coverage |
 | Eval gate | `python evals/run_evals.py` | PASS — 6/6, recall accuracy 1.00, stale violations 0 |
 | Planner eval gate | `python evals/run_planner_evals.py` | PASS — 12/12 (compute, storage, region, policy flags, refusals) |
 | Multi-agent team | `pytest -q tests/test_orchestrator.py` and the Agent team tab | 13 tests pass: roster, routes (memory, plan, blocked), hop budget ≤ 5, handoffs, injection refusal, secret refusal, audit event and counters, per-user isolation, tight budget |
@@ -30,7 +30,7 @@ This is the go/no-go list for releasing Ecosphere. It separates two questions:
 | One-command start | `docker compose up --build` (needs Docker) | not run in this environment; `compose.yaml` build path and Dockerfile checked by the test above |
 | Bicep compile | `bicep build infra/bicep/main.bicep --stdout > /dev/null` (plus policy, Defender, and `build-params` for dev/stage/prod) | 0 errors |
 | Version consistency | `pytest -q tests/test_release.py` | API, package, console, OpenAPI spec, and `azure.yaml` all report 2.0.0 |
-| Console build and size budget | `cd src/api/console-ui && npm ci && npm run build && npm run budget` | JS 102.0 kB / 110 kB gzip, CSS 10.3 kB / 15 kB gzip |
+| Console build and size budget | `cd src/api/console-ui && npm ci && npm run build && npm run budget` | JS 104.9 kB / 110 kB gzip, CSS 10.3 kB / 15 kB gzip |
 | Console in a browser | open `/`, check the Pitch, Customers, Pricing, Agent loop, and For students sections; Agent ops tab: stream a trace, replay one idempotency key twice, register and test a webhook, issue and verify an agent token, load the A2A card and send a message, load and export OTel traces; check idle, running, success, local-only, and error states; Architecture tab: run 60 architects, see 25 shipped / 5 proposed demands; other tabs keep state | checked in a real browser on v2.0.0 |
 | Repo hygiene | CONTRIBUTING, CODE_OF_CONDUCT, issue and PR templates, CODEOWNERS, Dependabot, `.editorconfig`, docs index | present |
 | Secrets | no token or key in the tree; `.env` ignored | checked |

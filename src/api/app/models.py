@@ -290,6 +290,17 @@ class LearnLabRunRequest(BaseModel):
     """Body for POST /v1/learn/labs/{lab_id}/run."""
 
     answer: str = Field(default="", max_length=80, description="Option id for a design drill; ignored by a hands-on lab.")
+    answers: dict[str, str] = Field(
+        default_factory=dict, max_length=50, description="Question id to option id map for a case-study lab."
+    )
+
+
+class LearnMockSubmitRequest(BaseModel):
+    """Body for POST /v1/learn/mock/{mock_id}/submit."""
+
+    answers: dict[str, str] = Field(
+        default_factory=dict, max_length=50, description="Question id to option id map for the timed mock."
+    )
 
 
 class LearnSimulateRequest(BaseModel):
