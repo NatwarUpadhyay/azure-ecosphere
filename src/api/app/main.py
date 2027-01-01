@@ -30,6 +30,9 @@ Endpoints:
 - POST /v1/vc/features/{id}/run  run one founder feature
 - GET  /v1/arch/swarm        the 60 architecture reviewer agents and the A01-A30 demand map
 - POST /v1/arch/review       run all 60 architecture agents and rank the demands
+- GET  /v1/learn             learning labs, exam tracks, simulator scenarios, and cost assumptions
+- POST /v1/learn/labs/{id}/run  check a hands-on lab or grade a design drill
+- POST /v1/learn/simulate    review a setup: findings, better alternatives, modeled cost, sales summary
 - POST /v1/agents/run/stream  SSE trace for a team run (run.started, agent.step, run.completed)
 - GET  /v1/agents/identities per-agent identity manifest (local blueprint ids)
 - POST /v1/agents/identity/token  issue a local signed agent token
@@ -88,6 +91,14 @@ from .founder_os import FeatureNotFound, feature_catalog, run_feature
 from .harness import run_turn
 from .idempotency import IdempotencyMiddleware
 from .knowledge import build_knowledge_client
+from .learn import (
+    LearnLabInputError,
+    LearnLabNotFound,
+    LearnScenarioNotFound,
+    learn_catalog,
+    run_lab,
+    run_simulation,
+)
 from .mcp import handle_message
 from .otel import OTEL_CAVEAT, TraceStore, export_otlp
 from .webhooks import (
@@ -112,6 +123,8 @@ from .models import (
     AgentTokenVerifyRequest,
     ArchReviewRequest,
     FeatureRunRequest,
+    LearnLabRunRequest,
+    LearnSimulateRequest,
     VCCritiqueRequest,
     ToolCheckRequest,
     ConsolidateResponse,
@@ -918,6 +931,38 @@ def create_app(service: MemoryService | None = None, settings: Settings | None =
             {"run_id": result["run_id"], "top_demand": result["top_demands"][0]},
         )
         return result
+
+    @app.get("/v1/learn")
+    def learn_catalog_route() -> dict:
+        """Return the learning labs, exam tracks, simulator scenarios, and cost assumptions."""
+        return learn_catalog()
+
+    @app.post("/v1/learn/labs/{lab_id}/run")
+    def learn_lab_run(
+        lab_id: str,
+        body: LearnLabRunRequest,
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> dict:
+        """Check a hands-on lab against local state, or grade a design drill."""
+        try:
+            return run_lab(feature_context(tenant, user), lab_id, answer=body.answer)
+        except LearnLabNotFound as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except LearnLabInputError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @app.post("/v1/learn/simulate")
+    def learn_simulate(
+        body: LearnSimulateRequest,
+        tenant: str = Depends(tenant_id),
+        user: str = Depends(user_id),
+    ) -> dict:
+        """Review a setup for findings, better alternatives, and modeled cost. Not a quote."""
+        try:
+            return run_simulation(feature_context(tenant, user), scenario_id=body.scenario, overrides=body.setup)
+        except LearnScenarioNotFound as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     # -- A2A interoperability -------------------------------------------------
 

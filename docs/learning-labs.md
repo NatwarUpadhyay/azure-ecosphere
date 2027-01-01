@@ -1,0 +1,154 @@
+# Learning labs and setup simulator (AZ-304 / AZ-305 study mode)
+
+Ecosphere includes a study mode for Azure design exams and for sales
+conversations. It has two parts:
+
+1. **Ten hands-on labs.** Five check real local state (memory, audit, secret
+   refusal, plan approval). Five are graded design drills.
+2. **A setup simulator.** It reviews a deployment setup and returns findings
+   (vulnerabilities and gaps), better alternative settings, a modeled cost
+   change, and a sales summary.
+
+Everything runs locally with no Azure account. No live Azure call, security
+scan, or price check is made. Cost figures come from stated unit assumptions
+and are **not a quote**.
+
+## Exam facts (checked on Microsoft Learn, January 2027)
+
+| Item | Fact |
+| --- | --- |
+| AZ-304 Microsoft Azure Architect Design | Retired on 2022-03-31. Replaced by AZ-305. |
+| AZ-305 Designing Microsoft Azure Infrastructure Solutions | Live; no retirement date announced. |
+| Certification | Microsoft Certified: Azure Solutions Architect Expert needs AZ-305 **and** Azure Administrator Associate (AZ-104). |
+| Prerequisites | AZ-104 is required for the certification. AZ-204 helps with application depth but is not required. |
+| AZ-305 domains | Identity, governance, monitoring 25–30%; data storage 20–25%; business continuity 15–20%; infrastructure 30–35%. |
+
+Sources: [AZ-304 exam page](https://learn.microsoft.com/en-us/credentials/certifications/exams/az-304),
+[AZ-305 exam page](https://learn.microsoft.com/en-us/credentials/certifications/exams/az-305),
+[certification page](https://learn.microsoft.com/en-us/credentials/certifications/azure-solutions-architect/).
+Microsoft can change rules. Check the official pages before you book.
+
+The short guide for a Medium post is in
+[medium-az-304-guide.md](medium-az-304-guide.md).
+
+## Hands-on labs
+
+Open the **Learn & labs** console tab, or call the API:
+
+```bash
+API=http://localhost:8000
+curl -s $API/v1/learn -H "X-Ecosphere-Tenant: contoso" -H "X-Ecosphere-User: u_482"
+curl -s -X POST $API/v1/learn/labs/L06/run \
+  -H "X-Ecosphere-Tenant: contoso" -H "X-Ecosphere-User: u_482" \
+  -H "Content-Type: application/json" -d '{"answer":"zrs"}'
+curl -s -X POST $API/v1/learn/simulate \
+  -H "X-Ecosphere-Tenant: contoso" -H "X-Ecosphere-User: u_482" \
+  -H "Content-Type: application/json" -d '{"scenario":"startup-pilot"}'
+```
+
+| Lab | Type | AZ-305 domain | What you do |
+| --- | --- | --- | --- |
+| L01 Remember, then recall in a new session | hands-on | Data storage | Send a fact, start a new session, recall it. Check passes when one active item exists. |
+| L02 Supersede a stale value | hands-on | Data storage | Write the same key again. Check passes when an old item has status `superseded`. |
+| L03 Verify the tamper-evident audit chain | hands-on | Identity, governance, monitoring | Do one audited action, then verify the SHA-256 hash chain. |
+| L04 Refuse a secret and audit the refusal | hands-on | Identity, governance, monitoring | Try to store `password=hunter2`. Check passes after a 422 refusal is counted. |
+| L05 Plan, then approve with a second user | hands-on | Identity, governance, monitoring | Build a plan, then approve it as a different user id. |
+| L06 Pick storage for a zone failure | drill | Business continuity | Choose `Standard_ZRS` over LRS, GRS, or GZRS for a zone failure in one region. |
+| L07 Keep EU data in the EU | drill | Infrastructure | Choose an EU region (`swedencentral`) for an EU residency requirement. |
+| L08 Identity without secrets | drill | Identity, governance, monitoring | Choose managed identity plus RBAC and Key Vault over connection strings or keys. |
+| L09 Cap cost for a public demo | drill | Identity, governance, monitoring | Choose turn limits, item caps, replica caps, and scale to zero. |
+| L10 Right-size a pilot on a budget | drill | Infrastructure | Choose serverless model, scale-to-zero, LRS, and search off when no failure requirement exists. |
+
+Lab answers are graded by the local API. The answer key stays on the server and
+is not returned by `GET /v1/learn`. Every run writes a `learn.lab.run` audit
+event and counts `learn_labs_run` and `learn_labs_passed`.
+
+## Setup simulator
+
+`POST /v1/learn/simulate` takes a scenario id and optional `setup` overrides
+and returns:
+
+- **findings**: id, severity, area, title, why, fix, exam domain, and doc path.
+- **recommended setup**: the setup with every fix applied.
+- **alternatives**: one row per change, with the field diff and the modeled
+  monthly cost delta for that step.
+- **cost**: modeled current and recommended monthly USD, net saving (negative
+  means the stronger controls add cost), annual value, a 9-row breakdown, the
+  unit assumptions, and a "not verified" note.
+- **sales**: a headline, talking points, and a disclaimer. Useful in a customer
+  conversation: name the risks, show the better design, and show the modeled
+  cost change with assumptions visible.
+
+Scenarios:
+
+| Scenario | What it shows |
+| --- | --- |
+| `startup-pilot` | Public pilot with 200 EU users on eastus2, no gateway, no limits, LRS, one warm replica. 8 findings (4 high). The stronger controls add modeled cost. |
+| `eu-regulated` | Private EU service with gateway, purge job, ZRS, limits, and search. No findings. |
+| `over-provisioned` | Small US pilot with GZRS, two warm replicas, and unused search. 3 low findings; modeled net saving $155/month. |
+| `zone-and-region` | Service that must survive a zone failure and a region outage, reviewed from a single-region start. 2 high findings; modeled added cost $105/month. |
+
+Rules (13):
+
+| Rule | Severity | Finding |
+| --- | --- | --- |
+| S01 | high | Public data access is on |
+| S02 | high | Identity comes from client headers (no gateway) |
+| S03 | high | Region is outside the data-residency area |
+| S04 | medium | Retention is not enforced (no purge job) |
+| S05 | high | Local storage cannot survive a zone failure |
+| S06 | high | No multi-region plan for a region-outage requirement |
+| S07 | high | No daily turn limit |
+| S08 | medium | No per-user memory item cap |
+| S09 | medium | A knowledge requirement has no search |
+| S10 | low | AI Search is on with no knowledge need |
+| S11 | low | Always-warm replica for a small audience |
+| S12 | low | Geo-redundant storage without a recovery requirement |
+| S13 | low | Second region without a region-outage requirement |
+
+Overrides are clamped and normalized: unknown keys are ignored, booleans accept
+`true/false/1/0/yes/no`, integer fields clamp at zero, region text is cleaned,
+and an unknown storage SKU falls back to the scenario value. The same input
+gives the same findings and the same modeled cost, except the run id and time.
+
+### Modeled cost assumptions
+
+These are **planning assumptions**, not Azure prices. Replace them with invoice
+data before you use a number.
+
+| Assumption | Value (USD/month unless noted) |
+| --- | --- |
+| Foundry serverless base | 25 |
+| Warm Container Apps replica | 35 each |
+| Backup storage LRS base | 10 |
+| Storage multipliers | ZRS 1.25, GRS 1.6, GZRS 2.0 |
+| Azure AI Search (basic) | 75 |
+| API Management | 150 |
+| Purge job | 5 |
+| Private endpoint | 7 each, 4 endpoints = 28 |
+| Front Door | 35 |
+| Second region | 60 |
+
+The model is intentionally small and deterministic. It does not price tokens,
+RUs, egress, or log volume.
+
+## API
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET /v1/learn` | Catalog: exam facts, tracks, 10 labs, 4 scenarios, 13 rules, cost assumptions, caveat. |
+| `POST /v1/learn/labs/{lab_id}/run` | Check a hands-on lab or grade a drill (`{"answer": "zrs"}`). |
+| `POST /v1/learn/simulate` | Review a setup (`{"scenario": "startup-pilot", "setup": {...}}`). |
+
+Both POST routes write audit events (`learn.lab.run`, `learn.simulation.run`)
+into the hash chain and add counters (`learn_labs_run`, `learn_labs_passed`,
+`learn_simulations`). Runs are isolated per tenant and user.
+
+## What is not verified
+
+- No live Azure deployment, policy check, or security scan runs. Findings are
+  local design rules from the repo docs.
+- Cost is a model from the assumptions above, not an Azure quote.
+- Exam facts come from Microsoft Learn in January 2027. Check the official
+  pages before you schedule an exam.
+- This project is not affiliated with or endorsed by Microsoft.

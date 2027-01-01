@@ -39,7 +39,7 @@ function appRoutes() {
 }
 
 describe("App", () => {
-  it("renders nine tabs and switches between demo, team, VC swarm, architecture, and agent ops", async () => {
+  it("renders ten tabs and switches between demo, team, VC swarm, architecture, and agent ops", async () => {
     const user = userEvent.setup();
     mockFetch(appRoutes());
     render(<App />);
@@ -47,7 +47,7 @@ describe("App", () => {
     expect(screen.getByRole("heading", { level: 1, name: /Memory for Azure AI agents\./ })).toBeInTheDocument();
     await screen.findByText(/api ok · v1\.8\.0 · memory store · deterministic answers/);
     const tabs = Array.from(document.querySelectorAll('.demo .tabs [role="tab"]'));
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["Agent demo", "Agent team", "Memory & audit", "Cloud planner", "Context", "Eval gate", "VC swarm", "Architecture", "Agent ops"]);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Agent demo", "Agent team", "Memory & audit", "Cloud planner", "Context", "Eval gate", "VC swarm", "Architecture", "Agent ops", "Learn & labs"]);
 
     await user.click(screen.getByRole("tab", { name: "VC swarm" }));
     await waitFor(() => expect(document.querySelectorAll(".vc-feature")).toHaveLength(50));

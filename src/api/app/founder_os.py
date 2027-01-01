@@ -34,8 +34,8 @@ CAVEAT = (
 # and docs/release-checklist.md keep the public counts in sync).
 PRODUCT_FACTS: dict[str, Any] = {
     "version": __version__,
-    "tests": 355,
-    "features": 112,
+    "tests": 367,
+    "features": 113,
     "adrs": 15,
     "evals": 18,
     "bicep_modules": 12,
@@ -1210,12 +1210,13 @@ def f_v46(ctx: dict[str, Any], inputs: dict[str, Any]) -> dict[str, Any]:
         {"step": 9, "action": "Run a feature such as V01 Evidence ledger.", "expected": "claims, evidence, and honest unverified rows"},
         {"step": 10, "action": "Open Architecture and run 60 architects.", "expected": "60 findings, 30 ranked architecture demands with shipped and proposed marks"},
         {"step": 11, "action": "Open Agent ops; stream a trace, replay one idempotency key, register a webhook, issue an agent token, send an A2A message, and export OTel traces.", "expected": "SSE steps, replayed run id, one-time webhook secret, verified local token, A2A task, and OTLP JSON or local-only export"},
+        {"step": 12, "action": "Open Learn & labs; run a hands-on or drill lab, then review a simulator scenario.", "expected": "Lab check result, setup findings, better alternatives, and modeled cost with assumptions"},
     ]
     return _result(
         f"Demo script: {len(steps)} steps from local mode to agent operations",
         "Every step calls the real API. No recording and no mock.",
         items=steps,
-        metrics={"steps": len(steps), "tabs": 9},
+        metrics={"steps": len(steps), "tabs": 10},
     )
 
 
@@ -1357,7 +1358,7 @@ _DEFS: list[tuple[str, str, str, str, str, Callable[[dict[str, Any], dict[str, A
     ("V43", "Content calendar", "Growth and distribution", "P2", "Founder distribution needs 14 days of evidence-led posts.", f_v43),
     ("V44", "Integration directory", "Growth and distribution", "P2", "Partners need to see which clients are ready.", f_v44),
     ("V45", "Partner delivery kit", "Growth and distribution", "P6", "Integrators need a repeatable engagement path.", f_v45),
-    ("V46", "Demo script", "Product UX", "P2", "A reviewer needs a 9-step proof path.", f_v46),
+    ("V46", "Demo script", "Product UX", "P2", "A reviewer needs a proof path across every console tab.", f_v46),
     ("V47", "Onboarding checklist", "Product UX", "P2", "A new operator needs to see what is on and what is next.", f_v47),
     ("V48", "Accessibility audit", "Product UX", "P2", "Accessibility needs automated static checks.", f_v48),
     ("V49", "Mobile QA checklist", "Product UX", "P2", "Phone readiness needs a checklist and real CSS checks.", f_v49),

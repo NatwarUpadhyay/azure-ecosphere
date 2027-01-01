@@ -55,6 +55,9 @@ COUNTERS = (
     "agent_tokens_issued",
     "otel_exports",
     "otel_export_failures",
+    "learn_labs_run",
+    "learn_labs_passed",
+    "learn_simulations",
 )
 
 

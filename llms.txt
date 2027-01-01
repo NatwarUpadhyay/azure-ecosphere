@@ -14,7 +14,8 @@ License: MIT. Language: Python 3.12 (FastAPI, Pydantic v2), React 19 + Vite cons
 - **VC swarm and founder OS**: `GET /v1/vc/swarm`, `POST /v1/vc/critique`, `GET /v1/vc/features`, and `POST /v1/vc/features/{id}/run` run 50 deterministic VC critic personas (C01–C50) and the 50 features they demand (V01–V50, catalog F51–F100). Critic personas are fictional; money and ROI outputs are assumption-driven. See https://raw.githubusercontent.com/NatwarUpadhyay/azure-ecosphere/main/docs/vc-swarm.md
 - **Pricing, buyers, and student fork path**: proposed pricing ($0 Community, $5,000 pilot, $1,500/month Team, $40,000+/year Enterprise), four buyer segments, the 7-step agent loop, and ATS keywords mapped to code. Zero paying customers today; prices are unvalidated. See https://raw.githubusercontent.com/NatwarUpadhyay/azure-ecosphere/main/docs/pitch-and-pricing.md
 - **Architecture and agent concepts**: HLD with C4 context/container/component views and trust boundaries, LLD with ER model and turn/recall/context/orchestration/checkpoint/audit/MCP/approval/eval flows, and an honest shipped/partial/proposed map for MCP, A2A, Entra Agent ID, OTel GenAI, ReAct, evals, and memory. The Architecture console tab and `POST /v1/arch/review` run a 60-agent architecture swarm over 30 demands (20 shipped, 10 proposed). See https://raw.githubusercontent.com/NatwarUpadhyay/azure-ecosphere/main/docs/architecture/hld.md , https://raw.githubusercontent.com/NatwarUpadhyay/azure-ecosphere/main/docs/architecture/lld.md , https://raw.githubusercontent.com/NatwarUpadhyay/azure-ecosphere/main/docs/architecture/agent-concepts.md , https://raw.githubusercontent.com/NatwarUpadhyay/azure-ecosphere/main/docs/architecture-swarm.md
-- **Proof, not claims**: 355 backend + 66 frontend tests, 97% branch coverage, 6/6 memory and 12/12 planner golden scenarios in CI, bundle-size budget, docs link check.
+- **Proof, not claims**: 367 backend + 70 frontend tests, 97% branch coverage, 6/6 memory and 12/12 planner golden scenarios in CI, bundle-size budget, docs link check.
+- **Learning labs and setup simulator**: AZ-304 is retired (31 March 2022) and replaced by AZ-305; AZ-104 is required for the Solutions Architect Expert certification and AZ-204 is not. `GET /v1/learn`, `POST /v1/learn/labs/{id}/run`, and `POST /v1/learn/simulate` run ten local labs and a setup review with findings, better alternatives, modeled cost (not a quote), and a sales summary. See https://raw.githubusercontent.com/NatwarUpadhyay/azure-ecosphere/main/docs/learning-labs.md
 - **Agent operations (local)**: SSE run trace, `Idempotency-Key` replay guard, signed webhooks, per-agent local tokens, an A2A-shaped endpoint and card, and OTLP GenAI JSON export. See docs/agent-interop-and-ops.md.
 - **Multi-agent team**: `GET /v1/agents/team` and `POST /v1/agents/run` run one message through policy, router, memory, context, planner, and synthesizer agents in a bounded chain (max 5 handoffs, one audit event, no agent deploys). v1.6.0 adds an optional model synthesizer, parallel context/planner workers, per-hop checkpoints with resume (`/v1/agents/runs`), a depth-1 helper, and per-agent tool allow-lists (`/v1/agents/tools/check`). The model synthesizer is tested with a fake model; live Foundry synthesis is not verified. See https://raw.githubusercontent.com/NatwarUpadhyay/azure-ecosphere/main/docs/multi-agent.md
 - **Agent-ready repo**: `AGENTS.md`, `CLAUDE.md`, `llms.txt`, two Agent Skills, ready MCP configs for Claude Desktop, Cursor, and VS Code, and `docker compose up`.
@@ -39,7 +40,7 @@ License: MIT. Language: Python 3.12 (FastAPI, Pydantic v2), React 19 + Vite cons
 - [README](https://raw.githubusercontent.com/NatwarUpadhyay/azure-ecosphere/main/README.md): full product page, screenshots, API reference, FAQ
 - [Docs index](https://raw.githubusercontent.com/NatwarUpadhyay/azure-ecosphere/main/docs/README.md)
 - [Vision and goals](https://raw.githubusercontent.com/NatwarUpadhyay/azure-ecosphere/main/docs/vision-and-goals.md): six pillars, principles, 12-month goals
-- [Feature catalog](https://raw.githubusercontent.com/NatwarUpadhyay/azure-ecosphere/main/docs/features.md): 49 shipped features with proof and ROI lever
+- [Feature catalog](https://raw.githubusercontent.com/NatwarUpadhyay/azure-ecosphere/main/docs/features.md): 113 shipped features with proof and ROI lever
 - [Roadmap](https://raw.githubusercontent.com/NatwarUpadhyay/azure-ecosphere/main/docs/roadmap.md): 20 upcoming features with exit gates; not-planned list
 - [ROI model](https://raw.githubusercontent.com/NatwarUpadhyay/azure-ecosphere/main/docs/roi-model.md): dollars saved per client per month, formulas, 30-day pilot plan
 - [Founder brief](https://raw.githubusercontent.com/NatwarUpadhyay/azure-ecosphere/main/docs/founder-brief.md)
@@ -50,7 +51,7 @@ License: MIT. Language: Python 3.12 (FastAPI, Pydantic v2), React 19 + Vite cons
 - [Multi-agent team](https://raw.githubusercontent.com/NatwarUpadhyay/azure-ecosphere/main/docs/multi-agent.md)
 - [Next 60 architecture changes](https://raw.githubusercontent.com/NatwarUpadhyay/azure-ecosphere/main/docs/architecture-next.md)
 - [Release checklist](https://raw.githubusercontent.com/NatwarUpadhyay/azure-ecosphere/main/docs/release-checklist.md): local gates and open cloud gates
-- [ADR folder](https://github.com/NatwarUpadhyay/azure-ecosphere/tree/main/docs/adr): eleven decision records
+- [ADR folder](https://github.com/NatwarUpadhyay/azure-ecosphere/tree/main/docs/adr): fifteen decision records
 
 ## Optional
 

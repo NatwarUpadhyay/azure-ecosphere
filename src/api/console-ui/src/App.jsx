@@ -12,6 +12,7 @@ import TeamPanel from "./components/TeamPanel.jsx";
 import VCPanel from "./components/VCPanel.jsx";
 import ArchPanel from "./components/ArchPanel.jsx";
 import OpsPanel from "./components/OpsPanel.jsx";
+import LearnPanel from "./components/LearnPanel.jsx";
 import Toast from "./components/Toast.jsx";
 
 const TABS = [
@@ -24,6 +25,7 @@ const TABS = [
   { id: "vc", label: "VC swarm" },
   { id: "arch", label: "Architecture" },
   { id: "ops", label: "Agent ops" },
+  { id: "learn", label: "Learn & labs" },
 ];
 
 const DEMO_SCRIPT = [
@@ -460,6 +462,9 @@ export default function App() {
         </div>
         <div hidden={tab !== "ops"}>
           {visitedTabs.ops && <OpsPanel tenant={tenant} user={user} showToast={showToast} />}
+        </div>
+        <div hidden={tab !== "learn"}>
+          {visitedTabs.learn && <LearnPanel tenant={tenant} user={user} showToast={showToast} />}
         </div>
         </div>
       </section>

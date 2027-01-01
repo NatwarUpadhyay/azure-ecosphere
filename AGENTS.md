@@ -15,8 +15,8 @@ Ecosphere memory, point them to `skills/ecosphere-memory/SKILL.md`,
 ```bash
 python -m venv .venv && .venv/bin/pip install -r src/api/requirements-dev.txt   # first time only
 make demo        # API + console at http://localhost:8000 (in-memory, no Azure needed)
-make test        # 355 tests (backend) with a 95% branch-coverage gate
-cd src/api/console-ui && npm test  # 66 frontend tests (Vitest + Testing Library)
+make test        # 367 tests (backend) with a 95% branch-coverage gate
+cd src/api/console-ui && npm test  # 70 frontend tests (Vitest + Testing Library)
 make evals       # memory eval gate (6/6) + planner eval gate (12/12)
 make docs        # Mermaid, local links, SVG check
 make console     # npm ci + build + gzip size budget (JS 110 kB, CSS 15 kB)
@@ -30,18 +30,19 @@ MCP endpoint: `POST http://localhost:8000/mcp` with headers
 
 | Path | What lives there |
 | --- | --- |
-| `src/api/app/main.py` | FastAPI routes (42) and security headers; SSE, A2A, identity, webhook, and observability wiring |
+| `src/api/app/main.py` | FastAPI routes (45) and security headers; SSE, A2A, identity, webhook, and observability wiring |
 | `src/api/app/idempotency.py`, `webhooks.py`, `agent_identity.py`, `a2a.py`, `otel.py` | `Idempotency-Key` middleware, signed webhook registry, local agent tokens, A2A card/JSON-RPC helpers, OTLP GenAI JSON traces |
 | `src/api/app/orchestrator.py` | Six-agent team: policy, router, memory, context, planner, synthesizer; `GET /v1/agents/team`, `POST /v1/agents/run` |
 | `src/api/app/service.py` | Memory lifecycle: remember, recall (with `consume=False` preview), forget, consolidate, context preview, planner, approval |
 | `src/api/app/harness.py` | One bounded turn: receive → extract → remember → recall → knowledge → answer |
 | `src/api/app/context_packet.py` | Context packet: assembly order, token budget, drops, SHA-256 hash |
 | `src/api/app/planner.py` | Deterministic intent-to-cloud planner (rules, catalog, Bicep params) |
+| `src/api/app/learn.py` | Ten learning labs and the setup simulator: findings, better alternatives, modeled cost, sales summary |
 | `src/api/app/audit.py`, `audit_chain.py` | Audit log with per-tenant SHA-256 hash chain |
 | `src/api/app/mcp.py` | MCP JSON-RPC endpoint, eight tools |
 | `src/api/app/store.py`, `store_cosmos.py` | Store protocol; in-memory and Cosmos DB adapters |
 | `src/api/tests/` | Tests; `test_release.py` enforces version, changelog, checklist, CI content |
-| `src/api/console-ui/` | React 19 + Vite product page and console; built bundle committed in `src/api/app/console/`. Tabs stay mounted once visited; `components/TeamPanel.jsx` is the Agent team tab and `components/OpsPanel.jsx` is the nine-tab Agent ops tab |
+| `src/api/console-ui/` | React 19 + Vite product page and console; built bundle committed in `src/api/app/console/`. Tabs stay mounted once visited; `components/LearnPanel.jsx` is the Learn & labs tab and `components/OpsPanel.jsx` is the Agent ops tab |
 | `evals/` | Golden sets and runners for memory and planner gates |
 | `infra/bicep/` | Azure reference stack, policy baseline, Defender, dev/stage/prod params |
 | `scripts/` | `check_docs.py`, `load_test.py`, `roi_calculator.py` |

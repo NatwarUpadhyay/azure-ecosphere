@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from enum import Enum
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -283,6 +284,19 @@ class FeatureRunRequest(BaseModel):
     """Body for POST /v1/vc/features/{feature_id}/run."""
 
     inputs: dict = Field(default_factory=dict, description="Feature inputs. Every feature has honest defaults.")
+
+
+class LearnLabRunRequest(BaseModel):
+    """Body for POST /v1/learn/labs/{lab_id}/run."""
+
+    answer: str = Field(default="", max_length=80, description="Option id for a design drill; ignored by a hands-on lab.")
+
+
+class LearnSimulateRequest(BaseModel):
+    """Body for POST /v1/learn/simulate."""
+
+    scenario: str = Field(default="startup-pilot", max_length=40)
+    setup: dict[str, Any] = Field(default_factory=dict, description="Optional setup fields that override the scenario.")
 
 
 class WebhookCreateRequest(BaseModel):

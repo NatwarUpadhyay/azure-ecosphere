@@ -51,7 +51,7 @@ def test_agents_md_documents_real_commands_and_ground_rules():
     assert "no unrequested deploys" in lowered
     assert "X-Ecosphere-Tenant" in text and "X-Ecosphere-User" in text
     # Reported test count matches the catalog count used elsewhere in the repo.
-    assert "355 tests" in text
+    assert "367 tests" in text
 
 
 def test_claude_md_and_copilot_instructions_point_to_agents_md():

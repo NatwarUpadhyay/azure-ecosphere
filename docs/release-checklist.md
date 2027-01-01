@@ -12,7 +12,7 @@ This is the go/no-go list for releasing Ecosphere. It separates two questions:
 
 | Gate | Command | Result for v2.0.0 |
 | --- | --- | --- |
-| Unit + API tests | `(cd src/api && coverage run --branch --source=app -m pytest -q && coverage report --skip-empty --fail-under=95)` | 355 passed, 97% branch coverage |
+| Unit + API tests | `(cd src/api && coverage run --branch --source=app -m pytest -q && coverage report --skip-empty --fail-under=95)` | 367 passed, 97% branch coverage |
 | Eval gate | `python evals/run_evals.py` | PASS — 6/6, recall accuracy 1.00, stale violations 0 |
 | Planner eval gate | `python evals/run_planner_evals.py` | PASS — 12/12 (compute, storage, region, policy flags, refusals) |
 | Multi-agent team | `pytest -q tests/test_orchestrator.py` and the Agent team tab | 13 tests pass: roster, routes (memory, plan, blocked), hop budget ≤ 5, handoffs, injection refusal, secret refusal, audit event and counters, per-user isolation, tight budget |
@@ -23,9 +23,9 @@ This is the go/no-go list for releasing Ecosphere. It separates two questions:
 | Architecture swarm | `pytest -q tests/test_arch_swarm.py` and the Architecture tab | 7 tests pass: 60 agents in 12 disciplines of 5 cover all 30 demands, 25 shipped / 5 proposed split, shipped paths exist, ranking order, focus boost, audit `arch.swarm.run` and counters, isolation, validation, 42 OpenAPI paths, docs and panel wiring |
 | VC swarm and founder features | `pytest -q tests/test_vc_swarm.py` and the VC swarm tab | 17 tests pass: 50 critics cover all 50 features, ranked critique, focus boost, audit `vc.swarm.run` and counters, isolation, all 50 feature runs, bad-input fallback, 404 unknown feature, pricing/quotes/ROI math, residency guard, redaction, memory scans, portability export/import, approval queue, policy lint, eval gate, trace export, rate-limit simulation, OpenAPI/version |
 | Context packet | `POST /v1/memory/context` via the Context tab or tests | budget bar, dropped item with reason, hash changes with budget, read-only + audited (covered by `tests/test_context_packet.py`) |
-| Docs check | `python scripts/check_docs.py` | 48 Mermaid diagrams, 310 local links, 3 SVG assets — ok |
+| Docs check | `python scripts/check_docs.py` | 48 Mermaid diagrams, 319 local links, 3 SVG assets — ok |
 | ROI calculator | `python -m pytest src/api/tests/test_roi_calculator.py -q` | 8 passed — formulas, clamps, cost side, zero-cost and negative-net cases |
-| Docs coverage | `docs/features.md`, `docs/roadmap.md`, `docs/vision-and-goals.md`, `docs/roi-model.md`, `docs/founder-brief.md` | every shipped feature has a row (F1–F112); every roadmap item has an ID and exit gate; N6–N10, R17–R22 marked shipped |
+| Docs coverage | `docs/features.md`, `docs/roadmap.md`, `docs/vision-and-goals.md`, `docs/roi-model.md`, `docs/founder-brief.md` | every shipped feature has a row (F1–F113); every roadmap item has an ID and exit gate; N6–N10, R17–R22 marked shipped |
 | Agent-readable assets | `pytest -q tests/test_discoverability.py` | 8 passed — llms.txt links resolve, AGENTS.md commands, skills, MCP config JSON, compose path, Makefile tabs |
 | One-command start | `docker compose up --build` (needs Docker) | not run in this environment; `compose.yaml` build path and Dockerfile checked by the test above |
 | Bicep compile | `bicep build infra/bicep/main.bicep --stdout > /dev/null` (plus policy, Defender, and `build-params` for dev/stage/prod) | 0 errors |

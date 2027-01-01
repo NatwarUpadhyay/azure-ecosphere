@@ -410,7 +410,7 @@ def test_sales_growth_and_pitch_features_keep_gaps_visible():
     kit = run_feature(client, "V45")
     assert kit["metrics"]["steps"] == 5
     demo = run_feature(client, "V46")
-    assert demo["metrics"]["steps"] == 11 and demo["metrics"]["tabs"] == 9
+    assert demo["metrics"]["steps"] == 12 and demo["metrics"]["tabs"] == 10
     onboarding = run_feature(client, "V47")
     assert onboarding["metrics"]["total"] == 7
     audit = run_feature(client, "V48")

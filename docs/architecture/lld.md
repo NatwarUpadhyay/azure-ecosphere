@@ -91,7 +91,7 @@ Rules:
 - `vc_swarm.py` and `arch_swarm.py` are pure read-only reviewers over a
   snapshot; each records one audit event and increments telemetry counters.
 
-## 2. API map (42 paths)
+## 2. API map (45 paths)
 
 | Group | Paths | Auth input |
 | --- | --- | --- |
@@ -100,6 +100,7 @@ Rules:
 | Audit | `GET /v1/memory/audit`, `GET /v1/memory/audit/verify` | tenant and user headers |
 | Agent team | `GET /v1/agents/team`, `POST /v1/agents/run`, `GET /v1/agents/runs`, `POST /v1/agents/runs/{run_id}/resume`, `POST /v1/agents/tools/check` | tenant and user headers |
 | Cloud planner | `POST /v1/cloud/plan`, `POST /v1/cloud/plan/approve` | tenant and user headers; approver differs |
+| Learning | `GET /v1/learn`, `POST /v1/learn/labs/{lab_id}/run`, `POST /v1/learn/simulate` | tenant and user headers |
 | Knowledge | `POST /v1/knowledge/query` | tenant and user headers |
 | Usage and admin | `GET /v1/usage`, `POST /v1/admin/purge` | tenant and user headers; purge needs admin token |
 | MCP | `POST /mcp` | tenant and user headers |
@@ -111,7 +112,7 @@ Rules:
 | Evals | `POST /v1/evals/run` | none |
 | Console | `GET /` (static console, outside OpenAPI) | none |
 
-`GET /openapi.json` lists 42 paths (all rows above, including `/healthz`,
+`GET /openapi.json` lists 45 paths (all rows above, including `/healthz`,
 `/metrics`, `/mcp`, the A2A card, and `/a2a`). The console root `/` is
 excluded from the schema.
 
